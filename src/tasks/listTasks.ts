@@ -45,7 +45,9 @@ export type ListTasksParams = WithClient<
  * @param name - An optional case-insensitive substring filter on the task name.
  * @param project - An optional project ID or name to filter tasks.
  * @param dataset - An optional dataset ID or name to filter tasks.
- * @param type - An optional task type filter ("TEMPLATE_EVALUATION" | "CODE_EVALUATION").
+ * @param type - An optional task type filter ("TEMPLATE_EVALUATION" | "CODE_EVALUATION" |
+ *   "RUN_EXPERIMENT" | "DECISION_JUDGE_EVALUATION"). Without it, RUN_EXPERIMENT and
+ *   DECISION_JUDGE_EVALUATION tasks are not returned.
  * @param limit - An optional limit on the number of tasks to return.
  * @param cursor - An optional cursor for pagination.
  * @returns A paginated list of {@link Task} objects.

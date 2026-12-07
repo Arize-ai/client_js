@@ -61,7 +61,7 @@ export type CreateRunExperimentTaskParams = WithClient<
  * // Trigger a run against the task
  * const run = await triggerTaskRun({ task: task.id, experimentName: "Run 1" });
  * const finalRun = await waitForTaskRun({ runId: run.id });
- * console.log(finalRun.status); // "COMPLETED" | "FAILED" | "CANCELLED"
+ * console.log(finalRun.status); // "COMPLETED" | "FAILED" | "CANCELLED" | "PARTIAL_COMPLETED"
  * ```
  */
 export async function createRunExperimentTask({

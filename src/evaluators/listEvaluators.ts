@@ -1,6 +1,7 @@
 import { createClient } from "../client";
 import {
   Evaluator,
+  EvaluatorType,
   PaginatedResponse,
   PaginationParams,
   WithClient,
@@ -24,6 +25,12 @@ export type ListEvaluatorsParams = WithClient<
     space?: string;
     /** Case-insensitive substring filter on the evaluator name. */
     name?: string;
+    /**
+     * Return only evaluators of this type. When omitted, evaluators of every
+     * type except `DECISION_JUDGE` are returned; pass `"DECISION_JUDGE"` to
+     * list Decision Judge evaluators.
+     */
+    type?: EvaluatorType;
   }
 >;
 
@@ -33,6 +40,7 @@ export type ListEvaluatorsParams = WithClient<
  * @param client - An optional ArizeClient instance to use for the request.
  * @param space - An optional space filter. Pass a base64-encoded space ID (e.g. `"U3BhY2U6YWJjMTIz"`) or a space name for substring filtering.
  * @param name - An optional case-insensitive substring filter on the evaluator name.
+ * @param type - An optional evaluator type filter. Required to list `DECISION_JUDGE` evaluators.
  * @param limit - An optional limit on the number of evaluators to return (max 100).
  * @param cursor - An optional cursor for pagination.
  * @returns A paginated list of {@link Evaluator} objects.
@@ -53,6 +61,7 @@ export async function listEvaluators(
     client: clientInstance,
     space,
     name,
+    type,
     limit = DEFAULT_LIST_LIMIT,
     cursor,
   } = params;
@@ -64,6 +73,7 @@ export async function listEvaluators(
         space_id: spaceId,
         space_name: spaceName,
         name,
+        type,
         limit,
         cursor,
       },

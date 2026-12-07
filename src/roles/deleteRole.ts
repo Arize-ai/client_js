@@ -1,6 +1,5 @@
 import { createClient } from "../client";
 import { WithClient } from "../types";
-import { warnPreRelease } from "../utils/warning";
 import { handleApiError } from "../errors";
 
 export type DeleteRoleParams = WithClient<{
@@ -25,7 +24,6 @@ export async function deleteRole({
   client: clientInstance,
   roleId,
 }: DeleteRoleParams): Promise<void> {
-  warnPreRelease({ functionName: "deleteRole", stage: "beta" });
   const client = clientInstance ?? createClient();
   const response = await client.DELETE("/v2/roles/{role_id}", {
     params: {

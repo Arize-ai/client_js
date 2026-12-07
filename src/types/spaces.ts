@@ -7,6 +7,20 @@ export type Space = {
   description: string;
   isPrivate: boolean;
   createdAt: Date;
+  defaultLlmIntegration?: DefaultLlmIntegration | null;
+  mlModelsEnabled?: boolean;
+  gradientStartColor?: string;
+  gradientEndColor?: string;
+  defaultAgentRuntime?: DefaultAgentRuntime | null;
+};
+
+export type DefaultLlmIntegration = {
+  integrationId: string;
+  modelName: string;
+};
+
+export type DefaultAgentRuntime = {
+  integrationId: string;
 };
 
 export type UserSpaceRole = components["schemas"]["UserSpaceRole"];

@@ -77,6 +77,17 @@ export interface CustomCodeConfig {
 
 export type CodeConfig = ManagedCodeConfig | CustomCodeConfig;
 
+/** A built-in LLM-as-a-judge evaluator template. */
+export interface EvaluatorTemplate {
+  columnName: string;
+  displayName: string;
+  template: string;
+  rails: string[];
+  classificationChoices: Record<string, number>;
+  direction: EvaluatorDirection;
+  dataGranularity: EvaluatorDataGranularity | null;
+}
+
 export interface Evaluator {
   id: string;
   name: string;
@@ -128,11 +139,85 @@ export interface EvaluatorVersionRemote extends EvaluatorVersionBase {
   remoteConfig: RemoteConfig;
 }
 
+export type DecisionJudgeQuestion =
+  | {
+      type: "BOOLEAN";
+      name: string;
+      instructions: string;
+      criteria?: { trueMeans?: string; falseMeans?: string };
+      /**
+       * The answer is `true` when the model's probability of `true` is at
+       * least this value. Between 0 and 1, exclusive. Absent from self-hosted
+       * versions that predate thresholds, which score at `0.5`.
+       */
+      threshold?: number;
+    }
+  | {
+      type: "CHOICE";
+      name: string;
+      instructions: string;
+      /** Option label to a description of when the option applies. */
+      criteria: { options: Record<string, string> };
+    }
+  | {
+      type: "SCORE";
+      name: string;
+      instructions: string;
+      /** Level descriptions, from the lowest level to the highest level. */
+      criteria: { levels: string[] };
+      direction?: EvaluatorDirection;
+    };
+
+export interface DecisionJudgeConfig {
+  aiIntegrationId: string;
+  modelName: string;
+  stateTemplate: string;
+  questions: DecisionJudgeQuestion[];
+  /** Always `SPAN`: Decision Judge evaluators run on spans only. */
+  dataGranularity: EvaluatorDataGranularity;
+}
+
+/**
+ * One question of a Decision Judge evaluator in a write request. `type`
+ * selects the shape of `criteria`:
+ * - `BOOLEAN` — optional `trueMeans` / `falseMeans`, plus an optional
+ *   `threshold` between 0 and 1, exclusive (defaults to `0.5`).
+ * - `CHOICE` — `options`, 2 to 255 labels mapped to when each applies.
+ * - `SCORE` — `levels`, 2 to 10 descriptions from lowest to highest, plus an
+ *   optional `direction` (defaults to `MAXIMIZE`).
+ */
+export type DecisionJudgeQuestionInput = DecisionJudgeQuestion;
+
+/**
+ * Configuration of a Decision Judge evaluator version in a write request.
+ * Decision Judge evaluators run on spans only; each question writes its own
+ * result, named `eval.<evaluator name> <question name>.label` and `.score`.
+ */
+export interface DecisionJudgeConfigInput {
+  /**
+   * ID of the AI integration that runs the evaluator. Its provider must
+   * support Decision Judge, and it must be available in the space.
+   */
+  aiIntegrationId: string;
+  /** A Decision Judge model of the integration's provider, e.g. `gpt-6-luna`. */
+  modelName: string;
+  /** State sent to the model, with `{variable}` placeholders from span attributes. */
+  stateTemplate: string;
+  /** Between 1 and 64 questions with unique (case-insensitive) names. */
+  questions: DecisionJudgeQuestionInput[];
+}
+
+export interface EvaluatorVersionDecisionJudge extends EvaluatorVersionBase {
+  type: "DECISION_JUDGE";
+  decisionJudgeConfig: DecisionJudgeConfig;
+}
+
 export type EvaluatorVersion =
   | EvaluatorVersionTemplate
   | EvaluatorVersionCode
   | EvaluatorVersionHarness
-  | EvaluatorVersionRemote;
+  | EvaluatorVersionRemote
+  | EvaluatorVersionDecisionJudge;
 
 export interface EvaluatorWithVersion extends Evaluator {
   version: EvaluatorVersion;
@@ -185,4 +270,19 @@ export type CreateRemoteEvaluatorVersionInput = {
   space?: string;
   integrationId: string;
   commitMessage: string;
+};
+
+export type CreateDecisionJudgeEvaluatorInput = {
+  name: string;
+  description?: string;
+  space: string;
+  commitMessage: string;
+  decisionJudgeConfig: DecisionJudgeConfigInput;
+};
+
+export type CreateDecisionJudgeEvaluatorVersionInput = {
+  evaluator: string;
+  space?: string;
+  commitMessage: string;
+  decisionJudgeConfig: DecisionJudgeConfigInput;
 };

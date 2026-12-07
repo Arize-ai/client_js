@@ -1,6 +1,5 @@
 import { createClient } from "../client";
 import { Role, WithClient } from "../types";
-import { warnPreRelease } from "../utils/warning";
 import { handleApiError } from "../errors";
 import { transformRole } from "./utils";
 
@@ -27,7 +26,6 @@ export async function getRole({
   client: clientInstance,
   roleId,
 }: GetRoleParams): Promise<Role> {
-  warnPreRelease({ functionName: "getRole", stage: "beta" });
   const client = clientInstance ?? createClient();
   const response = await client.GET("/v2/roles/{role_id}", {
     params: {

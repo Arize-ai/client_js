@@ -4,6 +4,7 @@ export * from "./datasets";
 export * from "./errors";
 export * from "./experiments";
 export * from "./projects";
+export * from "./alignment";
 export * from "./annotation_configs";
 export * from "./spans";
 export * from "./traces";
@@ -22,3 +23,5 @@ export * from "./organizations";
 export * from "./users";
 export * from "./webhooks";
 export * from "./types";
+
+export * from "./saml_identity_providers";

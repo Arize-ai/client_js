@@ -13,7 +13,15 @@ export interface paths {
         };
         /**
          * List AI integrations
-         * @description List AI integrations the user has access to.
+         * @deprecated
+         * @description <Warning>This endpoint is deprecated and will be removed. Use `GET /v2/integrations?type=LLM` to migrate.</Warning>
+         *
+         *     List AI integrations the user has access to.
+         *
+         *     Use `provider` to return only integrations of one provider.
+         *     `TYPE_SAFE_AI`, `PERPLEXITY`, and `CLOUDFLARE` integrations are used only
+         *     by Decision Judge evaluators. They are returned only when `provider`
+         *     names them; a request without `provider` returns every other provider.
          *
          *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
          */
@@ -21,18 +29,23 @@ export interface paths {
         put?: never;
         /**
          * Create an AI integration
-         * @description Create a new AI integration for an external LLM provider.
+         * @deprecated
+         * @description <Warning>This endpoint is deprecated and will be removed. Use `POST /v2/integrations` with `type: LLM` to migrate.</Warning>
+         *
+         *     Create a new AI integration for an external LLM provider.
          *
          *     **Payload Requirements**
          *     - `name` and `provider` are required.
          *     - The integration name must be unique within the account.
-         *     - `provider` must be one of: `OPEN_AI`, `AZURE_OPEN_AI`, `AWS_BEDROCK`, `VERTEX_AI`, `ANTHROPIC`, `NVIDIA_NIM`, `GEMINI`, `CUSTOM`, `LITELLM`, `FIREWORKS`, `TOGETHER_AI`.
+         *     - `provider` must be one of: `OPEN_AI`, `AZURE_OPEN_AI`, `AWS_BEDROCK`, `VERTEX_AI`, `ANTHROPIC`, `NVIDIA_NIM`, `GEMINI`, `CUSTOM`, `LITELLM`, `FIREWORKS`, `TOGETHER_AI`, `DEEP_SEEK`, `TYPE_SAFE_AI`, `PERPLEXITY`, `CLOUDFLARE`.
          *     - If `scopings` is omitted, the integration defaults to account-wide visibility.
          *     - `enable_default_models` defaults to `false` if not provided.
          *     - `function_calling_enabled` defaults to `true` if not provided.
          *     - `auth_type` defaults to `DEFAULT` if not provided.
          *     - For `AWS_BEDROCK` provider, `provider_metadata` must include `role_arn`.
          *     - For `VERTEX_AI` provider, `provider_metadata` must include `project_id`, `location`, and `project_access_label`.
+         *     - `TYPE_SAFE_AI`, `PERPLEXITY`, and `CLOUDFLARE` integrations are used only by Decision Judge evaluators. They require `api_key`. A `base_url`, a non-empty `model_names` or `headers`, `enable_default_models: true`, `function_calling_enabled: true`, or an `auth_type` other than `DEFAULT` returns `422`. Creating one returns `400` when this deployment has not enabled the provider. That is a deployment setting, separate from the account's Decision Judge access that the evaluator and task endpoints report as `403`.
+         *     - For `CLOUDFLARE` provider, `provider_metadata` must be `{"kind": "CLOUDFLARE", "account_id": "<32-character account ID>"}`.
          *
          *     **Valid example**
          *     ```json
@@ -70,7 +83,10 @@ export interface paths {
         };
         /**
          * Get an AI integration
-         * @description Get a specific AI integration by its ID.
+         * @deprecated
+         * @description <Warning>This endpoint is deprecated and will be removed. Use `GET /v2/integrations/{integration_id}` to migrate.</Warning>
+         *
+         *     Get a specific AI integration by its ID.
          *
          *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
          */
@@ -79,7 +95,10 @@ export interface paths {
         post?: never;
         /**
          * Delete an AI integration
-         * @description Delete an AI integration by its ID. This operation is irreversible.
+         * @deprecated
+         * @description <Warning>This endpoint is deprecated and will be removed. Use `DELETE /v2/integrations/{integration_id}` to migrate.</Warning>
+         *
+         *     Delete an AI integration by its ID. This operation is irreversible.
          *
          *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
          */
@@ -88,15 +107,20 @@ export interface paths {
         head?: never;
         /**
          * Update an AI integration
-         * @description Update an AI integration's configuration. At least one field must be provided.
+         * @deprecated
+         * @description <Warning>This endpoint is deprecated and will be removed. Use `PATCH /v2/integrations/{integration_id}` with `type: LLM` to migrate.</Warning>
+         *
+         *     Update an AI integration's configuration. At least one field must be provided.
          *     Omitted fields are left unchanged.
          *
          *     **Payload Requirements**
          *     - At least one of the updatable fields must be provided.
          *     - `name`, if provided, must be unique within the account.
          *     - `api_key` can be set to `null` to remove the existing key, or omitted to keep it unchanged.
+         *     - To change `base_url`, re-enter or remove every stored API key, custom header value, and OAuth client secret. Otherwise, the request returns `422`.
          *     - `scopings`, if provided, replaces all existing scoping rules.
          *     - `provider_metadata`, if provided, replaces existing metadata. Set to `null` to remove.
+         *     - For `TYPE_SAFE_AI`, `PERPLEXITY`, and `CLOUDFLARE` integrations (used only by Decision Judge evaluators), the same fields as on create return `422`, and `api_key` cannot be set to `null`. The provider cannot be changed. For `CLOUDFLARE`, `provider_metadata` must be a `CLOUDFLARE` kind and cannot be removed.
          *
          *     **Valid example**
          *     ```json
@@ -114,6 +138,237 @@ export interface paths {
          *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
          */
         patch: operations["update_ai_integration"];
+        trace?: never;
+    };
+    "/v2/alignment-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List alignment tasks
+         * @description Lists the alignment tasks defined on one dataset, most recently created
+         *     first.
+         *
+         *     Use this to find a task's `id` before scoring an evaluator against it. A
+         *     dataset with no alignment tasks returns an empty list with `200`. A `404`
+         *     means the dataset does not exist or is not visible to the caller -- the two
+         *     are deliberately indistinguishable.
+         *
+         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         */
+        get: operations["list_alignment_tasks"];
+        put?: never;
+        /**
+         * Create alignment task
+         * @description Creates a task that compares an evaluator label column with a human
+         *     annotation column on a dataset. Create an alignment run to calculate a
+         *     score with this task.
+         *
+         *     Requests with the same `dataset_id`, `judge_label_column`,
+         *     `annotation_column`, and `alignment_function` return the same task,
+         *     including concurrent requests. An omitted `alignment_function` is
+         *     equivalent to `EXACT_MATCH`. The task name is not part of this key.
+         *
+         *     Returns `201` when a task is created, or `200` when an existing task is
+         *     returned. Reuse does not change the task name or timestamps.
+         *
+         *     **Payload Requirements**
+         *     - `dataset_id` identifies the dataset to compare.
+         *     - `name`, `judge_label_column`, and `annotation_column` must each contain
+         *       1 to 255 characters and must not contain only whitespace.
+         *     - `judge_label_column` identifies the evaluator labels. Use
+         *       `eval.<name>.label` for labels on a dataset, or `output.label` for
+         *       experiment output.
+         *     - `annotation_column` identifies the human annotations.
+         *     - `alignment_function` defaults to `EXACT_MATCH`, which compares labels
+         *       for equality.
+         *     - Columns are checked when a run is scored, not when a task is created.
+         *       A column can be populated after task creation. A scoring failure is
+         *       recorded on the run.
+         *     - Unknown fields, including `id`, `created_at`, and `updated_at`, are
+         *       rejected.
+         *
+         *     Malformed IDs, incorrect field types, and a body that is not an object
+         *     return `400`. Missing required values, unsupported comparison functions,
+         *     unknown fields, and values outside the length limits return `422`.
+         *     A dataset that does not exist or that the caller cannot read returns
+         *     `404`. To create or reuse a task, the caller needs permission to update
+         *     the dataset and to read and create experiment evaluation tasks on that
+         *     dataset. If any of these permissions is missing, the request returns
+         *     `403`.
+         *
+         *     **Valid example**
+         *     ```json
+         *     {
+         *       "dataset_id": "RGF0YXNldDoxMjM0NQ==",
+         *       "name": "Hallucination judge alignment",
+         *       "judge_label_column": "eval.hallucination.label",
+         *       "annotation_column": "annotation.hallucination.label",
+         *       "alignment_function": "EXACT_MATCH"
+         *     }
+         *     ```
+         *
+         *     **Invalid example** (system-managed field supplied on input)
+         *     ```json
+         *     {
+         *       "id": "T25saW5lVGFzazoxMjphQmNE",
+         *       "dataset_id": "RGF0YXNldDoxMjM0NQ==",
+         *       "name": "Hallucination judge alignment",
+         *       "judge_label_column": "eval.hallucination.label",
+         *       "annotation_column": "annotation.hallucination.label"
+         *     }
+         *     ```
+         *
+         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         */
+        post: operations["create_alignment_task"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/alignment-tasks/{alignment_task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get alignment task
+         * @description Returns one alignment task by its ID, including the column pair and
+         *     comparison function it compares with.
+         *
+         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         */
+        get: operations["get_alignment_task"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/alignment-tasks/{alignment_task_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List alignment runs
+         * @description Lists the alignment runs recorded against one alignment task, most recently
+         *     created first.
+         *
+         *     Runs within one task are directly comparable: they share a dataset, a
+         *     column pair and a comparison function, so the only thing that varies is
+         *     which evaluator version was scored. Scores from *different* tasks are not
+         *     comparable with each other -- a different column pair is a different scale.
+         *
+         *     Use `evaluator_id` to narrow the list to one evaluator's versions, which is
+         *     how you see whether that evaluator's agreement with human labels improved as
+         *     it was edited. Keep `evaluator_id` identical on every request in a
+         *     pagination sequence: a cursor records only a position in the result order,
+         *     so pairing one with a different filter silently returns a page of the new
+         *     filter's results rather than reporting an error.
+         *
+         *     Read `score` and `comparable_row_count` together on every run. A `score` of
+         *     `null` means no row had both a judge label and a human annotation, which is
+         *     not the same as a `score` of `0`; and a `score` over a small
+         *     `comparable_row_count` is not a meaningful result. Runs with
+         *     `status: FAILED` carry a `null` score and a `failed_reason`.
+         *
+         *     A task with no runs returns an empty list with `200`. A `404` means the
+         *     task does not exist or is not visible to the caller -- the two are
+         *     deliberately indistinguishable.
+         *
+         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         */
+        get: operations["list_alignment_runs"];
+        put?: never;
+        /**
+         * Create alignment run
+         * @description Scores how closely one evaluator version's labels matched the human
+         *     annotations on a dataset version, using the column pair and comparison
+         *     function named by the alignment task in the path.
+         *
+         *     Scoring is synchronous: the score is computed before the response is
+         *     returned, so the created run already carries its `score` and
+         *     `comparable_row_count`. There is no run to poll for.
+         *
+         *     **A run that could not be scored still returns `201`.** The run resource was
+         *     created, so it is returned with `status: FAILED` and a public
+         *     `failed_reason`. Backend error details are kept in server logs.
+         *     A failed score is not a server error and is not reported as `5xx`. Check
+         *     `status` on every response rather than relying on the status code alone.
+         *
+         *     Read `score` and `comparable_row_count` together. `score` is `null`, not
+         *     `0`, when no row had both a judge label and a human annotation: nothing was
+         *     comparable, so no agreement was measured. A `score` of `0` means rows were
+         *     compared and none agreed. A high `score` over a small
+         *     `comparable_row_count` is not a meaningful result.
+         *
+         *     A finished run is never rewritten. Scoring the same version again creates
+         *     another run, because both the annotations and the task's columns can change
+         *     between scores.
+         *
+         *     **Payload Requirements**
+         *     - `evaluator_version_id` is required: the evaluator version to score. The
+         *       caller must have update access to the evaluator that owns it.
+         *     - `dataset_version_id` is required and must belong to the alignment task's
+         *       dataset. A dataset version from another dataset returns `404`, the same as
+         *       one that does not exist.
+         *     - `predicted_entity` is required and names what produced the judge labels:
+         *       `entity_type: DATASET_VERSION` when the labels were already on the
+         *       dataset, or `entity_type: EXPERIMENT` when an experiment produced them.
+         *       An entity that does not belong to the same dataset returns `404`.
+         *     - System-managed fields (`id`, `created_at`, `updated_at`, `status`,
+         *       `score`, `comparable_row_count`, `failed_reason`) are rejected on input.
+         *       `alignment_task_id` is taken from the path and is rejected in the body.
+         *
+         *     The response records `predicted_entity` on successful and failed runs.
+         *     Malformed IDs, incorrect field types, and a body that is not an object
+         *     return `400`. Missing required values, unsupported entity types, and
+         *     unknown fields return `422`.
+         *
+         *     **Valid example**
+         *     ```json
+         *     {
+         *       "evaluator_version_id": "RXZhbHVhdG9yVmVyc2lvbjoxMDpYeVp3",
+         *       "dataset_version_id": "RGF0YXNldFZlcnNpb246NTY6UXJTdA==",
+         *       "predicted_entity": {
+         *         "id": "RGF0YXNldFZlcnNpb246NTY6UXJTdA==",
+         *         "entity_type": "DATASET_VERSION"
+         *       }
+         *     }
+         *     ```
+         *
+         *     **Invalid example** (`score` is computed by the server and cannot be supplied)
+         *     ```json
+         *     {
+         *       "evaluator_version_id": "RXZhbHVhdG9yVmVyc2lvbjoxMDpYeVp3",
+         *       "dataset_version_id": "RGF0YXNldFZlcnNpb246NTY6UXJTdA==",
+         *       "predicted_entity": {
+         *         "id": "RGF0YXNldFZlcnNpb246NTY6UXJTdA==",
+         *         "entity_type": "DATASET_VERSION"
+         *       },
+         *       "score": 0.9
+         *     }
+         *     ```
+         *
+         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         */
+        post: operations["create_alignment_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v2/annotation-configs": {
@@ -244,6 +499,9 @@ export interface paths {
          *     Requires read access to the annotation config. A caller who cannot read it receives
          *     `404`, identical to the response for an annotation config that does not exist.
          *
+         *     Also requires permission to read tags on the annotation config. A caller who can read the
+         *     annotation config but lacks that permission receives `403`.
+         *
          *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
          */
         get: operations["list_annotation_config_tags"];
@@ -262,6 +520,10 @@ export interface paths {
          *
          *     Returns `200` with the annotation config's complete tag list, not `201`: attaching
          *     an existing tag creates no new resource.
+         *
+         *     Because the response lists every tag on the resource, the caller also needs
+         *     permission to read tags on it. Without that permission the request fails
+         *     with `403` and no tags are attached.
          *
          *     **Valid example**
          *     ```json
@@ -667,6 +929,9 @@ export interface paths {
          *     Requires read access to the annotation queue. A caller who cannot read it receives
          *     `404`, identical to the response for an annotation queue that does not exist.
          *
+         *     Also requires permission to read tags on the annotation queue. A caller who can read the
+         *     annotation queue but lacks that permission receives `403`.
+         *
          *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
          */
         get: operations["list_annotation_queue_tags"];
@@ -685,6 +950,10 @@ export interface paths {
          *
          *     Returns `200` with the annotation queue's complete tag list, not `201`: attaching
          *     an existing tag creates no new resource.
+         *
+         *     Because the response lists every tag on the resource, the caller also needs
+         *     permission to read tags on it. Without that permission the request fails
+         *     with `403` and no tags are attached.
          *
          *     **Valid example**
          *     ```json
@@ -764,9 +1033,10 @@ export interface paths {
          *
          *     - Choose `key_type: "USER"` for a personal key that authenticates as you, or
          *       `key_type: "SERVICE"` for an automated service account key. The field is required.
-         *     - For service keys, supply at least one space via the `organizations` array. The service
-         *       account is granted membership in each specified space. Multiple organizations and multiple
-         *       spaces per organization are supported.
+         *     - For service keys, send `organizations` as an explicit array. Omitting it or sending
+         *       `null` returns 422. Service keys with the ADMIN account role can send `[]` and inherit
+         *       access to all organizations and spaces. Other service keys require at least one space
+         *       assignment. Multiple organizations and multiple spaces per organization are supported.
          *     - For `USER` keys, the key inherits the authenticated user's own permissions.
          *     - You may only assign roles at or below your own privilege level. Attempting to
          *       assign a role higher than your own returns `422 Unprocessable Entity`.
@@ -775,11 +1045,17 @@ export interface paths {
          *
          *     **Authorization:**
          *     - **User keys:** The authenticated user may create personal keys for themselves.
-         *     - **Service keys:** Requires the `SERVICE_KEY_CREATE` permission in the target space (space
-         *       member or above).
+         *     - **Service keys:** The account's plan must include service keys. Creating one without
+         *       organization or space assignments requires the Account Admin role. For explicit assignments,
+         *       the caller needs `SERVICE_KEY_CREATE` in every target space.
          *
          *     When developer access is disabled for an account, users cannot create user keys or service
          *     keys. Existing service keys remain active with their assigned roles.
+         *
+         *     **Account key lifetime limit:** Your account may limit the maximum lifetime of API keys.
+         *     The limit applies to both user keys and service keys. When it is set and `expires_at` is
+         *     omitted, the key expires at the maximum lifetime from now. An `expires_at` beyond the
+         *     maximum is rejected with `422 Unprocessable Entity`.
          *
          *     The full API key value (`key`) is **only returned once** in the creation response.
          *     Store it securely — it cannot be retrieved again. Use the `redacted_key` field on
@@ -817,14 +1093,21 @@ export interface paths {
          *
          *     **Authorization:**
          *     - **User keys:** The creator or an account admin may refresh the key.
-         *     - **Service keys:** space admins (and higher) may refresh any service key in their space.
-         *       Non-admins require the `SERVICE_KEY_CREATE` permission and must be the creator of the key.
+         *     - **Service keys:** Only account admins can refresh keys with the Account Admin role or keys
+         *       without space bindings. For other service keys, account admins and admins of every bound
+         *       space can refresh the key regardless of who created it. Other callers must have
+         *       `SERVICE_KEY_CREATE` in every bound space and must be the key's creator.
          *
          *     **Expiry behaviour:** `expires_at` is **required** when the existing key has an expiry
          *     — omitting it would extend the key's lifetime to unbounded and is rejected with `422`.
          *     For unbounded existing keys, `expires_at` may be omitted (the replacement is also
          *     unbounded) or supplied to add a specific expiry. The value must not be later than the
          *     existing key's expiry; to issue a key with a longer lifetime, use `POST /v2/api-keys`.
+         *
+         *     **Account key lifetime limit:** If your account limits the maximum API key lifetime, an
+         *     `expires_at` beyond that maximum is rejected with `422`. When the existing key has no
+         *     expiry and `expires_at` is omitted, the refreshed key expires at the maximum lifetime from
+         *     now. To bring a key that exceeds the limit into compliance, supply a compliant `expires_at`.
          *
          *     **Grace period:** Supply `grace_period_seconds` in the request body to keep the old key
          *     valid for that many seconds after the refresh. If not supplied, the old key is revoked immediately.
@@ -853,9 +1136,10 @@ export interface paths {
          *
          *     **Authorization:**
          *     - **User keys:** The key's creator or an account admin may revoke the key.
-         *     - **Service keys:** Account admins and space admins in all of the key's bound spaces may
-         *       revoke the key regardless of who created it. All other callers must have the
-         *       `SERVICE_KEY_REVOKE` permission in every bound space and must be the key's creator.
+         *     - **Service keys:** Only account admins can revoke keys with the Account Admin role or keys
+         *       without space bindings. For other service keys, account admins and admins of every bound
+         *       space can revoke the key regardless of who created it. Other callers must have
+         *       `SERVICE_KEY_REVOKE` in every bound space and must be the key's creator.
          *       Callers without read access to the key receive `404` to prevent key-ID enumeration.
          *
          *       <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
@@ -895,6 +1179,214 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v2/dashboards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List dashboards
+         * @description List the dashboards the user has access to, including their tags but not
+         *     their widgets. Use [Get a dashboard](#tag/Dashboards/operation/get_dashboard)
+         *     to retrieve a dashboard's widgets. Only dashboards the caller has permission
+         *     to read are returned.
+         *
+         *     Set `space_id` to list the dashboards in a single space. If omitted,
+         *     dashboards are listed across all spaces the caller can read. Use
+         *     `space_name` to narrow results to spaces whose name contains the given string.
+         *
+         *     Only active dashboards are returned by default. Set `status` to `INACTIVE` to
+         *     list inactive dashboards instead. Use `name` to search by name, and `sort_column`
+         *     and `sort_dir` to control ordering. Results use cursor-based pagination.
+         *
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
+         */
+        get: operations["list_dashboards"];
+        put?: never;
+        /**
+         * Create a dashboard
+         * @description Create an empty dashboard in a space. The caller must have permission to
+         *     create dashboards in the target space. New dashboards start active, and
+         *     widgets are added separately.
+         *
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
+         */
+        post: operations["create_dashboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/dashboards/{dashboard_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a dashboard
+         * @description Get a dashboard by its ID. The dashboard includes its tags and published widget summaries.
+         *
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
+         */
+        get: operations["get_dashboard"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a dashboard
+         * @description Delete a dashboard by its ID. The dashboard and its widgets will no longer
+         *     be available through this API. The caller must have permission to delete
+         *     the dashboard.
+         *
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
+         */
+        delete: operations["delete_dashboard"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a dashboard
+         * @description Update a dashboard's name and time settings. The caller must have permission to
+         *     update the dashboard. Only the fields included in the request are changed. Set
+         *     `timezone`, `start_time`, `end_time`, or `time_series_data_granularity` to `null`
+         *     to clear it. The updated dashboard is returned with its tags and published widget
+         *     summaries.
+         *
+         *     To remove a dashboard, use the delete operation instead.
+         *
+         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         */
+        patch: operations["update_dashboard"];
+        trace?: never;
+    };
+    "/v2/dashboards/{dashboard_id}/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List tags on a dashboard
+         * @description List the tags attached to a dashboard.
+         *
+         *     Tags are shared within the space, so the same tag may appear on many
+         *     resources. A dashboard with no tags returns an empty list rather than a
+         *     404.
+         *
+         *     Requires read access to the dashboard. A caller who cannot read it receives
+         *     `404`, identical to the response for a dashboard that does not exist.
+         *
+         *     Also requires permission to read tags on the dashboard. A caller who can read the
+         *     dashboard but lacks that permission receives `403`.
+         *
+         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         */
+        get: operations["list_dashboard_tags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/dashboards/{dashboard_id}/widgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List dashboard widgets
+         * @description List the widgets on a dashboard as summaries (id, title, type, and parent
+         *     dashboard). Use [Get a dashboard widget](#tag/Dashboards/operation/get_dashboard_widget)
+         *     to retrieve a widget's full configuration. The caller must have permission to
+         *     read the dashboard.
+         *
+         *     Only published widgets are returned by default. Set `creation_status` to
+         *     `DRAFT` to list draft widgets instead. Use `type` to return only widgets of one
+         *     type. Results use cursor-based pagination.
+         *
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
+         */
+        get: operations["list_dashboard_widgets"];
+        put?: never;
+        /**
+         * Create a dashboard widget
+         * @description Create a widget on a dashboard. The caller must have permission to update the
+         *     dashboard. If `grid_position` is omitted, the next available position is
+         *     assigned. New widgets are published by default.
+         *
+         *     `grid_position` uses 1-based CSS grid lines in the order
+         *     `[rowStart, colStart, rowEnd, colEnd]`. End lines must be greater than their
+         *     corresponding start lines, and `colEnd` must not exceed 13.
+         *
+         *     Comparison plots can reference an existing model baseline with
+         *     `comparison_model_baseline_id`. Creating custom or filtered baseline
+         *     definitions is not supported by this endpoint.
+         *
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
+         */
+        post: operations["create_dashboard_widget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/dashboards/{dashboard_id}/widgets/{widget_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a dashboard widget
+         * @description Get a widget, including its saved configuration, from a dashboard. Draft and
+         *     published widgets can be read. The widget must belong to the specified
+         *     dashboard, and the caller must have permission to read that dashboard.
+         *
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
+         */
+        get: operations["get_dashboard_widget"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a dashboard widget
+         * @description Delete a draft or published widget from its dashboard. The widget must
+         *     belong to the specified dashboard, and the caller must have permission
+         *     to update that dashboard.
+         *
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
+         */
+        delete: operations["delete_dashboard_widget"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a dashboard widget
+         * @description Update a draft or published widget on its dashboard and return the complete
+         *     saved widget. The caller must have permission to update that dashboard.
+         *
+         *     Omitted fields keep their current values. Pass null to clear a nullable
+         *     field, or an empty array to clear an array. Supplied arrays and nested
+         *     configurations replace the existing values in full. Plot and column
+         *     replacements use the corresponding request shapes and receive new IDs.
+         *
+         *     The widget's saved type determines which fields are accepted. Sending
+         *     `type`, `id`, `dashboard_id`, `created_at`, `creator_user_id`, or a field
+         *     belonging to another widget type returns a 400 response.
+         *
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
+         */
+        patch: operations["update_dashboard_widget"];
         trace?: never;
     };
     "/v2/datasets": {
@@ -1333,6 +1825,9 @@ export interface paths {
          *     Requires read access to the dataset. A caller who cannot read it receives
          *     `404`, identical to the response for a dataset that does not exist.
          *
+         *     Also requires permission to read tags on the dataset. A caller who can read the
+         *     dataset but lacks that permission receives `403`.
+         *
          *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
          */
         get: operations["list_dataset_tags"];
@@ -1351,6 +1846,10 @@ export interface paths {
          *
          *     Returns `200` with the dataset's complete tag list, not `201`: attaching
          *     an existing tag creates no new resource.
+         *
+         *     Because the response lists every tag on the resource, the caller also needs
+         *     permission to read tags on it. Without that permission the request fails
+         *     with `403` and no tags are attached.
          *
          *     **Valid example**
          *     ```json
@@ -1543,6 +2042,15 @@ export interface paths {
          *     When `space_id` is provided, results are limited to that space. When omitted,
          *     evaluators from all permitted spaces are returned.
          *
+         *     Use `type` to return only evaluators of one type. `DECISION_JUDGE`
+         *     evaluators are returned only when `type=DECISION_JUDGE` is passed; a
+         *     request without `type` returns every other type. On such a request a
+         *     page can hold fewer than `limit` evaluators, or none, while
+         *     `pagination.has_more` is `true`. Keep following `next_cursor` until
+         *     `has_more` is `false`. `type=DECISION_JUDGE` does not check whether
+         *     Decision Judge is enabled for the account; it returns any Decision Judge
+         *     evaluators that exist.
+         *
          *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_evaluators"];
@@ -1553,12 +2061,20 @@ export interface paths {
          *
          *     **Payload Requirements**
          *     - The evaluator `name` must be unique within the given space.
-         *     - `type` (top-level) selects the evaluator kind: `TEMPLATE`, `CODE`, or `REMOTE`.
+         *     - `type` (top-level) selects the evaluator kind: `TEMPLATE`, `CODE`, `REMOTE`, or `DECISION_JUDGE`.
          *       With `TEMPLATE`, provide `version.template_config`.
          *       With `CODE`, provide `version.code_config` — where `code_config.type` is `MANAGED` or `CUSTOM` (a separate discriminator *within* `code_config`, independent of the top-level `type: CODE`).
          *       With `REMOTE`, provide `version.remote_config.integration_id` referencing an
          *       accessible `EVALUATOR` integration. Remote evaluator creation requires the
          *       remote evaluators feature to be enabled; otherwise the request returns `403`.
+         *       With `DECISION_JUDGE`, provide `version.decision_judge_config`. Decision Judge
+         *       must be enabled for the account; otherwise the request returns `403`. An
+         *       `ai_integration_id` that does not exist or is not available in the space
+         *       returns `404` (`LLM integration not found or not accessible to this
+         *       space`). A `model_name` that is not a Decision Judge model, or questions
+         *       that break the question rules, return `422`. The evaluator runs on spans
+         *       only. Each question writes its own result, named
+         *       `eval.<evaluator name> <question name>.label` and `.score`.
          *     - For template evaluators: `version.template_config.name` is the eval column name; must match `^[a-zA-Z0-9_\s\-&()]+$`.
          *     - For template evaluators: `version.template_config.template` is the prompt template; use `{variable}` for placeholders (f-string format, e.g. `{input}`, `{output}`).
          *     - For template evaluators: `version.template_config.classification_choices` is required and maps choice labels to numeric scores (e.g. `{"relevant": 1, "irrelevant": 0}`).
@@ -1693,6 +2209,9 @@ export interface paths {
          *     Requires read access to the evaluator. A caller who cannot read it receives
          *     `404`, identical to the response for an evaluator that does not exist.
          *
+         *     Also requires permission to read tags on the evaluator. A caller who can read the
+         *     evaluator but lacks that permission receives `403`.
+         *
          *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
          */
         get: operations["list_evaluator_tags"];
@@ -1711,6 +2230,10 @@ export interface paths {
          *
          *     Returns `200` with the evaluator's complete tag list, not `201`: attaching
          *     an existing tag creates no new resource.
+         *
+         *     Because the response lists every tag on the resource, the caller also needs
+         *     permission to read tags on it. Without that permission the request fails
+         *     with `403` and no tags are attached.
          *
          *     **Valid example**
          *     ```json
@@ -1806,7 +2329,7 @@ export interface paths {
          *
          *     **Payload Requirements**
          *     - `commit_message` describes the changes in this version.
-         *     - Provide exactly one of `template_config`, `code_config`, or `remote_config` to match the evaluator's `type`.
+         *     - Provide exactly one of `template_config`, `code_config`, `remote_config`, or `decision_judge_config` to match the evaluator's `type`.
          *       `code_config.type` is a separate inner discriminator (`MANAGED` or `CUSTOM`) and is unrelated to the top-level `type`.
          *       Schema and constraints match Create Evaluator.
          *     - For a template version, `template_config.llm_config.ai_integration_id` must
@@ -1816,22 +2339,31 @@ export interface paths {
          *       `EVALUATOR` integration. Each version may reference a different integration;
          *       editing an integration affects every version that references it. `type: REMOTE`
          *       requires the remote evaluators feature to be enabled.
+         *     - For `DECISION_JUDGE` evaluators: `decision_judge_config` replaces the whole
+         *       configuration, including every question. Decision Judge must be enabled for
+         *       the account. A config of a different type than the evaluator returns `400`.
          *     **Responses**
          *     - `201` — version created; returns the new `EvaluatorVersion`.
          *     - `400` — malformed request: `evaluator_id` fails ID-format validation,
          *       the body is missing, or the JSON is malformed.
          *     - `401` — missing or invalid credentials.
          *     - `403` — the evaluator is readable but the caller lacks permission to
-         *       create a version on it.
+         *       create a version on it, or Decision Judge is not enabled for the account.
          *     - `404` — `evaluator_id` does not exist or is not readable by the caller
          *       (`Evaluator not found`), or `template_config.llm_config.ai_integration_id`
          *       does not exist or is not accessible to this space
          *       (`LLM integration not found or not accessible to this space`), or
          *       `remote_config.integration_id` does not exist or is not applicable to this
-         *       space (`Integration not found`).
+         *       space (`Integration not found`), or `decision_judge_config.ai_integration_id`
+         *       does not exist or is not available in the space
+         *       (`LLM integration not found or not accessible to this space`).
+         *     - `409` — the result column name (`template_config.name` or
+         *       `code_config.name`) is already used by another evaluator in the
+         *       same space; or an evaluator with the same `name` already exists.
          *     - `422` — the body is well-formed JSON but fails validation, for example a
          *       missing `commit_message`, a config mismatch, an invalid template column
-         *       name, or a remote integration with the wrong type.
+         *       name, a remote integration with the wrong type, a `model_name` that is not
+         *       a Decision Judge model, or questions that break the question rules.
          *     - `429` — rate limit exceeded.
          *
          *     **Valid example** (template version)
@@ -1935,6 +2467,10 @@ export interface paths {
          *     error lists the tasks that use the evaluator. Keep at least one version,
          *     or remove the evaluator from these tasks or delete the tasks first.
          *
+         *     A request that would delete every remaining version of a
+         *     `DECISION_JUDGE` evaluator also returns `409`, and no versions are
+         *     deleted. Delete the evaluator instead.
+         *
          *     **Payload Requirements**
          *     - `version_ids` must contain between 1 and 100 IDs. Duplicate IDs are accepted
          *       and silently collapsed so each version is processed at most once.
@@ -1955,7 +2491,8 @@ export interface paths {
          *     - `404` — `evaluator_id` does not exist or is not readable by the caller
          *       (`Evaluator not found`).
          *     - `409` — the request would delete every remaining version of an
-         *       evaluator that an online task still uses.
+         *       evaluator that an online task still uses, or of a `DECISION_JUDGE`
+         *       evaluator.
          *     - `429` — rate limit exceeded.
          *
          *     **Valid example** — evaluator `RXZhbHVhdG9yOjEyOkI3cmk=` with a single
@@ -2140,7 +2677,30 @@ export interface paths {
          *     ```
          */
         post: operations["insert_experiment_runs"];
-        delete?: never;
+        /**
+         * Delete experiment runs
+         * @description Delete between 1 and 1000 runs from an experiment by their IDs.
+         *     IDs must be unique, nonempty strings.
+         *     Only runs belonging to the specified experiment are affected. The experiment,
+         *     dataset examples, and linked trace data are preserved.
+         *
+         *     This operation is idempotent. IDs that do not exist in this experiment,
+         *     including IDs already deleted, are acknowledged in `deleted_run_ids`.
+         *     Results preserve request order and account for every requested ID exactly once.
+         *     A completed request returns `200` with `completed: true`.
+         *     A deletion failure returns `503` with per-ID progress and `completed: false`.
+         *     Retry the full original request, including IDs already acknowledged, to
+         *     finish processing and reconcile the experiment.
+         *
+         *     The experiment's run count is reconciled after deletion. If that update
+         *     fails, the request returns `500` even when the runs have already been
+         *     removed. Retrying the full request completes the update.
+         *
+         *     Requires permission to delete the experiment. A denied action returns `403`
+         *     only if the caller can read both the experiment and its runs; otherwise it
+         *     returns `404`. Authorization precedes validation of the body constraints.
+         */
+        delete: operations["delete_experiment_runs"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2276,6 +2836,9 @@ export interface paths {
          *     Requires read access to the experiment. A caller who cannot read it receives
          *     `404`, identical to the response for an experiment that does not exist.
          *
+         *     Also requires permission to read tags on the experiment. A caller who can read the
+         *     experiment but lacks that permission receives `403`.
+         *
          *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
          */
         get: operations["list_experiment_tags"];
@@ -2294,6 +2857,10 @@ export interface paths {
          *
          *     Returns `200` with the experiment's complete tag list, not `201`: attaching
          *     an existing tag creates no new resource.
+         *
+         *     Because the response lists every tag on the resource, the caller also needs
+         *     permission to read tags on it. Without that permission the request fails
+         *     with `403` and no tags are attached.
          *
          *     **Valid example**
          *     ```json
@@ -2346,6 +2913,15 @@ export interface paths {
          *     discrimination. An invalid `type` or pagination `cursor` returns `400`;
          *     a cursor is only valid for the query parameters it was issued with.
          *
+         *     Use `provider` to return only `LLM` integrations of one provider.
+         *     Pass `provider=AZURE_OPEN_AI` to list Azure OpenAI integrations.
+         *     `TYPE_SAFE_AI`, `PERPLEXITY`, and `CLOUDFLARE` integrations are used only
+         *     by Decision Judge evaluators and also require an explicit provider filter.
+         *     A page can contain fewer than `limit` integrations, or none, while
+         *     `pagination.has_more` is `true`. Integrations with missing or invalid
+         *     required provider configuration may be omitted. Follow `next_cursor`
+         *     until `has_more` is `false`.
+         *
          *     Integrations are owned at the account level but carry visibility scopings
          *     (account-wide, organization, or space). `space_id` / `space_name` filter
          *     the list to integrations visible in a given space. The list contains
@@ -2370,12 +2946,21 @@ export interface paths {
          *       endpoint integration namespace.
          *     - Server-set fields (`id`, `created_at`, `updated_at`) are not accepted on input.
          *     - `scopings` defaults to account-wide visibility when omitted.
+         *     - For `type: LLM`, supplied API keys and endpoint URLs must contain at
+         *       least one non-whitespace character.
          *     - For `type: EVALUATOR`, `config.endpoint` and `config.input_schema` are
          *       required. `config.headers` is optional (omit means no headers; pass `null`
          *       or `{}` on PATCH to clear them). `config.headers` is encrypted at rest and
          *       never returned — reads surface `has_headers` instead.
          *     - `type: EVALUATOR` requires the remote evaluators feature to be enabled for
          *       the account. If not enabled the request returns `403`.
+         *     - `config.provider` `TYPE_SAFE_AI`, `PERPLEXITY`, and `CLOUDFLARE` create
+         *       integrations that are used only by Decision Judge evaluators. They take
+         *       `api_key` only (plus `account_id` for `CLOUDFLARE`); any other config
+         *       field returns `422`. Creating one returns `400` when this deployment has
+         *       not enabled the provider. That is a deployment setting, separate from
+         *       the account's Decision Judge access that the evaluator and task
+         *       endpoints report as `403`.
          *
          *     **Valid example** (`type: EVALUATOR`)
          *     ```json
@@ -2449,7 +3034,7 @@ export interface paths {
         /**
          * Update an integration
          * @description Partially update an integration. `type` is immutable (and, for `LLM`,
-         *     `config.provider`). At least one field must be provided.
+         *     `config.provider`). At least one updatable field must be provided.
          *
          *     **Payload Requirements**
          *     - `type` is **required** (it selects the per-type PATCH shape) and is
@@ -2457,6 +3042,9 @@ export interface paths {
          *       request is rejected with 422 (change category by delete + recreate).
          *     - At least one updatable field (`name`, `description`, `scopings`, `config`)
          *       must be provided in addition to `type`.
+         *     - For `type: LLM`, an empty `config` or one with only `provider` does not
+         *       count as an update. Supply a mutable config field, `name`, or `scopings`.
+         *       A patch without any such field returns `422`.
          *     - Scalar fields deep-merge: omit = keep, explicit `null` = clear (for
          *       nullable fields).
          *     - Collection fields (`scopings`, `config.headers`) replace the existing
@@ -2475,16 +3063,73 @@ export interface paths {
          *     }
          *     ```
          *
-         *     **Invalid example** (type mismatch)
+         *     **Invalid example** (no updatable field)
          *     ```json
          *     {
-         *       "type": "AGENT"
+         *       "type": "LLM",
+         *       "config": { "provider": "OPEN_AI" }
          *     }
          *     ```
          *
          *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
          */
         patch: operations["update_integration"];
+        trace?: never;
+    };
+    "/v2/integrations/{integration_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test an integration
+         * @description Send a small test request to the integration's provider using the
+         *     integration's saved credentials and configuration, and report the outcome.
+         *     Use this to verify an integration works before relying on it. Only
+         *     `LLM` integrations can be tested; any other integration type returns `404`.
+         *
+         *     A 200 response means the test ran — check `success` and `error_message`
+         *     in the body for the provider's actual outcome. A 404 means the
+         *     integration or space was not found, or the integration is not available
+         *     in that space. A 403 means you do not have permission to run models in
+         *     the space.
+         *
+         *     **Payload Requirements**
+         *     - `space_id` and `model` are required.
+         *     - `model` must be 1 to 256 characters.
+         *     - No other fields are accepted. The integration's stored credentials and
+         *       configuration are used by the server and cannot be overridden or
+         *       returned; requests that include fields such as `api_key` or `base_url`
+         *       are rejected with a 422.
+         *
+         *     **Valid example**
+         *     ```json
+         *     {
+         *       "space_id": "U3BhY2U6MTIzOmFiYw==",
+         *       "model": "gpt-4o"
+         *     }
+         *     ```
+         *
+         *     **Invalid example** (credentials cannot be supplied)
+         *     ```json
+         *     {
+         *       "space_id": "U3BhY2U6MTIzOmFiYw==",
+         *       "model": "gpt-4o",
+         *       "api_key": "sk-..."
+         *     }
+         *     ```
+         *
+         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         */
+        post: operations["test_integration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v2/monitors": {
@@ -2514,9 +3159,8 @@ export interface paths {
          *     The four name filters do not all match the same way. `name` and
          *     `space_name` are case-insensitive substring searches, so `name=prod`
          *     matches "production". `project_name` and `dimension_name` are exact,
-         *     case-sensitive matches, so they need the full name as stored — for
-         *     `dimension_name`, the value copied verbatim from a returned monitor's
-         *     `dimension.name`.
+         *     case-sensitive matches. For `dimension_name`, use the `dimension.name`
+         *     a returned monitor shows.
          *
          *     An identifier that is not a well-formed ID of the expected kind
          *     returns a `400`. A well-formed `space_id`, `project_id`, or
@@ -2531,7 +3175,103 @@ export interface paths {
          */
         get: operations["list_monitors"];
         put?: never;
-        post?: never;
+        /**
+         * Create a monitor
+         * @description Create a monitor on a project: `TRACING` on an LLM tracing project, or
+         *     `DATA_QUALITY`, `PERFORMANCE`, `CUSTOM_METRIC` or `DRIFT` on an ML
+         *     project. The monitor is published and starts evaluating immediately,
+         *     and the response matches `GET /v2/monitors/{monitor_id}`.
+         *
+         *     **Payload Requirements**
+         *     - `type`, `project_id`, `name` and `threshold` are required, with
+         *       `metric` and `dimension` for `TRACING` and `DATA_QUALITY`, `metric`
+         *       for `PERFORMANCE`, `custom_metric_id` for `CUSTOM_METRIC`, and
+         *       `metric`, `dimension` and `baseline_config` for `DRIFT`.
+         *       Field-level limits are documented on each field, and a number outside
+         *       its documented range returns `422`.
+         *     - `project_id` must be a project of the kind `type` needs that is not
+         *       an Arize demo project.
+         *     - `dimension.name` and each filter's name must match the project's
+         *       data exactly: recent tracing data for `TRACING`, production data for
+         *       `DRIFT`, and the monitored `environment` for the other ML types. A
+         *       `CUSTOM_BASELINE` reads production data, so its filters and the
+         *       monitored dimension must also be in production data. Dictionary
+         *       fields cannot be monitored or filtered. Embedding features can be
+         *       monitored only by `DRIFT` and cannot be filtered.
+         *     - `metric` must suit the dimension; each request's `metric` field
+         *       lists the metrics each kind of dimension supports.
+         *     - `DATA_QUALITY` monitors require `baseline_config` for `NEW_VALUES`
+         *       and `MISSING_VALUES` and reject it otherwise, and `DRIFT` monitors
+         *       always require it. `MODEL_BASELINE` requires the project to have a
+         *       primary baseline, and every `model_versions` entry, in the request
+         *       and in `baseline_config`, must be a version of the project.
+         *     - A `PERFORMANCE` metric must be one the project's data supports.
+         *       `positive_class_value` is required when the metric or custom metric
+         *       needs a positive class and the project has none configured, and is
+         *       rejected when it uses none. `metric_at_ranking_k_value` is required
+         *       for ranking metrics computed at `k` and rejected otherwise.
+         *     - `custom_metric_id` must name an active custom metric that the
+         *       caller can read, in the project's space, defined for this project or
+         *       for the whole space. A malformed ID returns `400`. A missing,
+         *       inactive, deleted or out-of-scope custom metric returns `404`, not
+         *       `422`.
+         *     - `INTEGRATION` and `WEBHOOK` destinations require a plan with alert
+         *       integrations and must belong to the project's organization.
+         *     - Unknown fields, `null` values and system-managed fields (`id`,
+         *       `status`, `created_at` and so on) are rejected.
+         *
+         *     Structural problems return `400`, and values that break a rule above
+         *     return `422`, including a project of the wrong kind for `type`. A
+         *     project or custom metric that does not exist or that the caller cannot
+         *     read returns `404`. A caller who can read the project but cannot
+         *     create monitors in it gets `403` before the body is validated. A `5xx`
+         *     does not guarantee the monitor was not created, so list the project's
+         *     monitors by `name` before retrying.
+         *
+         *     **Valid example**
+         *     ```json
+         *     {
+         *       "type": "TRACING",
+         *       "project_id": "TW9kZWw6MTIz",
+         *       "name": "Root span latency p95",
+         *       "metric": "P95",
+         *       "dimension": { "category": "SPAN_ATTRIBUTE", "name": "latency_ms" },
+         *       "threshold": { "type": "MANUAL_SINGLE", "operator": "GREATER_THAN", "value": 2000 },
+         *       "evaluation_window_length_seconds": 3600,
+         *       "filters": [
+         *         {
+         *           "dimension": { "category": "SPAN_ATTRIBUTE", "name": "parent_id" },
+         *           "operator": "EQUALS",
+         *           "values": ["NULL"]
+         *         }
+         *       ],
+         *       "notification_configs": [
+         *         { "type": "EMAIL", "email_address": "oncall@example.com" }
+         *       ]
+         *     }
+         *     ```
+         *
+         *     **Invalid example** (a system-managed field, and a range whose lower
+         *     bound uses an upper-bound operator)
+         *     ```json
+         *     {
+         *       "id": "TW9uaXRvcjo0NTY=",
+         *       "type": "TRACING",
+         *       "project_id": "TW9kZWw6MTIz",
+         *       "name": "Hallucination rate",
+         *       "metric": "AVG",
+         *       "dimension": { "category": "LLM_EVAL", "name": "eval.hallucination.score" },
+         *       "threshold": {
+         *         "type": "MANUAL_RANGE",
+         *         "lower": { "operator": "LESS_THAN", "value": 0.2 },
+         *         "upper": { "operator": "LESS_THAN", "value": 0.8 }
+         *       }
+         *     }
+         *     ```
+         *
+         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         */
+        post: operations["create_monitor"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2557,10 +3297,113 @@ export interface paths {
         get: operations["get_monitor"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete a monitor
+         * @description Delete a monitor by its ID. The monitor stops evaluating and sending
+         *     notifications, and no longer appears in get or list responses. A deleted
+         *     monitor cannot be restored through the API.
+         *
+         *     A caller who can read the monitor but not delete it gets `403`. A
+         *     monitor that does not exist, was already deleted, or is on a project the
+         *     caller cannot read returns `404`, so deleting the same monitor twice
+         *     returns `404` the second time.
+         *
+         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         */
+        delete: operations["delete_monitor"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update a monitor
+         * @description Change a monitor's configuration in place, for any monitor type. Send
+         *     only the fields to change. The response is the monitor after the
+         *     change, in the shape `GET /v2/monitors/{monitor_id}` returns.
+         *
+         *     **Payload Requirements**
+         *     - At least one field. An omitted field keeps its stored value.
+         *     - `null` clears `notes`, `downtime` and `scheduled_runtime`. A cleared
+         *       `scheduled_runtime` is the disabled schedule a new monitor gets.
+         *       `null` is rejected on every other field.
+         *     - `notification_configs`, `filters` and `model_versions` replace the
+         *       stored lists, and `[]` removes every entry when a `GET` shows any.
+         *       `baseline_config` replaces the whole comparison dataset. In
+         *       `filters`, `model_versions` and `baseline_config`, a list or window
+         *       equal to the one a `GET` returns is not a change and keeps what is
+         *       stored. A changed list keeps each entry sent as a `GET` shows it as
+         *       stored and removes each stored filter it does not send, including one
+         *       a `GET` does not show.
+         *     - A field sent with the value the monitor already has is not a change.
+         *       Sending back the updatable fields a `GET` returned changes none of
+         *       them and returns `200`. Remove the read-only fields first, such as
+         *       `id`, `status` and the `url` of each `WEBHOOK` entry in
+         *       `notification_configs`.
+         *     - Each changed field must meet the rule documented on it, the same rule
+         *       `POST /v2/monitors` applies. Stored fields the request does not
+         *       change are not checked again, and neither are the entries and the
+         *       window of a changed list or comparison dataset that a `GET` shows.
+         *     - `manual_evaluation_enabled: true` cannot be combined with an enabled
+         *       schedule or with downtime, whether stored or sent in the same
+         *       request, so clear them in the same request. Notes that use
+         *       `{{threshold2.*}}` variables require a range threshold, so a change
+         *       to a single threshold must also send `notes` without them.
+         *     - `type`, `project_id`, `metric`, `dimension`, `environment`,
+         *       `custom_metric_id`, `positive_class_value` and
+         *       `metric_at_ranking_k_value` are fixed when the monitor is created and
+         *       are rejected. Unknown fields and system-managed fields (`id`,
+         *       `status`, `created_at` and so on) are rejected too.
+         *     - `model_versions` is rejected on `TRACING` monitors, and
+         *       `baseline_config` on monitors without a comparison dataset.
+         *       `baseline_config` cannot switch between `MODEL_BASELINE` and
+         *       `CUSTOM_BASELINE`.
+         *     - `INTEGRATION` and `WEBHOOK` destinations require a plan with alert
+         *       integrations and must belong to the project's organization. Turning
+         *       notifications back on for a monitor that has one also requires alert
+         *       integrations.
+         *     - Monitors on Arize demo projects cannot be changed.
+         *
+         *     A plan without monitors can still send `notifications_enabled: false`
+         *     on its own to stop a monitor's notifications. Any other change returns
+         *     `403`.
+         *
+         *     Structural problems and fields that cannot be changed return `400`.
+         *     Values that break a rule above, including a field that does not apply
+         *     to the monitor and a change of `baseline_config.type`, return `422`. A monitor that does not
+         *     exist, was deleted, or that the caller cannot read, by itself or
+         *     through its project, returns `404`, as does a destination that does not
+         *     exist or that the caller cannot read. A caller who can read the monitor
+         *     but cannot update it gets `403`.
+         *
+         *     A request changes nothing and returns `409` when the monitor's
+         *     `updated_at` changed after the request read it. A change saved through
+         *     this endpoint, the Arize app's monitor editor, or the model's monitor
+         *     settings updates `updated_at`.
+         *     A request that sends `notification_configs` also returns `409` when the
+         *     monitor's destinations changed in that time, and one that sends
+         *     `filters`, `model_versions` or `baseline_config` when its filters or
+         *     comparison dataset did. A request that returned `409` can be sent
+         *     again.
+         *
+         *     **Valid example**
+         *     ```json
+         *     {
+         *       "name": "Root span latency p95 (production)",
+         *       "threshold": { "type": "MANUAL_SINGLE", "operator": "GREATER_THAN", "value": 2500 },
+         *       "downtime": null
+         *     }
+         *     ```
+         *
+         *     **Invalid example** (a field fixed at creation, and `null` on a field
+         *     that cannot be cleared)
+         *     ```json
+         *     {
+         *       "metric": "COUNT",
+         *       "name": null
+         *     }
+         *     ```
+         *
+         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         */
+        patch: operations["update_monitor"];
         trace?: never;
     };
     "/v2/monitors/{monitor_id}/tags": {
@@ -2581,6 +3424,9 @@ export interface paths {
          *     Requires read access to the monitor. A caller who cannot read it receives
          *     `404`, identical to the response for a monitor that does not exist.
          *
+         *     Also requires permission to read tags on the monitor. A caller who can read the
+         *     monitor but lacks that permission receives `403`.
+         *
          *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
          */
         get: operations["list_monitor_tags"];
@@ -2599,6 +3445,10 @@ export interface paths {
          *
          *     Returns `200` with the monitor's complete tag list, not `201`: attaching
          *     an existing tag creates no new resource.
+         *
+         *     Because the response lists every tag on the resource, the caller also needs
+         *     permission to read tags on it. Without that permission the request fails
+         *     with `403` and no tags are attached.
          *
          *     **Valid example**
          *     ```json
@@ -2955,6 +3805,9 @@ export interface paths {
          *     Requires read access to the project. A caller who cannot read it receives
          *     `404`, identical to the response for a project that does not exist.
          *
+         *     Also requires permission to read tags on the project. A caller who can read the
+         *     project but lacks that permission receives `403`.
+         *
          *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
          */
         get: operations["list_project_tags"];
@@ -2973,6 +3826,10 @@ export interface paths {
          *
          *     Returns `200` with the project's complete tag list, not `201`: attaching
          *     an existing tag creates no new resource.
+         *
+         *     Because the response lists every tag on the resource, the caller also needs
+         *     permission to read tags on it. Without that permission the request fails
+         *     with `403` and no tags are attached.
          *
          *     **Valid example**
          *     ```json
@@ -3159,6 +4016,9 @@ export interface paths {
          *     Requires read access to the prompt. A caller who cannot read it receives
          *     `404`, identical to the response for a prompt that does not exist.
          *
+         *     Also requires permission to read tags on the prompt. A caller who can read the
+         *     prompt but lacks that permission receives `403`.
+         *
          *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
          */
         get: operations["list_prompt_tags"];
@@ -3177,6 +4037,10 @@ export interface paths {
          *
          *     Returns `200` with the prompt's complete tag list, not `201`: attaching
          *     an existing tag creates no new resource.
+         *
+         *     Because the response lists every tag on the resource, the caller also needs
+         *     permission to read tags on it. Without that permission the request fails
+         *     with `403` and no tags are attached.
          *
          *     **Valid example**
          *     ```json
@@ -3401,11 +4265,12 @@ export interface paths {
          *     A restriction is returned only if the caller can manage it — i.e. an account/org admin
          *     (via admin escalation), a holder of the correct permissions in the parent resource
          *     or a holder of the correct permissions granted directly on the resource.
+         *     Restrictions the caller cannot manage are left out of the list, not reported as `403`.
+         *     A `403` means the caller cannot use the API at all: developer access is disabled for the
+         *     account, or the caller lacks developer permission and is not an account admin.
          *
-         *     Results are paginated; use `limit` and `cursor` for subsequent pages. Because entries
-         *     are authorization-filtered after a page is read, a page may contain fewer items than
-         *     `limit` (or be empty) while `has_more` is still `true`. Clients MUST keep paging until
-         *     `has_more` is `false` — do not stop on an empty page.
+         *     Results are paginated; use `limit` and `cursor` for subsequent pages until `has_more`
+         *     is `false`.
          *
          *     Use the optional `resource_type` query param to filter to a single resource type.
          *     When omitted, restrictions of all supported types are returned in one merged list.
@@ -3418,6 +4283,10 @@ export interface paths {
          * Restrict a resource
          * @description Mark a resource as restricted. Only space admins or users with the
          *     the correct permissions can perform this action. Idempotent.
+         *
+         *     Returns `201` when the resource is newly restricted, or `200` with the
+         *     existing restriction when the resource is already restricted. Restricting
+         *     again does not change `created_at`.
          *
          *     **Payload Requirements**
          *     - `resource_id`: The global ID for the resource.
@@ -3434,7 +4303,7 @@ export interface paths {
          *     ```json
          *     { "resource_id": "Not a valid global ID" }
          *     ```
-         *     Returns 400 — only resources with the correct type are accepted
+         *     Returns 400 — `resource_id` is not a valid ID
          *
          *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
@@ -3742,6 +4611,106 @@ export interface paths {
         patch: operations["update_role"];
         trace?: never;
     };
+    "/v2/saml-identity-providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List SAML identity providers
+         * @description Warning: This API is alpha and can change without notice. Requires Enterprise account-admin access. Requests use the authenticated caller's account. File-managed configurations are read-only. Returns summary fields only. Read a specific identity provider for metadata, defaults and role mappings.
+         */
+        get: operations["list_saml_identity_providers"];
+        put?: never;
+        /**
+         * Create a SAML identity provider
+         * @description Warning: This API is alpha and can change without notice. Available through the API on on-prem deployments. In Arize AX, this operation returns 403. Use the SAML UI in Account Settings to manage the provider. Requires Enterprise account-admin access. Requests use the authenticated caller's account. File-managed configurations are read-only. Default login requires all four default fields. With default login disabled, supply initial role mappings and omit defaults. Domain verification flags are not accepted. Invalid metadata or an unreachable metadata URL returns 400.
+         */
+        post: operations["create_saml_identity_provider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/saml-identity-providers/{idp_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a SAML identity provider
+         * @description Warning: This API is alpha and can change without notice. Requires Enterprise account-admin access. Requests use the authenticated caller's account. File-managed configurations are read-only.
+         */
+        get: operations["get_saml_identity_provider"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove a SAML identity provider
+         * @description Warning: This API is alpha and can change without notice. Available through the API on on-prem deployments. In Arize AX, this operation returns 403. Use the SAML UI in Account Settings to manage the provider. Requires Enterprise account-admin access. Requests use the authenticated caller's account. File-managed configurations are read-only. Disable enforcement before deletion. Deletion that would restore a hidden file configuration returns 409. Users and role assignments are retained.
+         */
+        delete: operations["delete_saml_identity_provider"];
+        options?: never;
+        head?: never;
+        /**
+         * Update supplied SAML configuration fields
+         * @description Warning: This API is alpha and can change without notice. Available through the API on on-prem deployments. In Arize AX, this operation returns 403. Use the SAML UI in Account Settings to manage the provider. Requires Enterprise account-admin access. Requests use the authenticated caller's account. File-managed configurations are read-only. Invalid metadata or an unreachable metadata URL returns 400.
+         */
+        patch: operations["update_saml_identity_provider"];
+        trace?: never;
+    };
+    "/v2/saml-identity-providers/{idp_id}/role-mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List SAML role mappings
+         * @description Warning: This API is alpha and can change without notice. Requires Enterprise account-admin access. Mapping changes are atomic and preserve required login and admin mappings. File-managed configurations are read-only. Mappings are returned in configuration order. For custom space roles and project roles, the first matching rule for each resource wins in configuration order. Built-in space roles use the most permissive matching built-in role.
+         */
+        get: operations["list_saml_role_mappings"];
+        put?: never;
+        /**
+         * Add a SAML role mapping
+         * @description Warning: This API is alpha and can change without notice. Requires Enterprise account-admin access. Mapping changes are atomic and preserve required login and admin mappings. File-managed configurations are read-only. For custom space roles and project roles, the first matching rule for each resource wins in configuration order. Built-in space roles use the most permissive matching built-in role. New mappings are appended after all existing mappings, at the lowest priority. For existing users, changes to stored role assignments apply at their next successful SAML login only when sync_user_roles is true. Mapping changes do not revoke current sessions or API keys.
+         */
+        post: operations["add_saml_role_mapping"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/saml-identity-providers/{idp_id}/role-mappings/{mapping_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a SAML role mapping
+         * @description Warning: This API is alpha and can change without notice. Requires Enterprise account-admin access. Mapping changes are atomic and preserve required login and admin mappings. File-managed configurations are read-only. For custom space roles and project roles, the first matching rule for each resource wins in configuration order. Built-in space roles use the most permissive matching built-in role. Removing and re-adding a mapping moves it to the end and can change effective roles for users who match multiple rules. For existing users, changes to stored role assignments apply at their next successful SAML login only when sync_user_roles is true. Mapping changes do not revoke current sessions or API keys.
+         */
+        delete: operations["remove_saml_role_mapping"];
+        options?: never;
+        head?: never;
+        /**
+         * Update supplied mapping fields
+         * @description Warning: This API is alpha and can change without notice. Requires Enterprise account-admin access. Mapping changes are atomic and preserve required login and admin mappings. File-managed configurations are read-only. For custom space roles and project roles, the first matching rule for each resource wins in configuration order. Built-in space roles use the most permissive matching built-in role. Updating a mapping preserves its position. For existing users, changes to stored role assignments apply at their next successful SAML login only when sync_user_roles is true. Mapping changes do not revoke current sessions or API keys.
+         */
+        patch: operations["update_saml_role_mapping"];
+        trace?: never;
+    };
     "/v2/spaces": {
         parameters: {
             query?: never;
@@ -3806,10 +4775,14 @@ export interface paths {
         head?: never;
         /**
          * Update a space
-         * @description Update a space's metadata by its ID. At least one field must be provided.
+         * @description Update a space's settings by its ID. At least one field must be provided.
          *
          *     **Payload Requirements**
-         *     - At least one of `name`, `description`, or `is_private` must be provided.
+         *     - At least one of `name`, `description`, `is_private`, `default_llm_integration`,
+         *       `ml_models_enabled`, `gradient_start_color`, `gradient_end_color`, or
+         *       `default_agent_runtime` must be provided.
+         *     - Omitted fields keep their current value. `description`, `default_llm_integration`,
+         *       and `default_agent_runtime` can be set to `null` to clear them.
          *     - If `name` is provided, it must be unique within the organization.
          *     - System-managed fields (`id`, `created_at`) cannot be modified.
          *
@@ -3939,14 +4912,22 @@ export interface paths {
          *     the target spans is known significantly reduces the amount of span data
          *     the server must search.
          *
+         *     If the search covers too much span data, the server can return `422`
+         *     before any deletes start. Use a narrower time range and try again.
+         *
          *     A `200 OK` response always includes:
          *     - `completed` — `true` if the operation finished and no retry is needed;
-         *       `false` if the operation could not fully complete (retry the full request).
+         *       `false` if the operation could not fully complete.
          *     - `deleted_span_ids` — span IDs confirmed deleted in this request.
-         *     - `not_deleted_span_ids` — requested IDs not deleted: either not found within
-         *       the supported time range, or not reached when `completed` is `false`.
+         *     - `not_deleted_span_ids` — requested IDs without a confirmed deletion. If
+         *       `completed` is `false`, some spans may already have been deleted.
          *
          *     The delete operation is idempotent — re-submitting already-deleted IDs is safe.
+         *     If `completed` is `false` or a timeout returns `503` or `502`, some spans
+         *     may already have been deleted. If you know when the spans started, retry
+         *     with narrower time ranges. You can also try fewer span IDs per request. To finish the
+         *     original delete, cover all original IDs and the original time range
+         *     across the smaller requests.
          *
          *       <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
@@ -4221,6 +5202,9 @@ export interface paths {
          *
          *     Filter by space, space name, task name, project, dataset, or task type using query parameters.
          *
+         *     `DECISION_JUDGE_EVALUATION` tasks are returned only when
+         *     `type=DECISION_JUDGE_EVALUATION` is passed.
+         *
          *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_tasks"];
@@ -4234,6 +5218,7 @@ export interface paths {
          *     | `TEMPLATE_EVALUATION` | `project_id` or `dataset_id` | Requires `evaluators`. Supports continuous operation. |
          *     | `CODE_EVALUATION` | `project_id` or `dataset_id` | Requires `evaluators`. Supports continuous operation. |
          *     | `RUN_EXPERIMENT` | `dataset_id` only | Requires `run_configuration`. Never continuous. |
+         *     | `DECISION_JUDGE_EVALUATION` | `project_id` or `dataset_id` | Requires Decision Judge `evaluators`. Span shape only. Supports continuous operation on projects. |
          *
          *     For `RUN_EXPERIMENT` tasks the run configuration is stored on the task.
          *     Each trigger (`POST /v2/tasks/{task_id}/trigger`) supplies per-run fields
@@ -4243,7 +5228,8 @@ export interface paths {
          *     **Payload Requirements (template_evaluation / code_evaluation)**
          *     - At least one evaluator is required.
          *     - Duplicate evaluator IDs are not allowed.
-         *     - When `dataset_id` is provided, `experiment_ids` must contain at least one entry.
+         *     - When `dataset_id` is provided, `experiment_ids` must contain at least one entry,
+         *       and each experiment must belong to that dataset. Otherwise the request returns 422.
          *     - `sampling_rate` and `is_continuous` are only supported on project-based tasks.
          *     - System-managed fields (`id`, `created_at`, `updated_at`) are rejected on input.
          *     - `evaluator_version_id` pins an evaluator to one version. Omit it (or send null)
@@ -4251,6 +5237,24 @@ export interface paths {
          *       belong to the evaluator named by `evaluator_id`, and every evaluator on the task
          *       must resolve to the same data scope — both return 422. List an evaluator's
          *       versions with `GET /v2/evaluators/{evaluator_id}/versions`.
+         *     - Every evaluator must match the task type: template evaluators on
+         *       `TEMPLATE_EVALUATION`, code evaluators on `CODE_EVALUATION`. An evaluator
+         *       of a different kind (for example a `DECISION_JUDGE` evaluator) returns 422.
+         *     - All evaluators on a task must be of the same kind. A list that mixes
+         *       evaluator kinds returns 400.
+         *
+         *     **Payload Requirements (decision_judge_evaluation)**
+         *     - Exactly one of `project_id` or `dataset_id` is required. Dataset tasks
+         *       require at least one `experiment_id`, and each experiment must belong
+         *       to that dataset.
+         *     - `sampling_rate` and `is_continuous` are only supported on project-based tasks.
+         *     - Every evaluator must be a `DECISION_JUDGE` evaluator. A list that mixes
+         *       Decision Judge and other evaluator kinds returns 400. A list with only
+         *       other evaluator kinds returns 422, and a Decision Judge evaluator on any
+         *       other task type returns 422.
+         *     - Only the span shape is accepted; `query_filters` and `query_mappings`
+         *       return 422.
+         *     - Returns 403 when Decision Judge evaluators are not enabled for the account.
          *
          *     **Payload Requirements (run_experiment)**
          *     - `dataset_id` is required; `project_id` must be omitted.
@@ -4358,6 +5362,7 @@ export interface paths {
          *     - At least one mutable field must be provided.
          *     - When `evaluators` is provided, the entire evaluator list is replaced.
          *     - `sampling_rate` and `is_continuous` are only applicable for project-based tasks.
+         *       Sending `sampling_rate` or `is_continuous: true` on a dataset-based task returns 422.
          *     - Fields not valid for the task's type return 400 (e.g. `run_configuration` on an evaluation task).
          *     - System-managed fields (`id`, `type`, `created_at`, `updated_at`) cannot be modified.
          *     - `evaluator_version_id` pins an evaluator to one version. Because `evaluators`
@@ -4442,6 +5447,8 @@ export interface paths {
          *     - Fields must match the task's type; sending inapplicable fields returns 400.
          *     - For `TEMPLATE_EVALUATION` / `CODE_EVALUATION` tasks, all trigger fields are optional — an empty body uses server defaults.
          *     - For `RUN_EXPERIMENT` tasks, `experiment_name` is required.
+         *     - For `DECISION_JUDGE_EVALUATION` tasks, the request returns 403 when
+         *       Decision Judge evaluators are not enabled for the account.
          *
          *     **For `RUN_EXPERIMENT` tasks**
          *
@@ -4457,11 +5464,13 @@ export interface paths {
          *
          *     The response includes `experiment_id` once the experiment is provisioned.
          *
-         *     **For `TEMPLATE_EVALUATION` / `CODE_EVALUATION` tasks**
+         *     **For `TEMPLATE_EVALUATION` / `CODE_EVALUATION` / `DECISION_JUDGE_EVALUATION` tasks**
          *
          *     Supply `data_start_time`, `data_end_time`, `max_spans`,
          *     `override_evaluations`, and/or `experiment_ids` as needed.
          *     `RUN_EXPERIMENT`-specific fields are not applicable for these task types.
+         *     `experiment_ids` applies only to dataset-based tasks, and each experiment
+         *     must belong to the task's dataset. Otherwise the request returns 422.
          *
          *     **Valid example** (trigger a run_experiment run)
          *     ```json
@@ -4606,7 +5615,12 @@ export interface paths {
         /**
          * List users
          * @description List users in the account with cursor-based pagination. Results are sorted by
-         *     creation date ascending (oldest first).
+         *     creation date ascending (oldest first). The list includes members and pending
+         *     invitations, including invitations whose links have expired.
+         *
+         *     When filtering by status, including `ACTIVE`, a page can contain fewer than
+         *     `limit` users or be empty while `has_more` is true. Continue with
+         *     `next_cursor` until `has_more` is false.
          *
          *     Requires account admin role, account member role, or USER_READ permission at the
          *     account level.
@@ -4623,31 +5637,66 @@ export interface paths {
          *     - `NONE` — add the user directly with no invitation (for SSO-only accounts). The user
          *       is immediately active and can log in via the configured identity provider.
          *     - `EMAIL_LINK` — create an `INVITED` invitation and send the user an email with a
-         *       verification link to complete registration.
+         *       link to complete the invitation flow. The response
+         *       has `INVITED` status, an opaque invitation ID, and the email address as its name.
+         *       This response does not identify whether the recipient has another account.
          *     - `TEMPORARY_PASSWORD` — create an `INVITED` invitation with a temporary password
          *       (returned once in the response). The user must reset it on first login.
          *
-         *     **Idempotency on `email`** (applies when `invite_mode != "NONE"`)
+         *     Arize SaaS screens the normalized email domain for direct provisioning and new
+         *     or replacement invitations. A disposable domain returns 422. If the check is
+         *     unavailable, the request proceeds. Reusing a valid invitation skips the check.
+         *
+         *     **Idempotency on `email`**
+         *
+         *     For `EMAIL_LINK`, an identical pending invitation with a valid link returns
+         *     `200 OK` after another email delivery attempt succeeds. A retry keeps the saved
+         *     invitation and its valid link. If delivery fails, the request returns a service
+         *     error and can be retried. Revoke a pending invitation before changing its requested access.
+         *     An expired invitation can be replaced with a new link (`201 Created`).
+         *     New requests return `201 Created` regardless of the recipient’s account status.
+         *     Responses do not reveal the recipient’s account or move eligibility.
+         *
+         *     For `TEMPORARY_PASSWORD`:
          *
          *     | Existing state | Behavior | Response |
          *     | --- | --- | --- |
-         *     | No prior invitation | Create a new `INVITED` invitation | `201 Created` |
-         *     | `INVITED` (not yet accepted) | Return the existing invitation as-is; do not resend | `200 OK` |
+         *     | No prior invitation | Create an `INVITED` user with a temporary password | `201 Created` |
+         *     | `INVITED` (not yet accepted) | Return the existing invitation without a password | `200 OK` |
          *     | `ACTIVE` | Email belongs to an existing member | `409 Conflict` |
-         *     | `EXPIRED` | Create a new `INVITED` invitation | `201 Created` |
+         *     | `EXPIRED` | Create a new invitation with a temporary password | `201 Created` |
          *     | `inactive` | User has been deactivated and cannot be re-invited | `409 Conflict` |
          *
          *     When `invite_mode` is `NONE` and the email already belongs to an active account member,
          *     the request returns `409 Conflict`.
          *
+         *     If email delivery fails after the invitation is saved, repeat the identical
+         *     creation request or find the invitation in the users list and call its resend
+         *     endpoint. Both paths attempt delivery again. Concurrent identical creation
+         *     requests can send more than one email with the same valid link. A pending
+         *     invitation with different requested access must be revoked before replacement.
+         *
          *     **Payload requirements**
          *     - `name` — required, 1–255 characters
          *     - `email` — required, must be a valid email address; used as the idempotency key
-         *     - `role` — required, one of `ADMIN`, `MEMBER`, `ANNOTATOR`; sets the account-level role
+         *     - `role` — required. `PREDEFINED` roles are `ADMIN`, `MEMBER`, `MEMBER_UI_ONLY`, or `ANNOTATOR`; sets the account-level role. `CUSTOM` is reserved and returns 422.
          *     - `invite_mode` — required, one of `NONE`, `EMAIL_LINK`, `TEMPORARY_PASSWORD`
          *
-         *     Requires account admin or member role. Admins can assign any role;
-         *     members can only assign `MEMBER` or `ANNOTATOR`.
+         *     For accounts that require SAML, new recipients receive a SAML sign-in link.
+         *     Existing recipients follow the account-move flow and must satisfy the destination
+         *     account's SAML requirements. Invitation links do not bypass SAML authentication.
+         *     For `EMAIL_LINK`, the supplied name does not replace the recipient's profile name.
+         *
+         *     Some email domains cannot be provisioned directly in an account. These requests
+         *     return `400`; use `EMAIL_LINK` so the recipient can accept from their own mailbox.
+         *     If the email domain cannot be checked because of a temporary service issue, the
+         *     request returns `503` and can be retried.
+         *     While invitations are paused, all invite modes return `403`.
+         *
+         *     Requires account admin, member, or `MEMBER_UI_ONLY` role. Account role ceilings apply. Admins
+         *     can assign any supported predefined role. Members can assign `MEMBER`, `MEMBER_UI_ONLY`, or
+         *     `ANNOTATOR`. `MEMBER_UI_ONLY` users can assign `MEMBER_UI_ONLY` or `ANNOTATOR`. Annotators
+         *     cannot invite users. Account-level `USER_CREATE` permission does not bypass these role limits.
          *
          *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
@@ -4680,18 +5729,21 @@ export interface paths {
         post?: never;
         /**
          * Delete a user
-         * @description Permanently block a user from the account. The user's status is set to
-         *     `inactive` and they can no longer log in. The operation cascades to:
-         *     - Organization memberships
-         *     - Space memberships
-         *     - User API keys
-         *     - Role bindings
+         * @description Delete (deactivate) a user from the caller's account. `user_id` accepts either a user ID
+         *     or an invitation ID. An invitation ID identifies a pending invitation. Deleting it revokes the
+         *     invitation and deactivates any linked unverified user in the caller's account.
          *
-         *     Blocked users cannot be re-invited via the create endpoint — `inactive`
-         *     is a terminal state. Callers cannot delete themselves. The operation is
-         *     idempotent — blocking an already-inactive user returns 204.
+         *     The user's status becomes `inactive`, preventing login. The operation revokes pending
+         *     invitations, organization memberships, space memberships, developer API keys, and non-account
+         *     role bindings. The account-level role binding remains. After commit, REST user API keys are
+         *     revoked on a best-effort basis. A key revocation service failure does not undo deactivation
+         *     or change the 204 response.
          *
-         *     Requires account admin role or USER_DELETE permission.
+         *     Inactive users cannot be re-invited through the create endpoint. Callers cannot delete
+         *     themselves. Repeating delete for an inactive user returns 204.
+         *
+         *     Requires account admin role or USER_DELETE permission. Deleting another account admin requires the
+         *     caller to have the account admin role. Other callers with USER_DELETE permission receive 403.
          *
          *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
@@ -4705,8 +5757,11 @@ export interface paths {
          *     **Payload Requirements**
          *     - At least one of `name` or `is_developer` must be provided.
          *     - `name` must be 1–255 characters. Leading and trailing whitespace is stripped before
-         *       validation; whitespace-only values (e.g. `"   "`) are rejected with 400.
+         *       validation. Whitespace-only values (e.g. `"   "`) are rejected with 422.
          *     - Setting `is_developer` to its current value is a no-op (idempotent).
+         *
+         *     A non-object body, unknown fields, or fields with the wrong JSON type return 400. An empty
+         *     object or invalid field value returns 422.
          *
          *     **Example valid requests:**
          *     ```json
@@ -4740,18 +5795,23 @@ export interface paths {
         put?: never;
         /**
          * Resend a user invitation
-         * @description Resend the invitation email for a pending (unverified) user. Generates a
-         *     new verification token and sends a fresh email to the user's address.
+         * @description Resend a pending user's invitation email. If it includes a link, reuse it while
+         *     valid. Arize SaaS checks the domain before replacing an expired link
+         *     (422 if disposable).
          *
-         *     The target user must be in the `INVITED` state (unverified and active).
-         *     Returns 400 if the user has already verified their account, or if
-         *     SAML/IdP login is enforced for the account.
+         *     The target user must have a pending email invitation (`INVITED` or `EXPIRED`).
+         *     Returns 400 if the user has already verified their account.
+         *     Table invitations support accounts that require SAML. New recipients receive
+         *     a SAML sign-in link; existing recipients follow the account-move flow.
+         *     Legacy email invitations return 400 when SAML/IdP login is enforced.
+         *     Returns 400 if the recipient's email domain can no longer be invited to this
+         *     account.
          *
-         *     This is a fire-and-forget operation: a 204 response means the token was
-         *     regenerated and the email dispatch was accepted. If the email fails to send,
-         *     the endpoint still returns 204 and logs the error internally.
+         *     A 204 response means the email dispatch was accepted. If delivery fails,
+         *     retry the resend request later.
          *
-         *     Requires account admin role or USER_CREATE permission.
+         *     Requires account admin or member role, or USER_CREATE permission, subject
+         *     to the requested-role limit.
          *
          *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
@@ -4775,9 +5835,11 @@ export interface paths {
          * Trigger a password-reset email for a user
          * @description Generates a reset token and sends the user a password-reset email with a 30-minute link.
          *
-         *     - Requires account admin role or USER_UPDATE permission.
-         *     - Returns 400 if the target user authenticates via SSO/SAML or has not
-         *       yet verified their account (no password hash to key the token against).
+         *     - Requires account admin role.
+         *     - The target must be an active human account user with an Arize password. Returns 404 for
+         *       users outside the account or users who are not active.
+         *     - Returns 400 when SAML/IdP login is enforced for the account or target email domain, when
+         *       the target authenticates through another provider, or when the target has no password hash.
          *
          *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
@@ -4797,16 +5859,17 @@ export interface paths {
         };
         /**
          * List webhook subscriptions
-         * @description List webhook subscriptions attached to prompts and evaluators the caller
-         *     can read, most recently created first. To list one source, provide both
-         *     `source_type` and `source_id`; providing only one returns a 400. An
-         *     unfiltered list returns a 403 when the caller can read no prompt or
-         *     evaluator at all.
+         * @description List webhook subscriptions attached to prompts, evaluators, tasks and
+         *     spaces the caller can read, most recently created first. To list one
+         *     source, provide both `source_type` and `source_id`; providing only one
+         *     returns a 400. An unfiltered list returns a 403 when the caller can read
+         *     no prompt, evaluator or task at all.
          *
          *     Each subscription delivers one event to one webhook, so a webhook that
          *     receives several events from the source appears once per event.
-         *     Subscriptions whose webhook has since been deleted are omitted after
-         *     the page is read, so a page may hold fewer than `limit` items, or none,
+         *     Subscriptions whose webhook has since been deleted, and task
+         *     subscriptions on tasks the caller cannot read, are omitted after the
+         *     page is read, so a page may hold fewer than `limit` items, or none,
          *     while `has_more` is still `true`. Keep paging until `has_more` is
          *     `false`.
          *
@@ -4819,25 +5882,40 @@ export interface paths {
         put?: never;
         /**
          * Create a webhook subscription
-         * @description Subscribe a webhook to one event on a prompt or evaluator. To deliver
-         *     several events to the same webhook, create one subscription per event.
+         * @description Subscribe a webhook to one event on a prompt, evaluator, evaluation
+         *     task, or space. To deliver several events to the same webhook, create
+         *     one subscription per event. A `SPACE` subscription covers every evaluation task in the
+         *     space, including tasks created later.
          *
          *     **Payload Requirements**
          *     - `webhook_id`, `source_type`, `source_id`, and `event` are required.
          *     - `webhook_id` must be a webhook in the source's organization; unknown
          *       webhooks yield a 404.
          *     - `event` must belong to the source type: prompt events for `PROMPT`
-         *       sources and evaluator events for `EVALUATOR` sources.
+         *       sources, evaluator events for `EVALUATOR` sources, and
+         *       `ONLINE_TASK_RUN_FAILED` for `ONLINE_TASK` and `SPACE` sources.
          *       Other combinations are rejected with a 422.
+         *     - An `ONLINE_TASK` source must be an evaluation task; other task types
+         *       are rejected with a 422.
          *     - A webhook can subscribe to a given event on a given source only once
          *       (409 on conflict).
          *     - At most 200 webhooks may subscribe to the same event on a source;
          *       requests that would exceed this limit are rejected with a 422.
          *
-         *     Creating a subscription requires `PROMPT_UPDATE` for a prompt source or
-         *     `EVALUATOR_UPDATE` for an evaluator source. Callers with the matching
-         *     `PROMPT_READ` or `EVALUATOR_READ` permission but not the required update
-         *     permission receive a 403; sources the caller cannot read yield a 404.
+         *     Creating a subscription requires `PROMPT_UPDATE` for a prompt source,
+         *     `EVALUATOR_UPDATE` for an evaluator source, `PROJECT_EVAL_TASK_UPDATE`
+         *     (or `EXPERIMENT_EVAL_TASK_UPDATE` for a dataset task) for a task source,
+         *     or a space, organization, or account admin role for a space source,
+         *     since a space subscription covers every task in the space, including
+         *     tasks in restricted projects. Callers who can read the source
+         *     (`PROMPT_READ`, `EVALUATOR_READ`, `PROJECT_EVAL_TASK_READ` or
+         *     `EXPERIMENT_EVAL_TASK_READ`) but lack the required permission receive
+         *     a 403; sources the caller cannot read yield a 404.
+         *
+         *     Checks run in this order, and the first failure is returned: request
+         *     body validation (422), source access (404 or 403), source task type
+         *     (422), webhook lookup (404), then duplicate subscription (409) and the
+         *     per-source webhook limit (422).
          *
          *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
          */
@@ -4872,10 +5950,15 @@ export interface paths {
          *     that event from the source. Other subscriptions on the source and the
          *     webhook itself are unaffected.
          *
-         *     Deleting a subscription requires `PROMPT_UPDATE` for a prompt source or
-         *     `EVALUATOR_UPDATE` for an evaluator source. Callers with the matching
-         *     `PROMPT_READ` or `EVALUATOR_READ` permission but not the required update
-         *     permission receive a 403; sources the caller cannot read yield a 404.
+         *     Deleting a subscription requires `PROMPT_UPDATE` for a prompt source,
+         *     `EVALUATOR_UPDATE` for an evaluator source, `PROJECT_EVAL_TASK_UPDATE`
+         *     (or `EXPERIMENT_EVAL_TASK_UPDATE` for a dataset task) for a task source,
+         *     or a space, organization, or account admin role for a space source,
+         *     since a space subscription covers every task in the space, including
+         *     tasks in restricted projects. Callers who can read the source
+         *     (`PROMPT_READ`, `EVALUATOR_READ`, `PROJECT_EVAL_TASK_READ` or
+         *     `EXPERIMENT_EVAL_TASK_READ`) but lack the required permission receive
+         *     a 403; sources the caller cannot read yield a 404.
          *
          *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
          */
@@ -5074,7 +6157,7 @@ export interface components {
             /** @description Whether function/tool calling is enabled */
             function_calling_enabled: boolean;
             auth_type: components["schemas"]["AiIntegrationAuthType"];
-            /** @description Provider-specific configuration. For AWS_BEDROCK, must include role_arn. For VERTEX_AI, must include project_id, location, and project_access_label. */
+            /** @description Provider-specific configuration. For AWS_BEDROCK, must include role_arn. For VERTEX_AI, must include project_id, location, and project_access_label. For CLOUDFLARE, includes account_id. */
             provider_metadata?: Omit<components["schemas"]["ProviderMetadata"], "kind"> | null;
             /** @description Visibility scoping rules */
             scopings: components["schemas"]["AiIntegrationScoping"][];
@@ -5097,10 +6180,10 @@ export interface components {
          */
         AiIntegrationAuthType: "DEFAULT" | "PROXY_WITH_HEADERS" | "BEARER_TOKEN" | "OAUTH2_CLIENT_CREDENTIALS";
         /**
-         * @description The AI provider for this integration
+         * @description The AI provider for this integration. `TYPE_SAFE_AI`, `PERPLEXITY`, and `CLOUDFLARE` integrations are used only by Decision Judge evaluators, and each is available only when that provider is enabled.
          * @enum {string}
          */
-        AiIntegrationProvider: "OPEN_AI" | "AZURE_OPEN_AI" | "AWS_BEDROCK" | "VERTEX_AI" | "ANTHROPIC" | "CUSTOM" | "NVIDIA_NIM" | "GEMINI" | "LITELLM" | "FIREWORKS" | "TOGETHER_AI";
+        AiIntegrationProvider: "OPEN_AI" | "AZURE_OPEN_AI" | "AWS_BEDROCK" | "VERTEX_AI" | "ANTHROPIC" | "CUSTOM" | "NVIDIA_NIM" | "GEMINI" | "LITELLM" | "FIREWORKS" | "TOGETHER_AI" | "DEEP_SEEK" | "TYPE_SAFE_AI" | "PERPLEXITY" | "CLOUDFLARE";
         /** @description Visibility scoping for the integration */
         AiIntegrationScoping: {
             /** @description Organization identifier (base64). Null means account-wide. */
@@ -5138,6 +6221,26 @@ export interface components {
             role_arn: string;
             /** @description External ID for the assume-role policy */
             external_id?: string | null;
+        };
+        /** @description Cloudflare provider metadata */
+        CloudflareProviderMetadata: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "CLOUDFLARE";
+            /** @description The 32-character Cloudflare account ID */
+            account_id: string;
+        };
+        /** @description Cloudflare provider metadata in a write request (strict form of CloudflareProviderMetadata). */
+        CloudflareProviderMetadataRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "CLOUDFLARE";
+            /** @description The 32-character Cloudflare account ID */
+            account_id: string;
         };
         CreateAiIntegrationRequest: {
             /** @description Integration name */
@@ -5190,10 +6293,10 @@ export interface components {
             /** @description Display label for the project */
             project_access_label: string;
         };
-        /** @description Provider-specific configuration. For AWS_BEDROCK, must include role_arn. For VERTEX_AI, must include project_id, location, and project_access_label. */
-        ProviderMetadata: components["schemas"]["AwsProviderMetadata"] | components["schemas"]["GcpProviderMetadata"];
-        /** @description Strict request form of ProviderMetadata. For AWS_BEDROCK, must include role_arn. For VERTEX_AI, must include project_id, location, and project_access_label. */
-        ProviderMetadataRequest: components["schemas"]["AwsProviderMetadataRequest"] | components["schemas"]["GcpProviderMetadataRequest"];
+        /** @description Provider-specific configuration. For AWS_BEDROCK, must include role_arn. For VERTEX_AI, must include project_id, location, and project_access_label. For CLOUDFLARE, must include account_id. */
+        ProviderMetadata: components["schemas"]["AwsProviderMetadata"] | components["schemas"]["GcpProviderMetadata"] | components["schemas"]["CloudflareProviderMetadata"];
+        /** @description Strict request form of ProviderMetadata. For AWS_BEDROCK, must include role_arn. For VERTEX_AI, must include project_id, location, and project_access_label. For CLOUDFLARE, must include account_id. */
+        ProviderMetadataRequest: components["schemas"]["AwsProviderMetadataRequest"] | components["schemas"]["GcpProviderMetadataRequest"] | components["schemas"]["CloudflareProviderMetadataRequest"];
         UpdateAiIntegrationRequest: {
             /** @description New integration name */
             name?: string;
@@ -5213,10 +6316,170 @@ export interface components {
             /** @description Enable function/tool calling */
             function_calling_enabled?: boolean;
             auth_type?: components["schemas"]["AiIntegrationAuthType"];
-            /** @description Provider-specific configuration. For AWS_BEDROCK, must include role_arn. For VERTEX_AI, must include project_id, location, and project_access_label. Pass null to remove. */
+            /** @description Provider-specific configuration. For AWS_BEDROCK, must include role_arn. For VERTEX_AI, must include project_id, location, and project_access_label. For CLOUDFLARE, must include account_id and cannot be removed. Pass null to remove. */
             provider_metadata?: Omit<components["schemas"]["ProviderMetadataRequest"], "kind"> | null;
             /** @description Visibility scoping rules (replaces all existing scopings) */
             scopings?: components["schemas"]["AiIntegrationScopingRequest"][];
+        };
+        /**
+         * @description How an alignment task compares a judge label to a human annotation.
+         *     - EXACT_MATCH - Labels agree when their values are equal. The score is the fraction of comparable rows that agree.
+         * @enum {string}
+         */
+        AlignmentFunction: "EXACT_MATCH";
+        /** @description The entity whose judge labels are compared against the human annotations. */
+        AlignmentPredictedEntity: {
+            /**
+             * @description The unique identifier for the entity that produced the judge labels
+             *     (base64). An experiment identifier when `entity_type` is `EXPERIMENT`, or
+             *     a dataset version identifier when `entity_type` is `DATASET_VERSION`.
+             */
+            id: string;
+            entity_type: components["schemas"]["AlignmentPredictedEntityType"];
+        };
+        /**
+         * @description What produced the judge labels being scored.
+         *     - EXPERIMENT - An experiment run produced the labels; `id` is an experiment identifier.
+         *     - DATASET_VERSION - The labels were already on the dataset; `id` is a dataset version identifier.
+         * @enum {string}
+         */
+        AlignmentPredictedEntityType: "EXPERIMENT" | "DATASET_VERSION";
+        /**
+         * @description One alignment score: how closely an evaluator version's labels matched the
+         *     human annotations over one dataset version, using the column pair and
+         *     function its task names. A finished run is never rewritten -- re-scoring
+         *     creates a new run.
+         */
+        AlignmentRun: {
+            /** @description The unique identifier for the alignment run */
+            id: string;
+            /**
+             * Format: date-time
+             * @description When the alignment run was created
+             */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description When the alignment run was last modified
+             */
+            updated_at: string;
+            /** @description The unique identifier for the alignment task that defined what this run compared */
+            alignment_task_id: string;
+            /** @description The unique identifier for the evaluator version whose labels were scored */
+            evaluator_version_id: string;
+            /** @description The unique identifier for the dataset version the comparison ran over */
+            dataset_version_id: string;
+            /**
+             * @description The experiment or dataset version that supplied the evaluator labels.
+             *     Recorded when the run starts and retained if scoring fails. Null for
+             *     older runs whose prediction source was not recorded.
+             */
+            predicted_entity: components["schemas"]["AlignmentPredictedEntity"] | null;
+            /**
+             * @description Status of the run. A run that could not be scored is returned with
+             *     `FAILED` and a `failed_reason`; it is still a successfully created run,
+             *     not a request error.
+             */
+            status: components["schemas"]["TaskRunStatus"];
+            /**
+             * Format: double
+             * @description The fraction of comparable rows on which the evaluator's label and the
+             *     human annotation agreed, from 0 to 1.
+             *
+             *     `null` means no row had both a judge label and a human annotation, so
+             *     there was nothing to compare. `null` is not the same as `0`: `0` means
+             *     rows were compared and none of them agreed. Treating `null` as `0`
+             *     reports total disagreement where nothing was measured at all.
+             *
+             *     Always `null` when `status` is `FAILED`.
+             */
+            score: number | null;
+            /**
+             * @description How many rows had both a judge label and a human annotation. This is the
+             *     denominator `score` was computed over, so a high `score` over a small
+             *     `comparable_row_count` is not meaningful -- read the two together.
+             *
+             *     `null` when the count is unknown, which includes every `FAILED` run. A
+             *     value of `0` pairs with a `null` `score`.
+             */
+            comparable_row_count: number | null;
+            /** @description Why the run failed, when `status` is `FAILED`. `null` otherwise. */
+            failed_reason: string | null;
+        };
+        /**
+         * @description A reusable comparison of evaluator labels and human annotations on a
+         *     dataset. The dataset, label column, annotation column, and comparison
+         *     function identify the task. The name does not affect task identity.
+         */
+        AlignmentTask: {
+            /** @description The unique identifier for the alignment task */
+            id: string;
+            /**
+             * Format: date-time
+             * @description When the alignment task was created
+             */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description When the alignment task was last modified
+             */
+            updated_at: string;
+            /** @description The name of the alignment task */
+            name: string;
+            /** @description The identifier of the dataset that contains the labels and annotations */
+            dataset_id: string;
+            /**
+             * @description The dataset column holding the evaluator's labels, for example
+             *     `eval.hallucination.label` when the labels are already on the dataset, or
+             *     `output.label` when an experiment produces them.
+             */
+            judge_label_column: string;
+            /** @description The dataset column holding the human annotations to compare against */
+            annotation_column: string;
+            alignment_function: components["schemas"]["AlignmentFunction"];
+        };
+        /** @description Body containing alignment run parameters. */
+        CreateAlignmentRunRequest: {
+            /**
+             * @description The unique identifier for the evaluator version to score. The caller
+             *     must have update access to the evaluator that owns it.
+             */
+            evaluator_version_id: string;
+            /**
+             * @description The unique identifier for the dataset version to score over. Must belong
+             *     to the alignment task's dataset.
+             */
+            dataset_version_id: string;
+            predicted_entity: components["schemas"]["AlignmentPredictedEntity"];
+        };
+        /** @description Parameters for creating an alignment task. */
+        CreateAlignmentTaskRequest: {
+            /** @description The identifier of the dataset that contains the labels and annotations */
+            dataset_id: string;
+            /** @description The name of the alignment task */
+            name: string;
+            /**
+             * @description The dataset column holding the evaluator's labels, for example
+             *     `eval.hallucination.label` when the labels are already on the dataset, or
+             *     `output.label` when an experiment produces them.
+             */
+            judge_label_column: string;
+            /** @description The dataset column holding the human annotations to compare against */
+            annotation_column: string;
+            /** @description The comparison function. Defaults to `EXACT_MATCH` if omitted. */
+            alignment_function?: components["schemas"]["AlignmentFunction"];
+        };
+        ListAlignmentRunsResponse: {
+            /** @description A list of alignment runs, most recently created first */
+            alignment_runs: components["schemas"]["AlignmentRun"][];
+            /** @description Pagination metadata for cursor-based navigation */
+            pagination: components["schemas"]["PaginationMetadata"];
+        };
+        ListAlignmentTasksResponse: {
+            /** @description A list of alignment tasks, most recently created first */
+            alignment_tasks: components["schemas"]["AlignmentTask"][];
+            /** @description Pagination metadata for cursor-based navigation */
+            pagination: components["schemas"]["PaginationMetadata"];
         };
         AnnotationConfig: {
             [key: string]: unknown;
@@ -5682,7 +6945,9 @@ export interface components {
             description?: string;
             /**
              * Format: date-time
-             * @description Optional expiration timestamp. If omitted the key never expires.
+             * @description Optional expiration timestamp. If the account has no maximum API key lifetime, omitting
+             *     this value creates a key that never expires. If a maximum is configured, an omitted value
+             *     defaults to that maximum, and an explicit value exceeding it is rejected with 422.
              * @example 2026-01-01T00:00:00Z
              */
             expires_at?: string;
@@ -5701,7 +6966,9 @@ export interface components {
             account_role?: Omit<components["schemas"]["UserRoleAssignmentRequest"], "type">;
             /**
              * @description Organizations the service account should have access to. Each entry specifies an organization
-             *     and the spaces within it. Must include at least one organization with at least one space.
+             *     and the spaces within it. May be empty when account_role is ADMIN, which grants inherited
+             *     access to all organizations and spaces. Other account roles require at least one
+             *     organization with at least one space.
              *     All spaces must belong to the organization they are listed under.
              */
             organizations: components["schemas"]["ServiceKeyOrgAssignment"][];
@@ -5724,7 +6991,9 @@ export interface components {
             description?: string;
             /**
              * Format: date-time
-             * @description Optional expiration timestamp. If omitted the key never expires.
+             * @description Optional expiration timestamp. If the account has no maximum API key lifetime, omitting
+             *     this value creates a key that never expires. If a maximum is configured, an omitted value
+             *     defaults to that maximum, and an explicit value exceeding it is rejected with 422.
              * @example 2026-01-01T00:00:00Z
              */
             expires_at?: string;
@@ -5756,8 +7025,8 @@ export interface components {
             account_role: Omit<components["schemas"]["UserRoleAssignment"], "type">;
             /**
              * @description Organization access assignments for the service account, each containing nested
-             *     space assignments. Always has at least one entry — creating a service key requires
-             *     at least one organization.
+             *     space assignments. Empty for account-only Admin keys, which inherit access to
+             *     all organizations and spaces.
              */
             organizations: components["schemas"]["ServiceKeyBotUserOrgAssignment"][];
         };
@@ -5790,7 +7059,10 @@ export interface components {
              *     specific expiry. The value must be no later than the old key's expiry — a
              *     request that would extend the key's lifetime is rejected with 422. To create
              *     a key with a longer lifetime, use `POST /v2/api-keys` to issue a new key
-             *     rather than refreshing.
+             *     rather than refreshing. If your account limits the maximum API key lifetime, a value
+             *     beyond that maximum is rejected with 422. Providing a compliant value lets you bring a
+             *     key that exceeds the limit into policy. When the existing key has no expiry and
+             *     `expires_at` is omitted, the refreshed key expires at the maximum lifetime from now.
              * @example 2027-01-01T00:00:00Z
              */
             expires_at?: string;
@@ -5890,17 +7162,18 @@ export interface components {
             name: string;
             /**
              * @description Account-level role assigned to the bot user. Always present — defaults are resolved
-             *     server-side. In a list response (`GET /v2/api-keys`) for a bot user that could not be
-             *     resolved, this is a `MEMBER` placeholder and `name` is empty.
+             *     server-side. For a deactivated bot user whose Account role predates role bindings, this
+             *     is the role it last held; it grants no access. In a list response (`GET /v2/api-keys`)
+             *     for a bot user that could not be resolved, this is a `MEMBER` placeholder and `name` is
+             *     empty.
              */
             account_role: Omit<components["schemas"]["UserRoleAssignment"], "type">;
             /**
              * @description Organization access assignments for the service account, each containing nested
              *     space assignments. Always empty in a list response (`GET /v2/api-keys`) filtered by
              *     `space_id`. Also empty in a list response for a bot user whose bindings could not be
-             *     resolved (e.g. a stale or otherwise unrecoverable bot user). `CreatedServiceKeyBotUser` (used in the `POST /v2/api-keys` response)
-             *     tightens this to at least one entry, since creating a service key always requires
-             *     an organization.
+             *     resolved (e.g. a stale or otherwise unrecoverable bot user). Empty for account-only
+             *     Admin keys, which inherit access to all organizations and spaces.
              */
             organizations: components["schemas"]["ServiceKeyBotUserOrgAssignment"][];
         };
@@ -6060,6 +7333,145 @@ export interface components {
             logs: components["schemas"]["AuditLog"][];
             /** @description Pagination metadata for cursor-based navigation. */
             pagination: components["schemas"]["PaginationMetadata"];
+        };
+        CreateDashboardRequest: {
+            /** @description The ID of the space to create the dashboard in. */
+            space_id: string;
+            /** @description The dashboard name. Leading and trailing whitespace is trimmed, and the trimmed name must be 1-255 characters. */
+            name: string;
+            /** @description The timezone used to display dashboard data. */
+            timezone?: string | null;
+            /**
+             * Format: date-time
+             * @description The start time for the dashboard's default time range, as an RFC 3339 timestamp. Required when `time_range_key` is `custom`.
+             */
+            start_time?: string | null;
+            /**
+             * Format: date-time
+             * @description The end time for the dashboard's default time range, as an RFC 3339 timestamp. Required when `time_range_key` is `custom`, and must not be earlier than `start_time`.
+             */
+            end_time?: string | null;
+            /** @description The granularity used to display time series data. */
+            time_series_data_granularity?: components["schemas"]["DashboardDataGranularity"] | null;
+            /** @description The dashboard's default time range. One of `15m`, `1h`, `12h`, `1d`, `7d`, `14d`, `1mo`, `3mo`, `6mo`, or `custom`. */
+            time_range_key?: string;
+        };
+        /**
+         * @description A dashboard groups charts, statistics, text, and tables to help you monitor
+         *     and analyze your application data. The response includes published widgets only.
+         */
+        Dashboard: {
+            /** @description The dashboard ID. */
+            id: string;
+            /** @description The space ID the dashboard belongs to. */
+            space_id: string;
+            /** @description The dashboard name. */
+            name: string;
+            status: components["schemas"]["DashboardStatus"];
+            /** @description Saved timezone for the dashboard; null means clients use the viewer's local timezone. */
+            timezone?: string | null;
+            /**
+             * Format: date-time
+             * @description The dashboard start time.
+             */
+            start_time?: string | null;
+            /**
+             * Format: date-time
+             * @description The dashboard end time.
+             */
+            end_time?: string | null;
+            /** @description The dashboard time series data granularity. */
+            time_series_data_granularity?: components["schemas"]["DashboardDataGranularity"] | null;
+            /** @description The dashboard time range key, such as `7d` or `custom`. */
+            time_range_key: string;
+            /**
+             * Format: date-time
+             * @description When the dashboard was created.
+             */
+            created_at: string;
+            /** @description The ID of the user who created the dashboard. */
+            creator_user_id: string;
+            /** @description Tags applied to the dashboard. */
+            tags: components["schemas"]["DashboardTagSummary"][];
+            /** @description Summaries of the published widgets on the dashboard. Full widget configuration is available from `GET /v2/dashboards/{dashboard_id}/widgets/{widget_id}` (get_dashboard_widget). */
+            widgets: components["schemas"]["WidgetSummary"][];
+        };
+        /** @description The dashboard's time series data granularity, such as `hour` or `day`. */
+        DashboardDataGranularity: string;
+        /**
+         * @description The dashboard status. Values are `ACTIVE`, `INACTIVE`, or `DELETED`.
+         * @enum {string}
+         */
+        DashboardStatus: "ACTIVE" | "INACTIVE" | "DELETED";
+        /**
+         * @description A dashboard without its widgets. Use `GET /v2/dashboards/{dashboard_id}`
+         *     (get_dashboard) to retrieve a dashboard's widgets.
+         */
+        DashboardSummary: {
+            /** @description The dashboard ID. */
+            id: string;
+            /** @description The space ID the dashboard belongs to. */
+            space_id: string;
+            /** @description The dashboard name. */
+            name: string;
+            status: components["schemas"]["DashboardStatus"];
+            /** @description The dashboard timezone. */
+            timezone?: string | null;
+            /**
+             * Format: date-time
+             * @description The dashboard start time.
+             */
+            start_time?: string | null;
+            /**
+             * Format: date-time
+             * @description The dashboard end time.
+             */
+            end_time?: string | null;
+            /** @description The dashboard time series data granularity. */
+            time_series_data_granularity?: components["schemas"]["DashboardDataGranularity"] | null;
+            /** @description The dashboard time range key, such as `7d` or `custom`. */
+            time_range_key: string;
+            /**
+             * Format: date-time
+             * @description When the dashboard was created.
+             */
+            created_at: string;
+            /** @description The ID of the user who created the dashboard. */
+            creator_user_id: string;
+            /** @description Tags applied to the dashboard. */
+            tags: components["schemas"]["DashboardTagSummary"][];
+        };
+        DashboardTagSummary: {
+            /** @description The tag ID. */
+            id: string;
+            /** @description The tag name. */
+            name: string;
+        };
+        ListDashboardsResponse: {
+            /** @description A list of dashboards. */
+            dashboards: components["schemas"]["DashboardSummary"][];
+            /** @description Pagination metadata for cursor-based navigation */
+            pagination: components["schemas"]["PaginationMetadata"];
+        };
+        UpdateDashboardRequest: {
+            /** @description The dashboard name. Leading and trailing whitespace is trimmed, and the trimmed name must be 1-255 characters. */
+            name?: string;
+            /** @description The timezone used to display dashboard data. Set to `null` to clear it. */
+            timezone?: string | null;
+            /**
+             * Format: date-time
+             * @description The start time for the dashboard's default time range, as an RFC 3339 timestamp. Set to `null` to clear it. Required when the resulting `time_range_key` is `custom`.
+             */
+            start_time?: string | null;
+            /**
+             * Format: date-time
+             * @description The end time for the dashboard's default time range, as an RFC 3339 timestamp. Set to `null` to clear it. Required when the resulting `time_range_key` is `custom`, and must not be earlier than `start_time`.
+             */
+            end_time?: string | null;
+            /** @description The granularity used to display time series data. Set to `null` to clear it. */
+            time_series_data_granularity?: components["schemas"]["DashboardDataGranularity"] | null;
+            /** @description The dashboard's default time range. One of `15m`, `1h`, `12h`, `1d`, `7d`, `14d`, `1mo`, `3mo`, `6mo`, or `custom`. */
+            time_range_key?: string;
         };
         /** @description Dataset creation parameters. */
         CreateDatasetRequest: {
@@ -6238,6 +7650,13 @@ export interface components {
             label?: string;
             /** @description Explanation for the evaluation result */
             explanation?: string;
+            /**
+             * @description Metadata associated with the evaluation, including task and run identifiers
+             *     when available. Omitted when no metadata is available.
+             */
+            metadata?: {
+                [key: string]: unknown;
+            };
         };
         /**
          * @description Discriminated union representing either a managed (built-in) or custom
@@ -6257,6 +7676,12 @@ export interface components {
             /** @description The code configuration for this version */
             code_config: components["schemas"]["CodeConfigRequest"];
         };
+        CreateDecisionJudgeEvaluatorVersionRequest: {
+            /** @description Commit message describing the changes */
+            commit_message: string;
+            /** @description The Decision Judge configuration for this version */
+            decision_judge_config: components["schemas"]["DecisionJudgeConfigInput"];
+        };
         /** @description Body containing evaluator creation parameters with an initial version. */
         CreateEvaluatorRequest: {
             /** @description Space identifier (base64) */
@@ -6270,10 +7695,10 @@ export interface components {
         };
         /**
          * @description Payload for an evaluator version: exactly one of `template_config`, `code_config`,
-         *     or `remote_config`. Used both when creating an evaluator (initial `version`) and when
+         *     `remote_config`, or `decision_judge_config`. Used both when creating an evaluator (initial `version`) and when
          *     appending a version.
          */
-        CreateEvaluatorVersionRequest: components["schemas"]["CreateTemplateEvaluatorVersionRequest"] | components["schemas"]["CreateCodeEvaluatorVersionRequest"] | components["schemas"]["CreateRemoteEvaluatorVersionRequest"];
+        CreateEvaluatorVersionRequest: components["schemas"]["CreateTemplateEvaluatorVersionRequest"] | components["schemas"]["CreateCodeEvaluatorVersionRequest"] | components["schemas"]["CreateRemoteEvaluatorVersionRequest"] | components["schemas"]["CreateDecisionJudgeEvaluatorVersionRequest"];
         CreateTemplateEvaluatorVersionRequest: {
             /** @description Commit message describing the changes */
             commit_message: string;
@@ -6349,6 +7774,231 @@ export interface components {
          * @enum {string}
          */
         DataGranularity: "SPAN" | "TRACE" | "SESSION";
+        /** @description Optional descriptions of what each answer means for a `BOOLEAN` question. */
+        DecisionJudgeBooleanCriteria: {
+            /** @description What a `true` answer means. */
+            true_means?: string;
+            /** @description What a `false` answer means. */
+            false_means?: string;
+        };
+        /** @description Optional descriptions of what each answer means for a `BOOLEAN` question in a write request. */
+        DecisionJudgeBooleanCriteriaInput: {
+            /** @description What a `true` answer means. */
+            true_means?: string;
+            /** @description What a `false` answer means. */
+            false_means?: string;
+        };
+        /** @description A Decision Judge question with a yes or no answer. */
+        DecisionJudgeBooleanQuestion: {
+            /**
+             * @description Question name. Results are written as
+             *     `eval.<evaluator name> <question name>.label` and `.score`.
+             */
+            name: string;
+            /**
+             * @description Discriminator identifying this as a boolean question. Always `BOOLEAN` for this variant. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "BOOLEAN";
+            /** @description The full instruction the model answers. The question name is not sent to the model. */
+            instructions: string;
+            criteria?: components["schemas"]["DecisionJudgeBooleanCriteria"];
+            /**
+             * Format: double
+             * @description The answer is `true` when the model's probability of `true` is at
+             *     least this value. Between 0 and 1, exclusive. `0.5` for questions
+             *     created without a threshold. Absent in responses from self-hosted
+             *     versions that predate thresholds, which score at `0.5`.
+             */
+            threshold?: number;
+        };
+        /** @description A Decision Judge question with a yes or no answer, in a write request. */
+        DecisionJudgeBooleanQuestionInput: {
+            /**
+             * @description Question name, unique within the evaluator (case-insensitive). The
+             *     string `<evaluator name> <question name>` is the result column name
+             *     and must match `^[a-zA-Z0-9_\s\-&()]+$`. Leading and trailing
+             *     whitespace is removed before the name is stored.
+             */
+            name: string;
+            /**
+             * @description Discriminator identifying this as a boolean question. Always `BOOLEAN` for this variant. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "BOOLEAN";
+            /** @description The full instruction the model answers. The question name is not sent to the model. Leading and trailing whitespace is removed before it is stored. */
+            instructions: string;
+            criteria?: components["schemas"]["DecisionJudgeBooleanCriteriaInput"];
+            /**
+             * Format: double
+             * @description The answer is `true` when the model's probability of `true` is at
+             *     least this value. Between 0 and 1, exclusive. Defaults to `0.5` when
+             *     omitted. Only `BOOLEAN` questions take a threshold. Sending one on a
+             *     `CHOICE` or `SCORE` question is rejected.
+             */
+            threshold?: number;
+        };
+        /** @description The options of a `CHOICE` question. */
+        DecisionJudgeChoiceCriteria: {
+            /** @description Map of option label to a description of when the option applies. */
+            options: {
+                [key: string]: string;
+            };
+        };
+        /** @description The options of a `CHOICE` question in a write request. */
+        DecisionJudgeChoiceCriteriaInput: {
+            /**
+             * @description Map of option label to a description of when the option applies.
+             *     Between 2 and 255 options.
+             */
+            options: {
+                [key: string]: string;
+            };
+        };
+        /** @description A Decision Judge question whose answer is one option from a fixed set. */
+        DecisionJudgeChoiceQuestion: {
+            /**
+             * @description Question name. Results are written as
+             *     `eval.<evaluator name> <question name>.label` and `.score`.
+             */
+            name: string;
+            /**
+             * @description Discriminator identifying this as a choice question. Always `CHOICE` for this variant. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "CHOICE";
+            /** @description The full instruction the model answers. The question name is not sent to the model. */
+            instructions: string;
+            criteria: components["schemas"]["DecisionJudgeChoiceCriteria"];
+        };
+        /** @description A Decision Judge question whose answer is one option from a fixed set, in a write request. */
+        DecisionJudgeChoiceQuestionInput: {
+            /**
+             * @description Question name, unique within the evaluator (case-insensitive). The
+             *     string `<evaluator name> <question name>` is the result column name
+             *     and must match `^[a-zA-Z0-9_\s\-&()]+$`. Leading and trailing
+             *     whitespace is removed before the name is stored.
+             */
+            name: string;
+            /**
+             * @description Discriminator identifying this as a choice question. Always `CHOICE` for this variant. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "CHOICE";
+            /** @description The full instruction the model answers. The question name is not sent to the model. Leading and trailing whitespace is removed before it is stored. */
+            instructions: string;
+            criteria: components["schemas"]["DecisionJudgeChoiceCriteriaInput"];
+        };
+        /**
+         * @description Configuration of a `DECISION_JUDGE` evaluator version. The model answers
+         *     every question once per span, from the state that `state_template`
+         *     renders. Each question writes its own result, named
+         *     `eval.<evaluator name> <question name>.label` and `.score`.
+         */
+        DecisionJudgeConfig: {
+            /** @description AI integration identifier (base64) of the integration that runs the evaluator. */
+            ai_integration_id: string;
+            /** @description The Decision Judge model the evaluator calls (e.g. `gpt-6-luna`). */
+            model_name: string;
+            /**
+             * @description Template of the state sent to the model, with `{variable}`
+             *     placeholders filled from span attributes.
+             */
+            state_template: string;
+            /** @description The questions, in the order they were defined. */
+            questions: components["schemas"]["DecisionJudgeQuestion"][];
+            /** @description Data granularity level. Always `SPAN`; Decision Judge evaluators run on spans only. */
+            readonly data_granularity: components["schemas"]["DataGranularity"];
+        };
+        /**
+         * @description Configuration of a `DECISION_JUDGE` evaluator version in write requests.
+         *     Decision Judge evaluators run on spans only.
+         */
+        DecisionJudgeConfigInput: {
+            /**
+             * @description AI integration identifier (base64). Must reference an integration
+             *     whose provider supports Decision Judge and that is available in the
+             *     evaluator's space.
+             */
+            ai_integration_id: string;
+            /**
+             * @description The Decision Judge model to call. Must be a Decision Judge model of the
+             *     integration's provider (e.g. `gpt-6-luna` for OpenAI).
+             */
+            model_name: string;
+            /**
+             * @description Template of the state sent to the model, with `{variable}`
+             *     placeholders filled from span attributes. Leading and trailing
+             *     whitespace is removed before it is stored.
+             */
+            state_template: string;
+            /** @description The questions to ask, between 1 and 64. */
+            questions: components["schemas"]["DecisionJudgeQuestionInput"][];
+        };
+        /**
+         * @description One question of a Decision Judge evaluator. The `type` field selects the
+         *     shape of `criteria`.
+         */
+        DecisionJudgeQuestion: components["schemas"]["DecisionJudgeBooleanQuestion"] | components["schemas"]["DecisionJudgeChoiceQuestion"] | components["schemas"]["DecisionJudgeScoreQuestion"];
+        /**
+         * @description One question of a Decision Judge evaluator in a write request. The `type`
+         *     field selects the shape of `criteria`.
+         */
+        DecisionJudgeQuestionInput: components["schemas"]["DecisionJudgeBooleanQuestionInput"] | components["schemas"]["DecisionJudgeChoiceQuestionInput"] | components["schemas"]["DecisionJudgeScoreQuestionInput"];
+        /** @description The ordered levels of a `SCORE` question. */
+        DecisionJudgeScoreCriteria: {
+            /** @description Level descriptions, from the lowest level to the highest level. */
+            levels: string[];
+        };
+        /** @description The ordered levels of a `SCORE` question in a write request. */
+        DecisionJudgeScoreCriteriaInput: {
+            /**
+             * @description Level descriptions, from the lowest level to the highest level.
+             *     Between 2 and 10 levels.
+             */
+            levels: string[];
+        };
+        /** @description A Decision Judge question whose answer is one level from an ordered scale. */
+        DecisionJudgeScoreQuestion: {
+            /**
+             * @description Question name. Results are written as
+             *     `eval.<evaluator name> <question name>.label` and `.score`.
+             */
+            name: string;
+            /**
+             * @description Discriminator identifying this as a score question. Always `SCORE` for this variant. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "SCORE";
+            /** @description The full instruction the model answers. The question name is not sent to the model. */
+            instructions: string;
+            criteria: components["schemas"]["DecisionJudgeScoreCriteria"];
+            /** @description Whether higher or lower levels are better. */
+            direction: components["schemas"]["OptimizationDirection"];
+        };
+        /** @description A Decision Judge question whose answer is one level from an ordered scale, in a write request. */
+        DecisionJudgeScoreQuestionInput: {
+            /**
+             * @description Question name, unique within the evaluator (case-insensitive). The
+             *     string `<evaluator name> <question name>` is the result column name
+             *     and must match `^[a-zA-Z0-9_\s\-&()]+$`. Leading and trailing
+             *     whitespace is removed before the name is stored.
+             */
+            name: string;
+            /**
+             * @description Discriminator identifying this as a score question. Always `SCORE` for this variant. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "SCORE";
+            /** @description The full instruction the model answers. The question name is not sent to the model. Leading and trailing whitespace is removed before it is stored. */
+            instructions: string;
+            criteria: components["schemas"]["DecisionJudgeScoreCriteriaInput"];
+            /**
+             * @description Whether higher or lower levels are better. Defaults to `MAXIMIZE` when omitted.
+             * @default MAXIMIZE
+             */
+            direction?: components["schemas"]["OptimizationDirection"];
+        };
         /**
          * @description Body identifying the versions to delete from the evaluator named by the
          *     `evaluator_id` path parameter.
@@ -6395,7 +8045,8 @@ export interface components {
          * @description An evaluator defines reusable evaluation logic that can be attached to
          *     evaluation tasks. The type field determines the kind of evaluation:
          *     TEMPLATE (LLM-based template evaluation), CODE (custom code evaluation),
-         *     or REMOTE (externally hosted evaluation).
+         *     REMOTE (externally hosted evaluation), or DECISION_JUDGE (typed questions
+         *     answered by a Decision Judge model).
          */
         Evaluator: {
             /** @description The unique identifier for the evaluator */
@@ -6516,17 +8167,21 @@ export interface components {
          *       `MANAGED` | `CUSTOM`).
          *     - `HARNESS` — test harness evaluator.
          *     - `REMOTE` — remote evaluator.
+         *     - `DECISION_JUDGE` — Decision Judge evaluator. It asks a set of typed
+         *       questions about each span and writes one result per question. Requires
+         *       Decision Judge to be enabled for the account. `GET /v2/evaluators`
+         *       returns these evaluators only when `type=DECISION_JUDGE` is passed.
          *
          *     Applies to both the parent `Evaluator.type` field and every version's `type`
          *     discriminator — a version's `type` must always match its parent evaluator's `type`.
          * @enum {string}
          */
-        EvaluatorType: "TEMPLATE" | "CODE" | "HARNESS" | "REMOTE";
+        EvaluatorType: "TEMPLATE" | "CODE" | "HARNESS" | "REMOTE" | "DECISION_JUDGE";
         /**
          * @description A versioned snapshot of an evaluator's configuration. The `type` field
          *     discriminates the branch and matches the parent evaluator's `type`.
          */
-        EvaluatorVersion: components["schemas"]["EvaluatorVersionTemplate"] | components["schemas"]["EvaluatorVersionCode"] | components["schemas"]["EvaluatorVersionHarness"] | components["schemas"]["EvaluatorVersionRemote"];
+        EvaluatorVersion: components["schemas"]["EvaluatorVersionTemplate"] | components["schemas"]["EvaluatorVersionCode"] | components["schemas"]["EvaluatorVersionHarness"] | components["schemas"]["EvaluatorVersionRemote"] | components["schemas"]["EvaluatorVersionDecisionJudge"];
         /** @description Evaluator version carrying a code configuration. */
         EvaluatorVersionCode: components["schemas"]["EvaluatorVersionCommon"] & {
             /**
@@ -6560,6 +8215,22 @@ export interface components {
             /** @description The unique identifier for the user who created this version */
             created_by_user_id: string | null;
             type: components["schemas"]["EvaluatorType"];
+        };
+        /** @description Evaluator version carrying a Decision Judge configuration. */
+        EvaluatorVersionDecisionJudge: components["schemas"]["EvaluatorVersionCommon"] & {
+            /**
+             * @description Discriminator identifying this as a Decision Judge evaluator version. Always `DECISION_JUDGE` for this variant.
+             * @enum {string}
+             */
+            type?: "DECISION_JUDGE";
+            /** @description The Decision Judge configuration for this version */
+            decision_judge_config: components["schemas"]["DecisionJudgeConfig"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "DECISION_JUDGE";
         };
         /** @description Evaluator version backed by a remote evaluator integration. */
         EvaluatorVersionRemote: components["schemas"]["EvaluatorVersionCommon"] & {
@@ -6789,6 +8460,32 @@ export interface components {
             space_id?: string | null;
             /** @description Array of experiment run data. Between 1 and 1000 runs per request. */
             experiment_runs: components["schemas"]["ExperimentRunInput"][];
+        };
+        /**
+         * @description Processing failed. When experiment updates succeed, per-ID deletion progress
+         *     is preserved. When those updates fail, every requested ID is returned in
+         *     not_deleted_run_ids, including runs already removed. Retry the full request
+         *     to finish processing.
+         */
+        DeleteExperimentRunsProblem: components["schemas"]["Problem"] & {
+            /** @description False because processing has not fully completed. */
+            completed: boolean;
+            /** @description Requested IDs confirmed removed or already absent after experiment updates completed, in request order. */
+            deleted_run_ids: string[];
+            /** @description Requested IDs whose processing is incomplete, including IDs awaiting experiment updates, in request order. */
+            not_deleted_run_ids: string[];
+        };
+        DeleteExperimentRunsRequest: {
+            /** @description Experiment run IDs to delete. */
+            run_ids: string[];
+        };
+        DeleteExperimentRunsResponse: {
+            /** @description True when all requested runs are absent and experiment updates have completed. */
+            completed: boolean;
+            /** @description Requested IDs confirmed removed or already absent after experiment updates completed, in request order. */
+            deleted_run_ids: string[];
+            /** @description Requested IDs whose processing is incomplete, including IDs awaiting experiment updates, in request order. */
+            not_deleted_run_ids: string[];
         };
         /**
          * @description Experiments combine a dataset (example inputs/expected outputs), a task
@@ -7043,7 +8740,7 @@ export interface components {
              * @enum {string}
              */
             auth_type: "DEFAULT";
-            /** @description AWS IAM role ARN Arize assumes for cross-account access. */
+            /** @description AWS IAM role ARN Arize assumes for cross-account access. An empty string indicates that a customer-operated deployment uses its own AWS identity. */
             role_arn: string;
             /** @description External ID on the assume-role policy. Null when not set. */
             external_id: string | null;
@@ -7062,6 +8759,72 @@ export interface components {
             /** @description Names of the custom request headers configured on this integration. Empty when none are configured. Header values are write-only and never returned. */
             header_names: string[];
         };
+        /** @description Config for an Azure OpenAI LLM integration. */
+        AzureOpenAiConfig: {
+            /**
+             * @description Discriminator identifying the Azure OpenAI provider. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            provider: "AZURE_OPEN_AI";
+            /** @description Azure OpenAI endpoint URL. Null for older integrations without an endpoint. */
+            base_url: string | null;
+            /** @description Whether an API key is configured. The key is write-only. */
+            has_api_key: boolean;
+            /** @description Names of the configured request headers. Header values are write-only. */
+            header_names: string[];
+            /** @description Whether Arize's default model catalog is enabled. */
+            is_default_models_enabled: boolean;
+            /** @description Custom Azure OpenAI deployment names configured on this integration. */
+            model_names: string[];
+            /** @description Whether function and tool calling is enabled. */
+            is_function_calling_enabled: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** @description The TLS client certificate a custom endpoint integration presents (mTLS). Only metadata is returned: the certificate, the private key, and its passphrase are write-only. Leaf fields describe the first certificate of the stored chain. */
+        ClientCertificate: {
+            /** @description Subject distinguished name of the leaf certificate. */
+            subject: string;
+            /** @description Issuer distinguished name of the leaf certificate. */
+            issuer: string;
+            /** @description Serial number of the leaf certificate, in hexadecimal. */
+            serial_number: string;
+            /** @description SHA-256 fingerprint of the leaf certificate, as colon-separated hexadecimal. */
+            fingerprint_sha256: string;
+            /**
+             * Format: date-time
+             * @description Start of the leaf certificate's validity period.
+             */
+            valid_from: string;
+            /**
+             * Format: date-time
+             * @description End of the leaf certificate's validity period.
+             */
+            expires_at: string;
+            /** @description Whether the certificate is presented to the OAuth 2.0 token endpoint. Only true for `OAUTH2_CLIENT_CREDENTIALS` auth. */
+            apply_to_token_endpoint: boolean;
+            /** @description Whether the certificate is presented to the model endpoint at `base_url`. */
+            apply_to_model_endpoint: boolean;
+            /** @description Whether a private key is stored (the key itself is never returned). */
+            has_private_key: boolean;
+        };
+        /**
+         * @description Why uploaded client certificate material was rejected. More values may be added.
+         *     - `TOO_LARGE`: a field is over its size limit.
+         *     - `NOT_PEM`: a field is not PEM.
+         *     - `BINARY_FORMAT`: a field holds DER or PKCS#12. Convert it to PEM.
+         *     - `KEY_IN_CERTIFICATE_FIELD`, `CERTIFICATE_IN_KEY_FIELD`: the two fields are swapped.
+         *     - `MULTIPLE_KEYS`: `private_key_pem` holds more than one key.
+         *     - `ENCRYPTED_KEY_NEEDS_PASSPHRASE`, `WRONG_PASSPHRASE`: the passphrase is missing or wrong.
+         *     - `UNSUPPORTED_KEY_ENCRYPTION`: the key is encrypted with an unsupported scheme or cost.
+         *     - `KEY_DOES_NOT_MATCH`: the key does not belong to any certificate in `certificate_pem`.
+         *     - `LEAF_IS_CA`: the certificate is a CA certificate.
+         *     - `LEAF_KEY_USAGE`: the certificate's key usage does not allow digital signatures.
+         *     - `EXPIRED`, `NOT_YET_VALID`: the certificate is outside its validity period.
+         *     - `UNSUPPORTED_KEY_TYPE`, `WEAK_KEY`: the key is not RSA 2048 to 4096 bits, or EC P-256 or P-384.
+         * @enum {string}
+         */
+        ClientCertificateErrorCode: "TOO_LARGE" | "NOT_PEM" | "BINARY_FORMAT" | "KEY_IN_CERTIFICATE_FIELD" | "CERTIFICATE_IN_KEY_FIELD" | "MULTIPLE_KEYS" | "ENCRYPTED_KEY_NEEDS_PASSPHRASE" | "WRONG_PASSPHRASE" | "UNSUPPORTED_KEY_ENCRYPTION" | "KEY_DOES_NOT_MATCH" | "LEAF_IS_CA" | "LEAF_KEY_USAGE" | "EXPIRED" | "NOT_YET_VALID" | "UNSUPPORTED_KEY_TYPE" | "WEAK_KEY";
         CreateAgentConfig: {
             /**
              * Format: uri
@@ -7184,9 +8947,57 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** @description Create config for an Azure OpenAI LLM integration. Supply the endpoint URL and at least one model source by enabling the default catalog or providing deployment names. API keys and request header values are write-only. */
+        CreateAzureOpenAiConfig: {
+            /**
+             * @description Discriminator identifying the Azure OpenAI provider. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            provider: "AZURE_OPEN_AI";
+            /** @description Azure OpenAI endpoint URL, such as https://my-resource.openai.azure.com. */
+            base_url: string;
+            /** @description Azure OpenAI API key. Write-only and optional. */
+            api_key?: string;
+            /** @description Additional request headers. Values are write-only. The serialized header map must not exceed 8,175 bytes. */
+            headers?: {
+                [key: string]: string;
+            };
+            /** @description Enable Arize's default model catalog. Defaults to false. */
+            is_default_models_enabled?: boolean;
+            /** @description Custom Azure OpenAI deployment names. Leading and trailing whitespace is trimmed. A name cannot be empty, `.`, or `..`. It cannot contain slashes, backslashes, `%`, `?`, `#`, ASCII spaces, or control characters. */
+            model_names?: string[];
+            /** @description Enable function and tool calling. Defaults to true. */
+            is_function_calling_enabled?: boolean;
+        };
+        /**
+         * @description A TLS client certificate for a custom endpoint integration (mTLS). PEM only.
+         *     The certificate, key, and passphrase are write-only.
+         *
+         *     Payload requirements:
+         *     - Set at least one scope flag to true.
+         *     - Each scope flag needs an `https://` URL for its endpoint.
+         *     - `apply_to_token_endpoint` needs `OAUTH2_CLIENT_CREDENTIALS` auth.
+         *     - The integration must not be enabled for agents.
+         *
+         *     A request that breaks one of these rules returns `400`. Rejected material (for
+         *     example a key that does not match the certificate, or an expired certificate)
+         *     returns `400` with a `code`.
+         */
+        CreateClientCertificateInput: {
+            /** @description The client certificate in PEM, followed by any intermediate certificates (write-only, never returned). At most 64 KiB and 10 certificates. */
+            certificate_pem: string;
+            /** @description The private key for the client certificate in PEM: RSA (2048 to 4096 bits) or EC (P-256 or P-384), optionally encrypted (write-only, never returned). At most 16 KiB. */
+            private_key_pem: string;
+            /** @description Passphrase for an encrypted `private_key_pem` (write-only). Used once to decrypt the key and never stored. Defaults to none. */
+            private_key_passphrase?: string;
+            /** @description Present the certificate to the OAuth 2.0 token endpoint. Requires `OAUTH2_CLIENT_CREDENTIALS` auth. */
+            apply_to_token_endpoint: boolean;
+            /** @description Present the certificate to the model endpoint at `base_url`. */
+            apply_to_model_endpoint: boolean;
+        };
         /** @description Custom endpoint auth settings for create and update, discriminated by `auth_type`. On PATCH this object replaces the stored auth settings wholesale (auth_type may change); credentials belonging to the auth mode being switched away from are cleared. */
         CreateCustomAuth: components["schemas"]["CreateCustomDefaultAuth"] | components["schemas"]["CreateCustomOauth2ClientCredentialsAuth"];
-        /** @description Create config for a custom OpenAI-compatible endpoint integration. `base_url` is required and must implement the OpenAI API shape (it is validated server-side and must resolve to a public address). `api_key` and `headers` are write-only (never returned; headers surface as `header_names` on read). The integration must have at least one model source: enable `is_default_models_enabled` or provide at least one entry in `model_names`, otherwise the request is rejected with 422. */
+        /** @description Create config for a custom OpenAI-compatible endpoint integration. `base_url` is required and must implement the OpenAI API shape (it is validated server-side and must resolve to a public address). `api_key` and `headers` are write-only (never returned; headers surface as `header_names` on read). The integration must have at least one model source: enable `is_default_models_enabled` or provide at least one entry in `model_names`, otherwise the request is rejected with 422. `client_certificate` adds a TLS client certificate (mTLS). */
         CreateCustomConfig: {
             /** @description Enable function/tool calling. Defaults to true. */
             is_function_calling_enabled?: boolean;
@@ -7208,6 +9019,8 @@ export interface components {
             /** @description Custom model names to make available. Defaults to none. */
             model_names?: string[];
             auth?: components["schemas"]["CreateCustomAuth"];
+            /** @description TLS client certificate to present to the endpoint (mTLS). Defaults to none. */
+            client_certificate?: components["schemas"]["CreateClientCertificateInput"];
         };
         /** @description API-key auth. `api_key` is optional — a custom endpoint may require no credential at all. On PATCH this block replaces the stored auth wholesale, so omitting `api_key` clears any stored key rather than leaving it unchanged; send the key again to keep it. */
         CreateCustomDefaultAuth: {
@@ -7316,7 +9129,7 @@ export interface components {
         };
         CreateLlmConfig: {
             [key: string]: unknown;
-        } & (components["schemas"]["CreateOpenAiConfig"] | components["schemas"]["CreateAnthropicConfig"] | components["schemas"]["CreateGeminiConfig"] | components["schemas"]["CreateAwsBedrockConfig"] | components["schemas"]["CreateCustomConfig"] | components["schemas"]["CreateVertexAiConfig"] | components["schemas"]["CreateNvidiaNimConfig"] | components["schemas"]["CreateLiteLlmConfig"] | components["schemas"]["CreateFireworksConfig"] | components["schemas"]["CreateTogetherAiConfig"]);
+        } & (components["schemas"]["CreateOpenAiConfig"] | components["schemas"]["CreateAnthropicConfig"] | components["schemas"]["CreateGeminiConfig"] | components["schemas"]["CreateAwsBedrockConfig"] | components["schemas"]["CreateCustomConfig"] | components["schemas"]["CreateVertexAiConfig"] | components["schemas"]["CreateNvidiaNimConfig"] | components["schemas"]["CreateLiteLlmConfig"] | components["schemas"]["CreateFireworksConfig"] | components["schemas"]["CreateTogetherAiConfig"] | components["schemas"]["CreateDeepSeekConfig"] | components["schemas"]["CreateTypeSafeAiConfig"] | components["schemas"]["CreatePerplexityConfig"] | components["schemas"]["CreateCloudflareConfig"] | components["schemas"]["CreateAzureOpenAiConfig"]);
         CreateLlmIntegrationRequest: {
             /**
              * @description Discriminator identifying this request as an LLM integration. (enum property replaced by openapi-typescript)
@@ -7380,7 +9193,7 @@ export interface components {
         };
         /** @description Custom endpoint auth settings, discriminated by `auth_type`. */
         CustomAuth: components["schemas"]["CustomDefaultAuth"] | components["schemas"]["CustomOauth2ClientCredentialsAuth"];
-        /** @description Config for a custom OpenAI-compatible endpoint integration. `base_url` is the endpoint Arize sends requests to; it must implement the OpenAI API shape. Secrets are write-only: the API key surfaces as `has_api_key` and custom request headers surface as `header_names` (names only). `auth` is how the endpoint is authenticated. */
+        /** @description Config for a custom OpenAI-compatible endpoint integration. `base_url` is the endpoint Arize sends requests to; it must implement the OpenAI API shape. Secrets are write-only: the API key surfaces as `has_api_key` and custom request headers surface as `header_names` (names only). `auth` is how the endpoint is authenticated. `client_certificate` is the TLS client certificate presented to the endpoint, or null when none is configured. */
         CustomConfig: {
             /** @description Whether function/tool calling is enabled. */
             is_function_calling_enabled: boolean;
@@ -7400,6 +9213,8 @@ export interface components {
             /** @description Custom model names configured on this integration. Empty when none. */
             model_names: string[];
             auth: components["schemas"]["CustomAuth"];
+            /** @description TLS client certificate presented to the endpoint (mTLS). Null when none is configured. */
+            client_certificate: components["schemas"]["ClientCertificate"] | null;
         } & {
             [key: string]: unknown;
         };
@@ -7507,6 +9322,26 @@ export interface components {
         Integration: {
             [key: string]: unknown;
         } & (components["schemas"]["LlmIntegration"] | components["schemas"]["AgentIntegration"] | components["schemas"]["EvaluatorIntegration"]);
+        /** @description RFC 9457 Problem Details for a `400` from an integration create or update. `code` is set when uploaded client certificate material was rejected, and absent otherwise. */
+        IntegrationBadRequestProblem: {
+            /** @description A short, human-readable summary of the problem type */
+            title: string;
+            /** @description The HTTP status code generated by the origin server for this occurrence of the problem */
+            status: number;
+            /**
+             * Format: uri-reference
+             * @description A URI reference that identifies the problem type
+             */
+            type?: string;
+            /** @description A human-readable explanation specific to this occurrence of the problem */
+            detail?: string;
+            /**
+             * Format: uri-reference
+             * @description A URI reference that identifies the specific occurrence of the problem
+             */
+            instance?: string;
+            code?: components["schemas"]["ClientCertificateErrorCode"];
+        };
         /** @description Visibility scoping for the integration. */
         IntegrationScoping: {
             /** @description Organization identifier (base64). Null means account-wide. */
@@ -7563,7 +9398,7 @@ export interface components {
         /** @description Per-provider LLM config, discriminated by `provider`. */
         LlmConfig: {
             [key: string]: unknown;
-        } & (components["schemas"]["OpenAiConfig"] | components["schemas"]["AnthropicConfig"] | components["schemas"]["GeminiConfig"] | components["schemas"]["AwsBedrockConfig"] | components["schemas"]["CustomConfig"] | components["schemas"]["VertexAiConfig"] | components["schemas"]["NvidiaNimConfig"] | components["schemas"]["LiteLlmConfig"] | components["schemas"]["FireworksConfig"] | components["schemas"]["TogetherAiConfig"]);
+        } & (components["schemas"]["OpenAiConfig"] | components["schemas"]["AnthropicConfig"] | components["schemas"]["GeminiConfig"] | components["schemas"]["AwsBedrockConfig"] | components["schemas"]["CustomConfig"] | components["schemas"]["VertexAiConfig"] | components["schemas"]["NvidiaNimConfig"] | components["schemas"]["LiteLlmConfig"] | components["schemas"]["FireworksConfig"] | components["schemas"]["TogetherAiConfig"] | components["schemas"]["DeepSeekConfig"] | components["schemas"]["TypeSafeAiConfig"] | components["schemas"]["PerplexityConfig"] | components["schemas"]["CloudflareConfig"] | components["schemas"]["AzureOpenAiConfig"]);
         /** @description An LLM integration (type=LLM). */
         LlmIntegration: {
             /** @description The unique identifier for the integration. */
@@ -7592,10 +9427,10 @@ export interface components {
             config: components["schemas"]["LlmConfig"];
         };
         /**
-         * @description The LLM vendor for an `LLM` integration. Selects the per-provider `config` member. `OPEN_AI`, `ANTHROPIC`, `GEMINI`, `AWS_BEDROCK`, `CUSTOM`, `VERTEX_AI`, `NVIDIA_NIM`, `LITELLM`, `FIREWORKS`, and `TOGETHER_AI` are implemented; additional providers are added non-breakingly.
+         * @description The LLM vendor for an `LLM` integration. Selects the per-provider `config` member. Supported providers are `ANTHROPIC`, `AWS_BEDROCK`, `AZURE_OPEN_AI`, `CLOUDFLARE`, `CUSTOM`, `DEEP_SEEK`, `FIREWORKS`, `GEMINI`, `LITELLM`, `NVIDIA_NIM`, `OPEN_AI`, `PERPLEXITY`, `TOGETHER_AI`, `TYPE_SAFE_AI`, and `VERTEX_AI`. `CLOUDFLARE`, `PERPLEXITY`, and `TYPE_SAFE_AI` integrations are used only by Decision Judge evaluators and require the corresponding provider to be enabled.
          * @enum {string}
          */
-        LlmIntegrationProvider: "OPEN_AI" | "ANTHROPIC" | "GEMINI" | "AWS_BEDROCK" | "CUSTOM" | "VERTEX_AI" | "NVIDIA_NIM" | "LITELLM" | "FIREWORKS" | "TOGETHER_AI";
+        LlmIntegrationProvider: "ANTHROPIC" | "AWS_BEDROCK" | "AZURE_OPEN_AI" | "CLOUDFLARE" | "CUSTOM" | "DEEP_SEEK" | "FIREWORKS" | "GEMINI" | "LITELLM" | "NVIDIA_NIM" | "OPEN_AI" | "PERPLEXITY" | "TOGETHER_AI" | "TYPE_SAFE_AI" | "VERTEX_AI";
         /** @description Config for an NVIDIA NIM integration. Every connection field is optional: `base_url` targets a self-hosted NIM endpoint (null when using the provider default). Secrets are write-only: the API key surfaces as `has_api_key` and custom request headers surface as `header_names` (names only). */
         NvidiaNimConfig: {
             /** @description Whether function/tool calling is enabled. */
@@ -7697,6 +9532,51 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * @description A change to a custom endpoint integration's TLS client certificate (mTLS).
+         *     PEM only. The certificate, key, and passphrase are write-only.
+         *
+         *     Payload requirements:
+         *     - Send `certificate_pem` and `private_key_pem` together to replace the material. Both are required when no certificate is stored yet.
+         *     - Omit both to keep the stored material and change only the scope flags.
+         *     - Set at least one scope flag to true.
+         *     - Each scope flag needs an `https://` URL for its endpoint.
+         *     - `apply_to_token_endpoint` needs `OAUTH2_CLIENT_CREDENTIALS` auth.
+         *     - The integration must not be enabled for agents.
+         *
+         *     A request that breaks one of these rules returns `400`. Rejected material (for
+         *     example a key that does not match the certificate, or an expired certificate)
+         *     returns `400` with a `code`.
+         */
+        UpdateClientCertificateInput: {
+            /** @description The client certificate in PEM, followed by any intermediate certificates (write-only, never returned). At most 64 KiB and 10 certificates. */
+            certificate_pem?: string;
+            /** @description The private key for the client certificate in PEM: RSA (2048 to 4096 bits) or EC (P-256 or P-384), optionally encrypted (write-only, never returned). At most 16 KiB. */
+            private_key_pem?: string;
+            /** @description Passphrase for an encrypted `private_key_pem` (write-only). Used once to decrypt the key and never stored. Defaults to none. */
+            private_key_passphrase?: string;
+            /** @description Present the certificate to the OAuth 2.0 token endpoint. Requires `OAUTH2_CLIENT_CREDENTIALS` auth. */
+            apply_to_token_endpoint: boolean;
+            /** @description Present the certificate to the model endpoint at `base_url`. */
+            apply_to_model_endpoint: boolean;
+        };
+        /** @description Parameters for testing a saved integration. The integration's stored credentials and configuration are used; they cannot be overridden. */
+        TriggerIntegrationTestRequest: {
+            /**
+             * @description The ID of the space to run the test in. The integration must be available in this space, and you need permission to run models in it.
+             * @example U3BhY2U6MTIzOmFiYw==
+             */
+            space_id: string;
+            /** @description The model name to send the test request to. */
+            model: string;
+        };
+        /** @description The outcome of a test request to an integration's provider. */
+        TriggerIntegrationTestResponse: {
+            /** @description Whether the test request to the provider succeeded. */
+            success: boolean;
+            /** @description Why the test failed. `null` when the test succeeded. */
+            error_message: string | null;
+        };
         /** @description Partial evaluator config for PATCH. Omitted fields are left unchanged. */
         UpdateEvaluatorIntegrationConfigInput: {
             /**
@@ -7745,32 +9625,40 @@ export interface components {
         /**
          * @description Partial LLM config for PATCH. `provider` is immutable; if present it must
          *     match the stored value. Invalid provider/field combinations return 422.
+         *     An empty config or a config containing only `provider` must accompany a
+         *     `name` or `scopings` update.
          *
          *     Provider-specific fields:
-         *     - `api_key`, `is_function_calling_enabled`: all except `AWS_BEDROCK`, `VERTEX_AI`
+         *     - `api_key`: all except `AWS_BEDROCK`, `VERTEX_AI`
+         *     - `is_function_calling_enabled`: all except `AWS_BEDROCK`, `VERTEX_AI`, `TYPE_SAFE_AI`, `PERPLEXITY`, `CLOUDFLARE`
          *     - `auth`: `AWS_BEDROCK`, `CUSTOM`
-         *     - `base_url`: `ANTHROPIC`, `CUSTOM`, `LITELLM`, `NVIDIA_NIM`
-         *     - `headers`: `CUSTOM`, `LITELLM`, `NVIDIA_NIM`
-         *     - `is_default_models_enabled`: `AWS_BEDROCK`, `CUSTOM`, `FIREWORKS`, `NVIDIA_NIM`, `TOGETHER_AI`
-         *     - `model_names`: `AWS_BEDROCK`, `CUSTOM`, `FIREWORKS`, `LITELLM`, `NVIDIA_NIM`, `TOGETHER_AI`
+         *     - `base_url`: `ANTHROPIC`, `AZURE_OPEN_AI`, `CUSTOM`, `LITELLM`, `NVIDIA_NIM`
+         *     - `headers`: `AZURE_OPEN_AI`, `CUSTOM`, `LITELLM`, `NVIDIA_NIM`
+         *     - `is_default_models_enabled`: `AWS_BEDROCK`, `AZURE_OPEN_AI`, `CUSTOM`, `DEEP_SEEK`, `FIREWORKS`, `NVIDIA_NIM`, `TOGETHER_AI`
+         *     - `model_names`: `AWS_BEDROCK`, `AZURE_OPEN_AI`, `CUSTOM`, `DEEP_SEEK`, `FIREWORKS`, `LITELLM`, `NVIDIA_NIM`, `TOGETHER_AI`
          *     - `project_id`, `location`, `project_access_label`: `VERTEX_AI` only
+         *     - `account_id`: `CLOUDFLARE` only
+         *     - `client_certificate`: `CUSTOM` only (null is accepted and ignored for other providers)
+         *
+         *     `TYPE_SAFE_AI`, `PERPLEXITY`, and `CLOUDFLARE` integrations are used only by
+         *     Decision Judge evaluators.
          */
         UpdateLlmConfig: {
             provider?: components["schemas"]["LlmIntegrationProvider"];
-            /** @description Rotate the API key. Pass null to clear it. Omit to keep unchanged. Not valid for `AWS_BEDROCK` (bearer tokens are rotated via `auth`) or `VERTEX_AI`. For `CUSTOM` it cannot be combined with `auth` in the same request; use one or the other. */
+            /** @description Rotate the API key with a non-blank value. Omit to keep unchanged. `AZURE_OPEN_AI`, `CUSTOM`, and `NVIDIA_NIM` accept null to clear it. Other providers that accept API keys require a key and reject null with 422. `AWS_BEDROCK` rotates bearer tokens via `auth`, and `VERTEX_AI` does not accept API keys. For `CUSTOM`, provide either `api_key` or `auth`. */
             api_key?: string | null;
-            /** @description Enable or disable function/tool calling. Omit to keep unchanged. Not valid for `AWS_BEDROCK` or `VERTEX_AI`. */
+            /** @description Enable or disable function/tool calling. Omit to keep unchanged. Not valid for `AWS_BEDROCK`, `VERTEX_AI`, `TYPE_SAFE_AI`, `PERPLEXITY`, or `CLOUDFLARE`. */
             is_function_calling_enabled?: boolean;
             auth?: components["schemas"]["UpdateLlmAuth"];
-            /** @description (`CUSTOM`, `NVIDIA_NIM`, `LITELLM`, and `ANTHROPIC` only) New endpoint URL. For `NVIDIA_NIM` and `ANTHROPIC` the field is optional on the resource, so null clears it (falling back to the provider default endpoint). For `CUSTOM` and `LITELLM` it is required on the resource — null is rejected with 422. Omit to keep unchanged. */
+            /** @description (`ANTHROPIC`, `AZURE_OPEN_AI`, `CUSTOM`, `LITELLM`, and `NVIDIA_NIM` only) New endpoint URL. A supplied string must contain a non-whitespace character. For `NVIDIA_NIM` and `ANTHROPIC` the field is optional on the resource, so null clears it (falling back to the provider default endpoint). For `AZURE_OPEN_AI`, `CUSTOM`, and `LITELLM`, null returns 422. Omit to keep the current URL. Older Azure OpenAI integrations without a URL must supply one when updating. When changing the URL for Azure OpenAI, re-enter or clear stored credentials. */
             base_url?: string | null;
-            /** @description (`CUSTOM`, `NVIDIA_NIM`, and `LITELLM` only) Replaces the configured custom request headers: the provided map becomes the full header set. Pass null to clear all headers. Omit to keep unchanged. Write-only; names are exposed as `header_names` on read. The serialized header map must not exceed 8,175 bytes. */
+            /** @description (`AZURE_OPEN_AI`, `CUSTOM`, `LITELLM`, and `NVIDIA_NIM` only) Replaces the configured custom request headers: the provided map becomes the full header set. Pass null to clear all headers. Omit to keep unchanged. Write-only; names are exposed as `header_names` on read. The serialized header map must not exceed 8,175 bytes. */
             headers?: {
                 [key: string]: string;
             } | null;
-            /** @description (`AWS_BEDROCK`, `CUSTOM`, `FIREWORKS`, `NVIDIA_NIM`, and `TOGETHER_AI` only) Enable or disable Arize's default model catalog. For `AWS_BEDROCK`, `CUSTOM`, and `NVIDIA_NIM` the effective config must keep at least one model source or the request is rejected with 422. Omit to keep unchanged. */
+            /** @description (`AWS_BEDROCK`, `AZURE_OPEN_AI`, `CUSTOM`, `DEEP_SEEK`, `FIREWORKS`, `NVIDIA_NIM`, and `TOGETHER_AI` only) Enable or disable Arize's default model catalog. For `AWS_BEDROCK`, `AZURE_OPEN_AI`, `CUSTOM`, and `NVIDIA_NIM` the effective config must keep at least one model source or the request is rejected with 422. Omit to keep unchanged. */
             is_default_models_enabled?: boolean;
-            /** @description (`AWS_BEDROCK`, `CUSTOM`, `FIREWORKS`, `NVIDIA_NIM`, `LITELLM`, and `TOGETHER_AI` only) Replaces the custom model list. For `AWS_BEDROCK`, `CUSTOM`, and `NVIDIA_NIM` the effective config must keep at least one model source or the request is rejected with 422; `FIREWORKS`, `LITELLM`, and `TOGETHER_AI` resolve models from the provider, so the list may be emptied. Omit to keep unchanged. */
+            /** @description (`AWS_BEDROCK`, `AZURE_OPEN_AI`, `CUSTOM`, `DEEP_SEEK`, `FIREWORKS`, `LITELLM`, `NVIDIA_NIM`, and `TOGETHER_AI` only) Replaces the custom model list. Supplied names must be non-empty. Azure OpenAI uses the same deployment name rules as the create config. For `AWS_BEDROCK`, `AZURE_OPEN_AI`, `CUSTOM`, and `NVIDIA_NIM` the effective config must keep at least one model source or the request is rejected with 422; `FIREWORKS`, `LITELLM`, `TOGETHER_AI`, and `DEEP_SEEK` resolve models from the provider, so the list may be emptied. Omit to keep unchanged. */
             model_names?: string[];
             /** @description (`VERTEX_AI` only) New GCP project ID. Required on the resource, so it may be changed but never cleared; omitted fields keep their stored values (per-scalar deep-merge). */
             project_id?: string;
@@ -7778,8 +9666,12 @@ export interface components {
             location?: string;
             /** @description (`VERTEX_AI` only) New project-access label. Required on the resource, so it may be changed but never cleared; omitted fields keep their stored values (per-scalar deep-merge). */
             project_access_label?: string;
+            /** @description (`CLOUDFLARE` only) New 32-character Cloudflare account ID. Required on the resource, so it may be changed but never cleared. Omit to keep unchanged. */
+            account_id?: string;
+            /** @description (`CUSTOM` only) Sets the TLS client certificate (mTLS). Omit to keep the stored certificate; pass null to delete it. To change only the scope flags, send them without `certificate_pem` and `private_key_pem`. When `auth` changes away from `OAUTH2_CLIENT_CREDENTIALS`, the token-endpoint scope turns off, and a certificate used only for the token endpoint is deleted. An object for another provider returns `422`; null is accepted and ignored. */
+            client_certificate?: components["schemas"]["UpdateClientCertificateInput"] | null;
         };
-        /** @description PATCH body for an `LLM` integration. `type` is required (it selects the union member) and immutable. Provide at least one updatable field (`name`, `scopings`, or `config`) in addition to `type`. `scopings` replaces on provide. */
+        /** @description PATCH body for an `LLM` integration. `type` is required (it selects the union member) and immutable. Provide `name`, `scopings`, or a mutable field in `config`. An empty `config` or one containing only `provider` does not count as an update. `scopings` replaces on provide. */
         UpdateLlmIntegrationRequest: {
             /**
              * @description Discriminator. Immutable; must match the integration's type. (enum property replaced by openapi-typescript)
@@ -7808,6 +9700,422 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * @description The monitor to create. `type` selects the variant: `TRACING` on an LLM
+         *     tracing project, or `DATA_QUALITY`, `PERFORMANCE`, `CUSTOM_METRIC` or
+         *     `DRIFT` on an ML project.
+         */
+        CreateMonitorRequest: components["schemas"]["CreateTracingMonitorRequest"] | components["schemas"]["CreateDataQualityMonitorRequest"] | components["schemas"]["CreatePerformanceMonitorRequest"] | components["schemas"]["CreateCustomMetricMonitorRequest"] | components["schemas"]["CreateDriftMonitorRequest"];
+        CreateCustomMetricMonitorRequest: {
+            /**
+             * @description Creates a monitor that evaluates a custom metric over an ML project's data. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "CUSTOM_METRIC";
+            /** @description The ML project to monitor (base64 global ID). */
+            project_id: string;
+            /**
+             * @description Human-readable name of the monitor. 1 to 255 characters after
+             *     surrounding whitespace is trimmed.
+             */
+            name: string;
+            /**
+             * @description The custom metric to evaluate (base64 global ID). It must be an active
+             *     custom metric in the project's space, defined for this project or for
+             *     the whole space.
+             */
+            custom_metric_id: string;
+            /**
+             * @description The environment whose data is monitored.
+             * @default PRODUCTION
+             */
+            environment?: components["schemas"]["MlMonitorEnvironment"];
+            model_versions?: components["schemas"]["MonitorModelVersionsInput"];
+            /**
+             * @description The class the custom metric treats as positive. Defaults to the
+             *     project's configured positive class, so it is required only when the
+             *     custom metric needs a positive class and the project has none
+             *     configured. A custom metric that does not use a positive class accepts
+             *     only the project's configured class.
+             */
+            positive_class_value?: string;
+            /** @description The condition that triggers the monitor. */
+            threshold: components["schemas"]["ThresholdConfigInput"];
+            /**
+             * @description Length of the evaluated window, in seconds: 300, 600, 900, 1800, or a
+             *     whole number of hours up to 8760 hours.
+             * @default 259200
+             */
+            evaluation_window_length_seconds?: number;
+            /**
+             * @description Delay before a window is evaluated, in seconds, so late-arriving data
+             *     is counted. 0 to 15552000.
+             * @default 0
+             */
+            delay_seconds?: number;
+            /**
+             * @description Filters narrowing the data the metric is computed over. At most 25.
+             *     Defaults to no filters.
+             */
+            filters?: components["schemas"]["MlFilterInput"][];
+            /**
+             * @description Destinations notified on a triggered transition. At most 50, with no
+             *     duplicate destination. Defaults to none.
+             */
+            notification_configs?: components["schemas"]["NotificationConfigInput"][];
+            /**
+             * @description Whether notifications fire on a triggered transition.
+             * @default true
+             */
+            notifications_enabled?: boolean;
+            /**
+             * @description Evaluate the monitor only on demand. Cannot be combined with an enabled
+             *     `scheduled_runtime` or with `downtime`.
+             * @default false
+             */
+            manual_evaluation_enabled?: boolean;
+            /** @description A recurring pause during which the monitor does not trigger. Defaults to none. */
+            downtime?: components["schemas"]["DowntimeConfigInput"];
+            /**
+             * @description When the monitor evaluates. Defaults to a disabled schedule, so the
+             *     monitor evaluates continuously.
+             */
+            scheduled_runtime?: components["schemas"]["ScheduledRuntimeConfigInput"];
+            /**
+             * @description Notes included in notifications, at most 1000 characters. Supports the
+             *     monitor notes variables; `{{threshold2.*}}` variables require a range
+             *     threshold.
+             */
+            notes?: string;
+        };
+        CreateDataQualityMonitorRequest: {
+            /**
+             * @description Creates a data quality monitor over an ML project's data. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "DATA_QUALITY";
+            /** @description The ML project to monitor (base64 global ID). */
+            project_id: string;
+            /**
+             * @description Human-readable name of the monitor. 1 to 255 characters after
+             *     surrounding whitespace is trimmed.
+             */
+            name: string;
+            /**
+             * @description The metric computed over `dimension`. Numeric dimensions support
+             *     `COUNT`, `PERCENT_EMPTY`, `AVG`, `SUM`, `STANDARD_DEVIATION`, `P50`,
+             *     `P95`, `P99` and `P99_9`. Categorical dimensions support `COUNT`,
+             *     `PERCENT_EMPTY`, `CARDINALITY`, `NEW_VALUES` and `MISSING_VALUES`.
+             *     String-list dimensions support `AVERAGE_STRING_LIST_LENGTH`, `COUNT`
+             *     and `PERCENT_EMPTY`. `NEW_VALUES` and `MISSING_VALUES` require
+             *     `baseline_config`.
+             */
+            metric: components["schemas"]["DataQualityMetric"];
+            /** @description The field the metric is computed over. Embedding features cannot be monitored. */
+            dimension: components["schemas"]["MlDimensionInput"];
+            /**
+             * @description The environment whose data is monitored.
+             * @default PRODUCTION
+             */
+            environment?: components["schemas"]["MlMonitorEnvironment"];
+            model_versions?: components["schemas"]["MonitorModelVersionsInput"];
+            /**
+             * @description The comparison dataset. Required for `NEW_VALUES` and
+             *     `MISSING_VALUES`, and rejected for every other metric.
+             */
+            baseline_config?: components["schemas"]["BaselineConfigInput"];
+            /** @description The condition that triggers the monitor. */
+            threshold: components["schemas"]["ThresholdConfigInput"];
+            /**
+             * @description Length of the evaluated window, in seconds: 300, 600, 900, 1800, or a
+             *     whole number of hours up to 8760 hours.
+             * @default 86400
+             */
+            evaluation_window_length_seconds?: number;
+            /**
+             * @description Delay before a window is evaluated, in seconds, so late-arriving data
+             *     is counted. 0 to 15552000.
+             * @default 0
+             */
+            delay_seconds?: number;
+            /**
+             * @description Filters narrowing the data the metric is computed over. At most 25.
+             *     Defaults to no filters.
+             */
+            filters?: components["schemas"]["MlFilterInput"][];
+            /**
+             * @description Destinations notified on a triggered transition. At most 50, with no
+             *     duplicate destination. Defaults to none.
+             */
+            notification_configs?: components["schemas"]["NotificationConfigInput"][];
+            /**
+             * @description Whether notifications fire on a triggered transition.
+             * @default true
+             */
+            notifications_enabled?: boolean;
+            /**
+             * @description Evaluate the monitor only on demand. Cannot be combined with an enabled
+             *     `scheduled_runtime` or with `downtime`.
+             * @default false
+             */
+            manual_evaluation_enabled?: boolean;
+            /** @description A recurring pause during which the monitor does not trigger. Defaults to none. */
+            downtime?: components["schemas"]["DowntimeConfigInput"];
+            /**
+             * @description When the monitor evaluates. Defaults to a disabled schedule, so the
+             *     monitor evaluates continuously.
+             */
+            scheduled_runtime?: components["schemas"]["ScheduledRuntimeConfigInput"];
+            /**
+             * @description Notes included in notifications, at most 1000 characters. Supports the
+             *     monitor notes variables; `{{threshold2.*}}` variables require a range
+             *     threshold.
+             */
+            notes?: string;
+        };
+        CreateDriftMonitorRequest: {
+            /**
+             * @description Creates a drift monitor over an ML project's production data. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "DRIFT";
+            /** @description The ML project to monitor (base64 global ID). */
+            project_id: string;
+            /**
+             * @description Human-readable name of the monitor. 1 to 255 characters after
+             *     surrounding whitespace is trimmed.
+             */
+            name: string;
+            /**
+             * @description The drift metric computed over `dimension`. Numeric dimensions support
+             *     `PSI`, `KL`, `JS` and `KS`. Categorical dimensions support `PSI`, `KL`
+             *     and `JS`. Embedding features support `EUCLIDEAN_DISTANCE` and
+             *     `COSINE_SIMILARITY`. String-list dimensions cannot be monitored.
+             *     Whether a dimension is numeric or categorical follows how Arize graphs
+             *     it, not only its data type: on a classification project, a numeric
+             *     prediction, actual or class label is categorical, so `KS` is not
+             *     supported for it.
+             */
+            metric: components["schemas"]["DriftMetric"];
+            /** @description The field whose distribution is compared, in production data. */
+            dimension: components["schemas"]["MlDimensionInput"];
+            /**
+             * @description The comparison dataset the drift is measured against. It measures the
+             *     same field as `dimension`.
+             */
+            baseline_config: components["schemas"]["BaselineConfigInput"];
+            /**
+             * @description The environment the monitor reads. Drift monitors read production
+             *     data only.
+             * @enum {string}
+             */
+            environment?: "PRODUCTION";
+            model_versions?: components["schemas"]["MonitorModelVersionsInput"];
+            /** @description The condition that triggers the monitor. */
+            threshold: components["schemas"]["ThresholdConfigInput"];
+            /**
+             * @description Length of the evaluated window, in seconds: a whole number of hours up
+             *     to 8760 hours.
+             * @default 259200
+             */
+            evaluation_window_length_seconds?: number;
+            /**
+             * @description Delay before a window is evaluated, in seconds, so late-arriving data
+             *     is counted. 0 to 15552000.
+             * @default 0
+             */
+            delay_seconds?: number;
+            /**
+             * @description Filters narrowing the production data the metric is computed over. At
+             *     most 25. Defaults to no filters.
+             */
+            filters?: components["schemas"]["MlFilterInput"][];
+            /**
+             * @description Destinations notified on a triggered transition. At most 50, with no
+             *     duplicate destination. Defaults to none.
+             */
+            notification_configs?: components["schemas"]["NotificationConfigInput"][];
+            /**
+             * @description Whether notifications fire on a triggered transition.
+             * @default true
+             */
+            notifications_enabled?: boolean;
+            /**
+             * @description Evaluate the monitor only on demand. Cannot be combined with an enabled
+             *     `scheduled_runtime` or with `downtime`.
+             * @default false
+             */
+            manual_evaluation_enabled?: boolean;
+            /** @description A recurring pause during which the monitor does not trigger. Defaults to none. */
+            downtime?: components["schemas"]["DowntimeConfigInput"];
+            /**
+             * @description When the monitor evaluates. Defaults to a disabled schedule, so the
+             *     monitor evaluates continuously.
+             */
+            scheduled_runtime?: components["schemas"]["ScheduledRuntimeConfigInput"];
+            /**
+             * @description Notes included in notifications, at most 1000 characters. Supports the
+             *     monitor notes variables; `{{threshold2.*}}` variables require a range
+             *     threshold.
+             */
+            notes?: string;
+        };
+        CreatePerformanceMonitorRequest: {
+            /**
+             * @description Creates a performance monitor over an ML project's predictions and actuals. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "PERFORMANCE";
+            /** @description The ML project to monitor (base64 global ID). */
+            project_id: string;
+            /**
+             * @description Human-readable name of the monitor. 1 to 255 characters after
+             *     surrounding whitespace is trimmed.
+             */
+            name: string;
+            /**
+             * @description The performance metric to evaluate. It must be one the project's model
+             *     and data support; a `422` for an unsupported metric lists the metrics
+             *     the project supports.
+             */
+            metric: components["schemas"]["PerformanceMetricInput"];
+            /**
+             * @description The environment whose data is monitored.
+             * @default PRODUCTION
+             */
+            environment?: components["schemas"]["MlMonitorEnvironment"];
+            model_versions?: components["schemas"]["MonitorModelVersionsInput"];
+            /**
+             * @description The class the metric treats as positive, matched exactly against the
+             *     prediction labels. On `multi_class` projects it is the prediction
+             *     class a per-class metric such as `MULTI_CLASS_PRECISION` is computed
+             *     for. Defaults to the project's configured positive class, so it is
+             *     required only when the metric needs a positive class and the project
+             *     has none configured. A metric that does not use a positive class
+             *     accepts only the project's configured class.
+             */
+            positive_class_value?: string;
+            /**
+             * @description The rank cutoff `k` for ranking metrics computed at `k`, such as
+             *     `NDCG`. Required for those metrics and rejected for every other
+             *     metric. The project's default cutoff is not applied.
+             */
+            metric_at_ranking_k_value?: number;
+            /** @description The condition that triggers the monitor. */
+            threshold: components["schemas"]["ThresholdConfigInput"];
+            /**
+             * @description Length of the evaluated window, in seconds: 300, 600, 900, 1800, or a
+             *     whole number of hours up to 8760 hours.
+             * @default 259200
+             */
+            evaluation_window_length_seconds?: number;
+            /**
+             * @description Delay before a window is evaluated, in seconds, so late-arriving data
+             *     is counted. 0 to 15552000.
+             * @default 0
+             */
+            delay_seconds?: number;
+            /**
+             * @description Filters narrowing the data the metric is computed over. At most 25.
+             *     Defaults to no filters.
+             */
+            filters?: components["schemas"]["MlFilterInput"][];
+            /**
+             * @description Destinations notified on a triggered transition. At most 50, with no
+             *     duplicate destination. Defaults to none.
+             */
+            notification_configs?: components["schemas"]["NotificationConfigInput"][];
+            /**
+             * @description Whether notifications fire on a triggered transition.
+             * @default true
+             */
+            notifications_enabled?: boolean;
+            /**
+             * @description Evaluate the monitor only on demand. Cannot be combined with an enabled
+             *     `scheduled_runtime` or with `downtime`.
+             * @default false
+             */
+            manual_evaluation_enabled?: boolean;
+            /** @description A recurring pause during which the monitor does not trigger. Defaults to none. */
+            downtime?: components["schemas"]["DowntimeConfigInput"];
+            /**
+             * @description When the monitor evaluates. Defaults to a disabled schedule, so the
+             *     monitor evaluates continuously.
+             */
+            scheduled_runtime?: components["schemas"]["ScheduledRuntimeConfigInput"];
+            /**
+             * @description Notes included in notifications, at most 1000 characters. Supports the
+             *     monitor notes variables; `{{threshold2.*}}` variables require a range
+             *     threshold.
+             */
+            notes?: string;
+        };
+        CreateTracingMonitorRequest: {
+            /**
+             * @description Creates a monitor over a project's tracing data. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "TRACING";
+            /** @description The LLM tracing project to monitor (base64 global ID). */
+            project_id: string;
+            /**
+             * @description Human-readable name of the monitor. 1 to 255 characters after
+             *     surrounding whitespace is trimmed.
+             */
+            name: string;
+            /** @description The metric computed over `dimension`. Must suit the attribute's data type. */
+            metric: components["schemas"]["TracingDataQualityMetric"];
+            /** @description The span attribute or LLM eval the metric is computed over. */
+            dimension: components["schemas"]["TracingAttributeInput"];
+            /** @description The condition that triggers the monitor. */
+            threshold: components["schemas"]["ThresholdConfigInput"];
+            /**
+             * @description Length of the evaluated window, in seconds: 300, 600, 900, 1800, or a
+             *     whole number of hours up to 8760 hours.
+             * @default 86400
+             */
+            evaluation_window_length_seconds?: number;
+            /**
+             * @description Delay before a window is evaluated, in seconds, so late-arriving spans
+             *     are counted. 0 to 15552000.
+             * @default 0
+             */
+            delay_seconds?: number;
+            /**
+             * @description Filters narrowing the spans the metric is computed over. At most 25.
+             *     Defaults to no filters.
+             */
+            filters?: components["schemas"]["TracingFilterInput"][];
+            /**
+             * @description Destinations notified on a triggered transition. At most 50, with no
+             *     duplicate destination. Defaults to none.
+             */
+            notification_configs?: components["schemas"]["NotificationConfigInput"][];
+            /**
+             * @description Whether notifications fire on a triggered transition.
+             * @default true
+             */
+            notifications_enabled?: boolean;
+            /**
+             * @description Evaluate the monitor only on demand. Cannot be combined with an enabled
+             *     `scheduled_runtime` or with `downtime`.
+             * @default false
+             */
+            manual_evaluation_enabled?: boolean;
+            /** @description A recurring pause during which the monitor does not trigger. Defaults to none. */
+            downtime?: components["schemas"]["DowntimeConfigInput"];
+            /**
+             * @description When the monitor evaluates. Defaults to a disabled schedule, so the
+             *     monitor evaluates continuously.
+             */
+            scheduled_runtime?: components["schemas"]["ScheduledRuntimeConfigInput"];
+            /**
+             * @description Notes included in notifications, at most 1000 characters. Supports the
+             *     monitor notes variables; `{{threshold2.*}}` variables require a range
+             *     threshold.
+             */
+            notes?: string;
+        };
         ListMonitorsResponse: {
             /** @description A list of monitors. */
             monitors: components["schemas"]["Monitor"][];
@@ -7816,6 +10124,108 @@ export interface components {
         };
         /** @description A monitor. The `type` field discriminates which variant (and therefore which type-specific fields) applies. */
         Monitor: components["schemas"]["DataQualityMonitor"] | components["schemas"]["PerformanceMonitor"] | components["schemas"]["DriftMonitor"] | components["schemas"]["CustomMetricMonitor"] | components["schemas"]["TracingMonitor"];
+        /**
+         * @description The fields of a monitor to change. An omitted field keeps its stored
+         *     value, and a field sent with the value the monitor already has is not a
+         *     change.
+         */
+        UpdateMonitorRequest: {
+            /**
+             * @description Human-readable name of the monitor. 1 to 255 characters after
+             *     surrounding whitespace is trimmed.
+             */
+            name?: string;
+            /** @description The condition that triggers the monitor. Replaces the whole threshold. */
+            threshold?: components["schemas"]["ThresholdConfigInput"];
+            /**
+             * @description Length of the evaluated window, in seconds: 300, 600, 900, 1800, or a
+             *     whole number of hours up to 8760 hours. `DRIFT` monitors take a whole
+             *     number of hours only.
+             */
+            evaluation_window_length_seconds?: number;
+            /**
+             * @description Delay before a window is evaluated, in seconds, so late-arriving data
+             *     is counted. 0 to 15552000.
+             */
+            delay_seconds?: number;
+            /**
+             * @description Filters narrowing the data the metric is computed over. A list equal
+             *     to the one a `GET` returns is not a change and keeps every stored
+             *     filter. A changed list replaces the stored filters. It keeps each
+             *     filter sent as a `GET` shows it as stored and removes each stored
+             *     filter it does not send, including one a `GET` does not show. A
+             *     list that removes a filter storing the monitor's versions, which a
+             *     `GET` shows in both `filters` and `model_versions`, returns `422`.
+             *     Every other filter the list sends follows the filter rules of
+             *     `POST /v2/monitors` for the monitor's type: `TRACING` monitors filter on `SPAN_ATTRIBUTE` and `LLM_EVAL` attributes in the
+             *     project's recent tracing data, and other monitors filter on the
+             *     `MlDimensionCategory` fields of the environment the monitor evaluates.
+             *     A list that adds a filter holds at most 25, and a filter it adds must
+             *     not repeat an earlier entry.
+             */
+            filters?: components["schemas"]["UpdateMonitorFilterInput"][];
+            /**
+             * @description Destinations notified on a triggered transition. Replaces every stored
+             *     destination, and `[]` removes them all. At most 50, with no duplicate
+             *     destination. A `WEBHOOK` entry takes only `type` and `id`, so remove
+             *     `url` from entries copied from a monitor.
+             */
+            notification_configs?: components["schemas"]["NotificationConfigInput"][];
+            /** @description Whether notifications fire on a triggered transition. */
+            notifications_enabled?: boolean;
+            /**
+             * @description Evaluate the monitor only on demand. Cannot be combined with an enabled
+             *     `scheduled_runtime` or with `downtime`, whether stored or sent in the
+             *     same request.
+             */
+            manual_evaluation_enabled?: boolean;
+            /**
+             * @description A recurring pause during which the monitor does not trigger. Replaces
+             *     the stored downtime, and `null` removes it.
+             */
+            downtime?: components["schemas"]["DowntimeConfigInput"] | null;
+            /**
+             * @description When the monitor evaluates. Replaces the stored schedule, and `null`
+             *     resets it to a disabled schedule, so the monitor evaluates
+             *     continuously.
+             */
+            scheduled_runtime?: components["schemas"]["ScheduledRuntimeConfigInput"] | null;
+            /**
+             * @description Notes included in notifications, at most 1000 characters. Supports the
+             *     monitor notes variables; `{{threshold2.*}}` variables require a range
+             *     threshold. `null` or `""` removes the notes.
+             */
+            notes?: string | null;
+            /**
+             * @description External model version IDs the data is limited to. Replaces the stored
+             *     versions, and `[]` evaluates every version. A version a `GET` shows is
+             *     kept as stored. Every other version must be an existing version of
+             *     the project that the list does not repeat, and a list that adds one
+             *     holds at most 100. A changed list returns `422` for a monitor that
+             *     stores its versions on its filters, which a `GET` shows in both
+             *     `filters` and `model_versions`. Not accepted on `TRACING` monitors.
+             */
+            model_versions?: string[];
+            /**
+             * @description The comparison dataset. Replaces the stored one, so omitted `filters`
+             *     and `model_versions` mean none. Accepted only on monitors that have a
+             *     comparison dataset: `DRIFT` monitors and `NEW_VALUES` or
+             *     `MISSING_VALUES` `DATA_QUALITY` monitors. `type` must match the
+             *     monitor's current comparison dataset. A `MODEL_BASELINE` keeps
+             *     comparing against the monitor's current model baseline, and its
+             *     filters apply to fields in the monitored data. A `CUSTOM_BASELINE`
+             *     reads production data, and its filters apply to fields in the
+             *     project's production data. A `window`, `filters` or `model_versions`
+             *     equal to the one a `GET` returns keeps what is stored. A changed list
+             *     keeps each filter or version sent as a `GET` shows it as stored and
+             *     removes each stored one it does not send, including one a `GET` does
+             *     not show. A list that removes a filter storing the comparison
+             *     dataset's versions returns `422`. A changed window, and every other
+             *     filter or version, follows the rules of `POST /v2/monitors`, as
+             *     `filters` and `model_versions` describe.
+             */
+            baseline_config?: components["schemas"]["UpdateBaselineConfigInput"];
+        };
         AddOrganizationUserRequest: {
             /** @description The unique identifier of the user to add */
             user_id: components["schemas"]["Id"];
@@ -7862,7 +10272,7 @@ export interface components {
          *     Auto-generated from proto/auth/protocol/permissions.proto.
          * @enum {string}
          */
-        Permission: "AGENT_ROLE_CREATE" | "AGENT_ROLE_DELETE" | "AGENT_ROLE_READ" | "AGENT_ROLE_UPDATE" | "AI_PROVIDER_READ" | "ALYX_RUN" | "ANNOTATION_CONFIG_CREATE" | "ANNOTATION_CONFIG_DELETE" | "ANNOTATION_CONFIG_READ" | "ANNOTATION_CONFIG_UPDATE" | "COST_CONFIG_CREATE" | "COST_CONFIG_DELETE" | "COST_CONFIG_READ" | "COST_CONFIG_UPDATE" | "CUSTOM_METRIC_CREATE" | "CUSTOM_METRIC_DELETE" | "CUSTOM_METRIC_READ" | "CUSTOM_METRIC_UPDATE" | "DASHBOARD_CREATE" | "DASHBOARD_DELETE" | "DASHBOARD_READ" | "DASHBOARD_RESTRICT" | "DASHBOARD_TEMPLATE_CREATE" | "DASHBOARD_TEMPLATE_DELETE" | "DASHBOARD_TEMPLATE_READ" | "DASHBOARD_TEMPLATE_UPDATE" | "DASHBOARD_UPDATE" | "DATASET_CREATE" | "DATASET_DELETE" | "DATASET_EXAMPLE_ANNOTATE" | "DATASET_EXAMPLE_CREATE" | "DATASET_EXAMPLE_DELETE" | "DATASET_EXAMPLE_READ" | "DATASET_EXAMPLE_UPDATE" | "DATASET_READ" | "DATASET_UPDATE" | "DATASET_VIEW_CREATE" | "DATASET_VIEW_DELETE" | "DATASET_VIEW_READ" | "DATASET_VIEW_UPDATE" | "DATA_FABRIC_CONNECTOR_CREATE" | "DATA_FABRIC_CONNECTOR_DELETE" | "DATA_FABRIC_CONNECTOR_READ" | "DATA_FABRIC_CONNECTOR_UPDATE" | "EVALUATOR_CREATE" | "EVALUATOR_DELETE" | "EVALUATOR_READ" | "EVALUATOR_UPDATE" | "EXPERIMENT_CREATE" | "EXPERIMENT_DELETE" | "EXPERIMENT_EVAL_TASK_CREATE" | "EXPERIMENT_EVAL_TASK_DELETE" | "EXPERIMENT_EVAL_TASK_READ" | "EXPERIMENT_EVAL_TASK_UPDATE" | "EXPERIMENT_READ" | "EXPERIMENT_RUN_ANNOTATE" | "EXPERIMENT_RUN_READ" | "EXPERIMENT_UPDATE" | "FILE_IMPORT_CREATE" | "FILE_IMPORT_DELETE" | "FILE_IMPORT_READ" | "FILE_IMPORT_UPDATE" | "LLM_INTEGRATION_CREATE" | "LLM_INTEGRATION_DELETE" | "LLM_INTEGRATION_UPDATE" | "MANAGED_AGENT_CREATE" | "MANAGED_AGENT_DELETE" | "MANAGED_AGENT_READ" | "MANAGED_AGENT_UPDATE" | "ML_MODEL_CREATE" | "ML_MODEL_DELETE" | "ML_MODEL_READ" | "ML_MODEL_UPDATE" | "MONITOR_CREATE" | "MONITOR_DELETE" | "MONITOR_READ" | "MONITOR_TRIGGER" | "MONITOR_UPDATE" | "ORGANIZATION_CREATE" | "ORGANIZATION_DELETE" | "ORGANIZATION_READ" | "ORGANIZATION_UPDATE" | "PLAYGROUND_RUN" | "PLAYGROUND_VIEW_CREATE" | "PLAYGROUND_VIEW_DELETE" | "PLAYGROUND_VIEW_READ" | "PLAYGROUND_VIEW_UPDATE" | "PROJECT_CREATE" | "PROJECT_DELETE" | "PROJECT_EVAL_TASK_CREATE" | "PROJECT_EVAL_TASK_DELETE" | "PROJECT_EVAL_TASK_READ" | "PROJECT_EVAL_TASK_UPDATE" | "PROJECT_READ" | "PROJECT_RESTRICT" | "PROJECT_SPAN_ANNOTATE" | "PROJECT_SPAN_CREATE" | "PROJECT_SPAN_DELETE" | "PROJECT_SPAN_READ" | "PROJECT_SPAN_UPDATE" | "PROJECT_UPDATE" | "PROMPT_CREATE" | "PROMPT_DELETE" | "PROMPT_OPTIMIZE_TASK_CREATE" | "PROMPT_OPTIMIZE_TASK_DELETE" | "PROMPT_OPTIMIZE_TASK_READ" | "PROMPT_OPTIMIZE_TASK_UPDATE" | "PROMPT_READ" | "PROMPT_RESTRICT" | "PROMPT_UPDATE" | "QUEUE_CREATE" | "QUEUE_DELETE" | "QUEUE_READ" | "QUEUE_RECORD_ANNOTATE" | "QUEUE_RECORD_CREATE" | "QUEUE_RECORD_DELETE" | "QUEUE_RECORD_READ" | "QUEUE_RECORD_UPDATE" | "QUEUE_UPDATE" | "REMOTE_ENDPOINT_INTEGRATION_CREATE" | "REMOTE_ENDPOINT_INTEGRATION_DELETE" | "REMOTE_ENDPOINT_INTEGRATION_READ" | "REMOTE_ENDPOINT_INTEGRATION_UPDATE" | "ROLE_BINDING_CREATE" | "ROLE_BINDING_DELETE" | "ROLE_BINDING_READ" | "ROLE_CREATE" | "ROLE_DELETE" | "ROLE_READ" | "ROLE_UPDATE" | "SERVICE_KEY_CREATE" | "SERVICE_KEY_READ" | "SERVICE_KEY_REVOKE" | "SPACE_CREATE" | "SPACE_DELETE" | "SPACE_READ" | "SPACE_UPDATE" | "TAG_CREATE" | "TAG_DELETE" | "TAG_READ" | "TAG_UPDATE" | "TRACE_VIEW_CREATE" | "TRACE_VIEW_DELETE" | "TRACE_VIEW_READ" | "TRACE_VIEW_UPDATE" | "USER_CREATE" | "USER_DELETE" | "USER_PERMISSION_UPDATE" | "USER_READ" | "USER_UPDATE";
+        Permission: "AGENT_ROLE_CREATE" | "AGENT_ROLE_DELETE" | "AGENT_ROLE_READ" | "AGENT_ROLE_UPDATE" | "AI_PROVIDER_READ" | "ALYX_RUN" | "ANNOTATION_CONFIG_CREATE" | "ANNOTATION_CONFIG_DELETE" | "ANNOTATION_CONFIG_READ" | "ANNOTATION_CONFIG_UPDATE" | "COST_CONFIG_CREATE" | "COST_CONFIG_DELETE" | "COST_CONFIG_READ" | "COST_CONFIG_UPDATE" | "CUSTOM_METRIC_CREATE" | "CUSTOM_METRIC_DELETE" | "CUSTOM_METRIC_READ" | "CUSTOM_METRIC_UPDATE" | "DASHBOARD_CREATE" | "DASHBOARD_DELETE" | "DASHBOARD_READ" | "DASHBOARD_RESTRICT" | "DASHBOARD_TEMPLATE_CREATE" | "DASHBOARD_TEMPLATE_DELETE" | "DASHBOARD_TEMPLATE_READ" | "DASHBOARD_TEMPLATE_UPDATE" | "DASHBOARD_UPDATE" | "DATASET_CREATE" | "DATASET_DELETE" | "DATASET_EXAMPLE_ANNOTATE" | "DATASET_EXAMPLE_CREATE" | "DATASET_EXAMPLE_DELETE" | "DATASET_EXAMPLE_READ" | "DATASET_EXAMPLE_UPDATE" | "DATASET_READ" | "DATASET_UPDATE" | "DATASET_VIEW_CREATE" | "DATASET_VIEW_DELETE" | "DATASET_VIEW_READ" | "DATASET_VIEW_UPDATE" | "DATA_FABRIC_CONNECTOR_CREATE" | "DATA_FABRIC_CONNECTOR_DELETE" | "DATA_FABRIC_CONNECTOR_READ" | "DATA_FABRIC_CONNECTOR_UPDATE" | "EVALUATOR_CREATE" | "EVALUATOR_DELETE" | "EVALUATOR_READ" | "EVALUATOR_UPDATE" | "EXPERIMENT_CREATE" | "EXPERIMENT_DELETE" | "EXPERIMENT_EVAL_TASK_CREATE" | "EXPERIMENT_EVAL_TASK_DELETE" | "EXPERIMENT_EVAL_TASK_READ" | "EXPERIMENT_EVAL_TASK_UPDATE" | "EXPERIMENT_READ" | "EXPERIMENT_RUN_ANNOTATE" | "EXPERIMENT_RUN_READ" | "EXPERIMENT_UPDATE" | "FILE_IMPORT_CREATE" | "FILE_IMPORT_DELETE" | "FILE_IMPORT_READ" | "FILE_IMPORT_UPDATE" | "LLM_INTEGRATION_CREATE" | "LLM_INTEGRATION_DELETE" | "LLM_INTEGRATION_UPDATE" | "MANAGED_AGENT_CREATE" | "MANAGED_AGENT_DELETE" | "MANAGED_AGENT_READ" | "MANAGED_AGENT_UPDATE" | "ML_MODEL_CREATE" | "ML_MODEL_DELETE" | "ML_MODEL_READ" | "ML_MODEL_UPDATE" | "MONITOR_CREATE" | "MONITOR_DELETE" | "MONITOR_READ" | "MONITOR_TRIGGER" | "MONITOR_UPDATE" | "ORGANIZATION_CREATE" | "ORGANIZATION_DELETE" | "ORGANIZATION_READ" | "ORGANIZATION_UPDATE" | "PLAYGROUND_RUN" | "PLAYGROUND_VIEW_CREATE" | "PLAYGROUND_VIEW_DELETE" | "PLAYGROUND_VIEW_READ" | "PLAYGROUND_VIEW_UPDATE" | "PROJECT_CREATE" | "PROJECT_DELETE" | "PROJECT_EVAL_TASK_CREATE" | "PROJECT_EVAL_TASK_DELETE" | "PROJECT_EVAL_TASK_READ" | "PROJECT_EVAL_TASK_UPDATE" | "PROJECT_READ" | "PROJECT_RESTRICT" | "PROJECT_SPAN_ANNOTATE" | "PROJECT_SPAN_CREATE" | "PROJECT_SPAN_DELETE" | "PROJECT_SPAN_EVAL_FEEDBACK_UPDATE" | "PROJECT_SPAN_READ" | "PROJECT_SPAN_UPDATE" | "PROJECT_UPDATE" | "PROMPT_CREATE" | "PROMPT_DELETE" | "PROMPT_OPTIMIZE_TASK_CREATE" | "PROMPT_OPTIMIZE_TASK_DELETE" | "PROMPT_OPTIMIZE_TASK_READ" | "PROMPT_OPTIMIZE_TASK_UPDATE" | "PROMPT_READ" | "PROMPT_RESTRICT" | "PROMPT_UPDATE" | "QUEUE_CREATE" | "QUEUE_DELETE" | "QUEUE_READ" | "QUEUE_RECORD_ANNOTATE" | "QUEUE_RECORD_CREATE" | "QUEUE_RECORD_DELETE" | "QUEUE_RECORD_READ" | "QUEUE_RECORD_UPDATE" | "QUEUE_UPDATE" | "REMOTE_ENDPOINT_INTEGRATION_CREATE" | "REMOTE_ENDPOINT_INTEGRATION_DELETE" | "REMOTE_ENDPOINT_INTEGRATION_READ" | "REMOTE_ENDPOINT_INTEGRATION_UPDATE" | "ROLE_BINDING_CREATE" | "ROLE_BINDING_DELETE" | "ROLE_BINDING_READ" | "ROLE_CREATE" | "ROLE_DELETE" | "ROLE_READ" | "ROLE_UPDATE" | "SERVICE_KEY_CREATE" | "SERVICE_KEY_READ" | "SERVICE_KEY_REVOKE" | "SPACE_CREATE" | "SPACE_DELETE" | "SPACE_READ" | "SPACE_UPDATE" | "TAG_CREATE" | "TAG_DELETE" | "TAG_READ" | "TAG_UPDATE" | "TRACE_VIEW_CREATE" | "TRACE_VIEW_DELETE" | "TRACE_VIEW_READ" | "TRACE_VIEW_UPDATE" | "USER_CREATE" | "USER_DELETE" | "USER_PERMISSION_UPDATE" | "USER_READ" | "USER_UPDATE";
         /**
          * @description A project represents an LLM application and serves as the primary container for observability data. Each project collects traces and spans that capture the execution flow of your application, enabling you to debug issues, monitor latency, and analyze token usage.
          *     Projects belong to a space and provide a centralized view of your application's performance. Use projects to organize related traces, run experiments against datasets, and track improvements over time.
@@ -8438,6 +10848,216 @@ export interface components {
              */
             permissions?: components["schemas"]["Permission"][];
         };
+        SamlDomainVerification: {
+            /** @description Email domain. */
+            domain: string;
+            /** @description Whether ownership of this domain is verified. */
+            validated: boolean;
+        };
+        /** @description Supply exactly one metadata source: metadata_url or metadata_xml. Supplying both or neither returns 422. */
+        CreateSamlIdentityProviderRequest: {
+            /** @description Unique email domains served by this identity provider. */
+            email_domains: string[];
+            /**
+             * Format: uri
+             * @description HTTPS metadata URL. Supply this or metadata_xml.
+             */
+            metadata_url?: string;
+            /** @description Metadata XML, at most 1 MiB. Supply this or metadata_url. */
+            metadata_xml?: string;
+            /** @description Default organization ID, or null when default login is disabled. */
+            default_organization_id?: string | null;
+            /** @description Default space ID, or null when default login is disabled. */
+            default_space_id?: string | null;
+            /** @description Default organization role ID, or null when default login is disabled. */
+            default_organization_role_id?: string | null;
+            /** @description Default space role ID, or null when default login is disabled. */
+            default_space_role_id?: string | null;
+            /** @description Whether users must authenticate through SAML. */
+            enforce_saml: boolean;
+            /** @description Whether login applies role mappings to existing users. */
+            sync_user_roles: boolean;
+            /** @description Whether Arize signs SAML authentication requests sent to the identity provider. */
+            sign_authn: boolean;
+            /** @description Whether users without a matching role mapping receive default roles. */
+            allow_login_with_defaults: boolean;
+            /** @description Role mappings for this identity provider. */
+            role_mappings?: components["schemas"]["CreateSamlRoleMappingRequest"][];
+        };
+        CreateSamlRoleMappingRequest: {
+            /** @description SAML attribute names and exact values that select this mapping. */
+            attributes: {
+                [key: string]: string;
+            };
+            /** @description Whether matching users receive account administrator access. */
+            is_account_admin: boolean;
+            /** @description Organization role assignment, or null when no organization role is assigned. */
+            organization?: components["schemas"]["SamlOrganizationAssignment"] | null;
+            /** @description Space role assignments for matching users. An empty array grants no space roles. Non-empty assignments require organization. */
+            space_roles?: components["schemas"]["SamlSpaceAssignment"][];
+            /** @description Project role assignments. Omit to use the default unmanaged state on create. Null leaves this mapping unmanaged. An empty array manages project roles with no assignments. Non-empty assignments require organization. If any mapping in this identity provider supplies an array (including an empty array), SAML replaces all project role bindings for users at login when sync_user_roles is enabled, using their matched mappings. This also replaces manually assigned project roles. Null leaves this mapping unmanaged; manual project roles are preserved only when every mapping is unmanaged. */
+            project_roles?: components["schemas"]["SamlProjectAssignment"][] | null;
+        };
+        ListSamlIdentityProvidersResponse: {
+            /** @description Identity providers in this page. */
+            data: components["schemas"]["SamlIdentityProviderSummary"][];
+            /** @description Pagination state for this response. */
+            pagination: components["schemas"]["PaginationMetadata"];
+        };
+        SamlIdentityProvider: {
+            /** @description Unique email domains served by this identity provider. */
+            email_domains: string[];
+            /** @description Configured metadata URL, or null when XML is used. */
+            metadata_url?: string | null;
+            /** @description Configured metadata XML, or null when a URL is used. */
+            metadata_xml?: string | null;
+            /** @description Default organization ID, or null when default login is disabled. */
+            default_organization_id?: string | null;
+            /** @description Default space ID, or null when default login is disabled. */
+            default_space_id?: string | null;
+            /** @description Default organization role ID, or null when default login is disabled. */
+            default_organization_role_id?: string | null;
+            /** @description Default space role ID, or null when default login is disabled. */
+            default_space_role_id?: string | null;
+            /** @description Whether users must authenticate through SAML. */
+            enforce_saml: boolean;
+            /** @description Whether login applies role mappings to existing users. */
+            sync_user_roles: boolean;
+            /** @description Whether Arize signs SAML authentication requests sent to the identity provider. */
+            sign_authn: boolean;
+            /** @description Whether users without a matching role mapping receive default roles. */
+            allow_login_with_defaults: boolean;
+            /** @description Identity provider ID. */
+            id: string;
+            /** @description Whether configuration comes from a file. File configurations are read-only. */
+            is_managed_by_file: boolean;
+            /**
+             * Format: date-time
+             * @description Creation time in UTC, or null for file-managed configuration.
+             */
+            created_at?: string | null;
+            /**
+             * Format: date-time
+             * @description Last update time in UTC, or null for file-managed configuration.
+             */
+            updated_at?: string | null;
+            /** @description Current email domain verification state. */
+            domain_verification: components["schemas"]["SamlDomainVerification"][];
+            /** @description Role mappings for this identity provider. */
+            role_mappings: components["schemas"]["SamlRoleMapping"][];
+        };
+        /** @description Identity provider summary. Use the detail endpoint to read metadata, default roles and role mappings. */
+        SamlIdentityProviderSummary: {
+            /** @description Identity provider ID. */
+            id: string;
+            /** @description Unique email domains served by this identity provider. */
+            email_domains: string[];
+            /** @description Current email domain verification state. */
+            domain_verification: components["schemas"]["SamlDomainVerification"][];
+            /** @description Whether users must authenticate through SAML. */
+            enforce_saml: boolean;
+            /** @description Whether login applies role mappings to existing users. */
+            sync_user_roles: boolean;
+            /** @description Whether Arize signs SAML authentication requests sent to the identity provider. */
+            sign_authn: boolean;
+            /** @description Whether users without a matching role mapping receive default roles. */
+            allow_login_with_defaults: boolean;
+            /** @description Whether configuration comes from a file. File configurations are read-only. */
+            is_managed_by_file: boolean;
+            /**
+             * Format: date-time
+             * @description Creation time in UTC, or null for file-managed configuration.
+             */
+            created_at?: string | null;
+            /**
+             * Format: date-time
+             * @description Last update time in UTC, or null for file-managed configuration.
+             */
+            updated_at?: string | null;
+        };
+        SamlOrganizationAssignment: {
+            /** @description Organization ID in the caller account. */
+            organization_id: string;
+            /** @description Role ID for this resource. */
+            role_id: string;
+        };
+        SamlProjectAssignment: {
+            /** @description Project ID in the selected organization. */
+            project_id: string;
+            /** @description Role ID for this resource. */
+            role_id: string;
+        };
+        SamlRoleMapping: {
+            /** @description SAML attribute names and exact values that select this mapping. */
+            attributes: {
+                [key: string]: string;
+            };
+            /** @description Whether matching users receive account administrator access. */
+            is_account_admin: boolean;
+            /** @description Organization role assignment, or null when no organization role is assigned. */
+            organization?: components["schemas"]["SamlOrganizationAssignment"] | null;
+            /** @description Space role assignments for matching users. An empty array grants no space roles. */
+            space_roles: components["schemas"]["SamlSpaceAssignment"][];
+            /** @description Configured project role assignments, or null when this mapping is unmanaged. If any mapping in this identity provider supplies an array (including an empty array), SAML replaces all project role bindings for users at login when sync_user_roles is enabled, using their matched mappings. This also replaces manually assigned project roles. Null leaves this mapping unmanaged; manual project roles are preserved only when every mapping is unmanaged. */
+            project_roles: components["schemas"]["SamlProjectAssignment"][] | null;
+            /** @description Persistent server-generated mapping ID. File-managed mapping IDs identify the current file configuration. If a successful write returns null, read the configuration again before using the mapping ID. */
+            id: string | null;
+        };
+        SamlSpaceAssignment: {
+            /** @description Space ID in the selected organization. */
+            space_id: string;
+            /** @description Role ID for this resource. */
+            role_id: string;
+        };
+        /** @description Omitted fields remain unchanged. Explicit false is applied. Metadata source changes clear the other source. Disabling default login clears all four default fields; enabling it requires a complete valid set. */
+        UpdateSamlIdentityProviderRequest: {
+            /** @description Unique email domains served by this identity provider. */
+            email_domains?: string[];
+            /**
+             * Format: uri
+             * @description HTTPS metadata URL. Supply this or metadata_xml.
+             */
+            metadata_url?: string;
+            /** @description Metadata XML, at most 1 MiB. Supply this or metadata_url. */
+            metadata_xml?: string;
+            /** @description Default organization ID, or null when default login is disabled. */
+            default_organization_id?: string | null;
+            /** @description Default space ID, or null when default login is disabled. */
+            default_space_id?: string | null;
+            /** @description Default organization role ID, or null when default login is disabled. */
+            default_organization_role_id?: string | null;
+            /** @description Default space role ID, or null when default login is disabled. */
+            default_space_role_id?: string | null;
+            /** @description Whether users must authenticate through SAML. */
+            enforce_saml?: boolean;
+            /** @description Whether login applies role mappings to existing users. */
+            sync_user_roles?: boolean;
+            /** @description Whether Arize signs SAML authentication requests sent to the identity provider. */
+            sign_authn?: boolean;
+            /** @description Whether users without a matching role mapping receive default roles. */
+            allow_login_with_defaults?: boolean;
+        };
+        ListSamlRoleMappingsResponse: {
+            /** @description Role mappings in this page. */
+            data: components["schemas"]["SamlRoleMapping"][];
+            /** @description Pagination state for this response. */
+            pagination: components["schemas"]["PaginationMetadata"];
+        };
+        /** @description Omitted fields remain unchanged. Attributes and assignment lists replace their complete values. Empty lists clear assignments. organization:null clears the organization only if the resulting mapping remains valid. project_roles:null leaves this mapping unmanaged; manual project roles are preserved only when every mapping is unmanaged. */
+        UpdateSamlRoleMappingRequest: {
+            /** @description SAML attribute names and exact values that select this mapping. */
+            attributes?: {
+                [key: string]: string;
+            };
+            /** @description Whether matching users receive account administrator access. */
+            is_account_admin?: boolean;
+            /** @description Organization role assignment, or null when no organization role is assigned. */
+            organization?: components["schemas"]["SamlOrganizationAssignment"] | null;
+            /** @description Space role assignments for matching users. An empty array grants no space roles. */
+            space_roles?: components["schemas"]["SamlSpaceAssignment"][];
+            /** @description Omit to leave this mapping unchanged. An array manages project roles; an empty array clears this mapping's project assignments. Null leaves this mapping unmanaged. With role sync enabled, any managed mapping enables project-role synchronization for the identity provider. Login replaces project roles using matched mappings, including removal of manual grants. Manual project roles are preserved only when every mapping is unmanaged. */
+            project_roles?: components["schemas"]["SamlProjectAssignment"][] | null;
+        };
         AddSpaceUserRequest: {
             /** @description The unique identifier of the user to add */
             user_id: components["schemas"]["Id"];
@@ -8457,6 +11077,26 @@ export interface components {
              */
             is_private?: boolean;
         };
+        DefaultAgentRuntime: {
+            /** @description The unique identifier of the integration. */
+            integration_id: components["schemas"]["Id"];
+        } | null;
+        DefaultAgentRuntimeResponse: {
+            /** @description The unique identifier of the integration. */
+            integration_id: components["schemas"]["Id"];
+        } | null;
+        DefaultLLMIntegration: {
+            /** @description The unique identifier of the integration. */
+            integration_id: components["schemas"]["Id"];
+            /** @description The model name selected for the integration. */
+            model_name: string;
+        } | null;
+        DefaultLLMIntegrationResponse: {
+            /** @description The unique identifier of the integration. */
+            integration_id: components["schemas"]["Id"];
+            /** @description The model name selected for the integration. */
+            model_name: string;
+        } | null;
         ListSpacesResponse: {
             /** @description A list of spaces */
             spaces: components["schemas"]["Space"][];
@@ -8487,10 +11127,23 @@ export interface components {
              *     members and account/org/space admins.
              */
             is_private: boolean;
+            /** @description The default language model integration and model for the space. */
+            default_llm_integration?: components["schemas"]["DefaultLLMIntegrationResponse"];
+            /** @description Whether machine learning models are enabled for the space. */
+            ml_models_enabled?: boolean;
+            /** @description The first color in the gradient used for the space's avatar. */
+            gradient_start_color?: string;
+            /** @description The second color in the gradient used for the space's avatar. */
+            gradient_end_color?: string;
+            /** @description The default agent runtime integration for the space. */
+            default_agent_runtime?: components["schemas"]["DefaultAgentRuntimeResponse"];
         };
         /** @description A space membership record. */
         SpaceMembership: {
-            /** @description Unique identifier for the membership record */
+            /**
+             * @description Unique identifier for the membership record. It identifies the current
+             *     role assignment, so it changes when the member's role is replaced.
+             */
             id: components["schemas"]["Id"];
             /** @description The unique identifier of the user */
             user_id: components["schemas"]["Id"];
@@ -8498,6 +11151,10 @@ export interface components {
             space_id: components["schemas"]["Id"];
             role: components["schemas"]["SpaceRoleAssignment"];
         };
+        /**
+         * @description Fields to update on a space. Omitted fields keep their current value, `null`
+         *     clears a clearable field, and an object value replaces the existing setting.
+         */
         UpdateSpaceRequest: {
             /** @description Updated name of the space */
             name?: string;
@@ -8509,6 +11166,22 @@ export interface components {
              *     public. When omitted, the existing visibility is preserved.
              */
             is_private?: boolean;
+            /**
+             * @description The default language model integration and model for the space. Set to
+             *     `null` to clear the default. When omitted, the existing value is preserved.
+             */
+            default_llm_integration?: components["schemas"]["DefaultLLMIntegration"];
+            /** @description Whether machine learning models are enabled for the space. */
+            ml_models_enabled?: boolean;
+            /** @description The starting color of the space's visual gradient. */
+            gradient_start_color?: string;
+            /** @description The ending color of the space's visual gradient. */
+            gradient_end_color?: string;
+            /**
+             * @description The default agent runtime integration for the space. Set to `null` to
+             *     clear the default. When omitted, the existing value is preserved.
+             */
+            default_agent_runtime?: components["schemas"]["DefaultAgentRuntime"];
         };
         DeleteSpansRequest: {
             /** @description The project ID containing the spans to delete */
@@ -8870,11 +11543,17 @@ export interface components {
          *     | `TEMPLATE_EVALUATION` | `CreateTemplateEvaluationTaskRequest` |
          *     | `CODE_EVALUATION` | `CreateCodeEvaluationTaskRequest` |
          *     | `RUN_EXPERIMENT` | `CreateRunExperimentTaskRequest` |
+         *     | `DECISION_JUDGE_EVALUATION` | `CreateDecisionJudgeEvaluationTaskRequest` |
          *
          *     `RUN_EXPERIMENT` tasks do not run continuously — they must be triggered
          *     explicitly via `POST /v2/tasks/{task_id}/trigger` each time.
          */
-        CreateTaskRequest: components["schemas"]["CreateTemplateEvaluationTaskRequest"] | components["schemas"]["CreateCodeEvaluationTaskRequest"] | components["schemas"]["CreateRunExperimentTaskRequest"];
+        CreateTaskRequest: components["schemas"]["CreateTemplateEvaluationTaskRequest"] | components["schemas"]["CreateCodeEvaluationTaskRequest"] | components["schemas"]["CreateRunExperimentTaskRequest"] | components["schemas"]["CreateDecisionJudgeEvaluationTaskRequest"];
+        /**
+         * @description Select raw text or a file type for a mapped evaluator variable.
+         * @enum {string}
+         */
+        EvaluatorInputMode: "TEXT" | "IMAGE" | "AUDIO" | "DOCUMENT";
         /** @description Configuration for running an LLM prompt against each dataset example. */
         LlmGenerationRunConfig: {
             /**
@@ -8932,6 +11611,10 @@ export interface components {
         RunConfigurationRequest: components["schemas"]["LlmGenerationRunConfigRequest"] | components["schemas"]["TemplateEvaluationRunConfigRequest"] | components["schemas"]["AgentCallRunConfigRequest"];
         /** @description Span-granularity evaluator input. Uses `query_filter` and `column_mappings`. */
         SpanEvaluatorInput: {
+            /** @description Input mode for each mapped evaluator variable. */
+            input_modes?: {
+                [key: string]: components["schemas"]["EvaluatorInputMode"];
+            };
             /** @description Evaluator identifier (base64). Duplicates are not allowed. */
             evaluator_id: string;
             /**
@@ -8967,6 +11650,9 @@ export interface components {
          *       `query_filter` is null.
          *
          *     All evaluators on a task must use the same shape; mixing shapes returns 400.
+         *
+         *     `DECISION_JUDGE_EVALUATION` tasks always use the span shape and have
+         *     exactly one of `project_id` or `dataset_id`.
          */
         Task: {
             /** @description The unique identifier for the task */
@@ -9022,6 +11708,10 @@ export interface components {
             created_by_user_id: string | null;
         };
         TaskEvaluator: {
+            /** @description Input mode for each mapped evaluator variable. */
+            input_modes?: {
+                [key: string]: components["schemas"]["EvaluatorInputMode"];
+            };
             /** @description Evaluator identifier (base64). */
             evaluator_id: string;
             /** @description The name of the attached evaluator. */
@@ -9232,19 +11922,31 @@ export interface components {
          *     - COMPLETED - The run finished successfully.
          *     - FAILED - The run encountered an error and stopped.
          *     - CANCELLED - The run was cancelled before completion.
+         *     - PARTIAL_COMPLETED - The run stopped partway on an error after writing some evaluations.
+         *
+         *     Responses currently report PARTIAL_COMPLETED runs as CANCELLED. Clients should
+         *     still handle PARTIAL_COMPLETED, because responses will return it in a future release.
          * @enum {string}
          */
-        TaskRunStatus: "PENDING" | "RUNNING" | "COMPLETED" | "FAILED" | "CANCELLED";
+        TaskRunStatus: "PENDING" | "RUNNING" | "COMPLETED" | "FAILED" | "CANCELLED" | "PARTIAL_COMPLETED";
         /**
          * @description The task type.
          *     - TEMPLATE_EVALUATION - An LLM template-based evaluation task.
          *     - CODE_EVALUATION - A code-based evaluation task.
          *     - RUN_EXPERIMENT - A task that runs experiments.
+         *     - DECISION_JUDGE_EVALUATION - A task that runs Decision Judge evaluators on
+         *       the spans of a project or on the experiments of a dataset.
+         *       `GET /v2/tasks` returns these tasks only when
+         *       `type=DECISION_JUDGE_EVALUATION` is passed.
          * @enum {string}
          */
-        TaskType: "TEMPLATE_EVALUATION" | "CODE_EVALUATION" | "RUN_EXPERIMENT";
+        TaskType: "TEMPLATE_EVALUATION" | "CODE_EVALUATION" | "RUN_EXPERIMENT" | "DECISION_JUDGE_EVALUATION";
         /** @description Configuration for running a template-based LLM evaluator against each dataset example. */
         TemplateEvaluationRunConfig: {
+            /** @description Input mode for each mapped evaluator variable. */
+            input_modes?: {
+                [key: string]: components["schemas"]["EvaluatorInputMode"];
+            };
             /**
              * @description Discriminator. Must be `"TEMPLATE_EVALUATION"`. (enum property replaced by openapi-typescript)
              * @enum {string}
@@ -9279,6 +11981,10 @@ export interface components {
         };
         /** @description Strict request configuration for running a template-based LLM evaluator. */
         TemplateEvaluationRunConfigRequest: {
+            /** @description Input mode for each mapped evaluator variable. */
+            input_modes?: {
+                [key: string]: components["schemas"]["EvaluatorInputMode"];
+            };
             /**
              * @description Discriminator. Must be `"TEMPLATE_EVALUATION"`. (enum property replaced by openapi-typescript)
              * @enum {string}
@@ -9311,6 +12017,10 @@ export interface components {
         };
         /** @description Trace/session-granularity evaluator input. Uses `query_mappings`. */
         TraceOrSessionEvaluatorInput: {
+            /** @description Input mode for each mapped evaluator variable. */
+            input_modes?: {
+                [key: string]: components["schemas"]["EvaluatorInputMode"];
+            };
             /** @description Evaluator identifier (base64). Duplicates are not allowed. */
             evaluator_id: string;
             /**
@@ -9332,6 +12042,7 @@ export interface components {
          *     |---|---|
          *     | `TEMPLATE_EVALUATION` | `TriggerEvaluationTaskRunRequest` |
          *     | `CODE_EVALUATION` | `TriggerEvaluationTaskRunRequest` |
+         *     | `DECISION_JUDGE_EVALUATION` | `TriggerEvaluationTaskRunRequest` |
          *     | `RUN_EXPERIMENT` | `TriggerRunExperimentTaskRunRequest` |
          *
          *     Sending a field that is not valid for the resolved task type returns 400.
@@ -9348,6 +12059,7 @@ export interface components {
          *     |---|---|
          *     | `TEMPLATE_EVALUATION` | `UpdateEvaluationTaskRequest` |
          *     | `CODE_EVALUATION` | `UpdateEvaluationTaskRequest` |
+         *     | `DECISION_JUDGE_EVALUATION` | `UpdateEvaluationTaskRequest` |
          *     | `RUN_EXPERIMENT` | `UpdateRunExperimentTaskRequest` |
          *
          *     Sending a field that is not valid for the resolved task type returns 400
@@ -9458,7 +12170,7 @@ export interface components {
             role: components["schemas"]["UserRoleAssignment"];
             /**
              * Format: date-time
-             * @description Timestamp for when the user was created
+             * @description Timestamp for when the user or invitation was created
              */
             created_at: string;
             status: components["schemas"]["UserStatus"];
@@ -9500,16 +12212,18 @@ export interface components {
         };
         /**
          * @description An account user represents a member of the account. Users can be listed,
-         *     updated, or removed from the account.
+         *     updated, or removed from the account. Invitations in the acceptance flow appear as users
+         *     with INVITED or EXPIRED status. Their IDs identify the invitation until acceptance;
+         *     refresh the user list after acceptance to obtain the member ID.
          */
         User: {
             id: components["schemas"]["Id"];
-            /** @description Display name of the user */
+            /** @description Display name of the user. Pending invitations in the acceptance flow use the email address until acceptance. */
             name: string;
             email: components["schemas"]["Email"];
             /**
              * Format: date-time
-             * @description Timestamp for when the user was created
+             * @description Timestamp for when the user or invitation was created
              */
             created_at: string;
             status: components["schemas"]["UserStatus"];
@@ -9525,8 +12239,8 @@ export interface components {
         /**
          * @description Current status of the user in the account.
          *     - `ACTIVE`: User has verified their email and can access the platform.
-         *     - `INVITED`: User has been invited and their verification token is still valid.
-         *     - `EXPIRED`: User was invited but their verification token has expired or is missing. A new invite is required.
+         *     - `INVITED`: User has a pending invitation whose link is still valid.
+         *     - `EXPIRED`: The invitation link has expired or is missing. A new invite is required.
          * @enum {string}
          */
         UserStatus: "ACTIVE" | "INVITED" | "EXPIRED";
@@ -9635,7 +12349,10 @@ export interface components {
             webhook_id: components["schemas"]["Id"];
             /** @description The kind of resource to attach the webhook to */
             source_type: components["schemas"]["WebhookSourceType"];
-            /** @description The unique identifier of the prompt or evaluator to attach the webhook to */
+            /**
+             * @description The unique identifier of the prompt, evaluator, evaluation task, or
+             *     space to attach the webhook to
+             */
             source_id: components["schemas"]["Id"];
             /** @description The event to deliver. Must belong to the source type. */
             event: components["schemas"]["WebhookEventType"];
@@ -9772,22 +12489,29 @@ export interface components {
          *     - `PROMPT_VERSION_LABELED` — a label was added to a version of the prompt.
          *     - `PROMPT_VERSION_UNLABELED` — a label was removed from a version of the prompt.
          *     - `EVALUATOR_VERSION_CREATED` — a new version of the evaluator was created.
+         *     - `ONLINE_TASK_RUN_FAILED` — a run of an evaluation task failed, or
+         *       wrote some evaluations and then stopped on an error. Sent once when
+         *       a task starts failing and again each time the cause changes.
          *
-         *     Prompt events are valid only for `PROMPT` sources, and evaluator events
-         *     only for `EVALUATOR` sources.
+         *     Prompt events are valid only for `PROMPT` sources, evaluator events
+         *     only for `EVALUATOR` sources, and task run events only for
+         *     `ONLINE_TASK` and `SPACE` sources.
          * @enum {string}
          */
-        WebhookEventType: "PROMPT_VERSION_CREATED" | "PROMPT_VERSION_LABELED" | "PROMPT_VERSION_UNLABELED" | "EVALUATOR_VERSION_CREATED";
+        WebhookEventType: "PROMPT_VERSION_CREATED" | "PROMPT_VERSION_LABELED" | "PROMPT_VERSION_UNLABELED" | "EVALUATOR_VERSION_CREATED" | "ONLINE_TASK_RUN_FAILED";
         /**
          * @description The kind of resource a webhook subscription is attached to.
          *     - `PROMPT` — `source_id` is a prompt id. Prompt events apply.
          *     - `EVALUATOR` — `source_id` is an evaluator id. Evaluator events apply.
+         *     - `ONLINE_TASK` — `source_id` is an evaluation task id. Task run events apply.
+         *     - `SPACE` — `source_id` is a space id. Task run events apply to every
+         *       evaluation task in the space, including tasks created later.
          * @enum {string}
          */
-        WebhookSourceType: "PROMPT" | "EVALUATOR";
+        WebhookSourceType: "PROMPT" | "EVALUATOR" | "ONLINE_TASK" | "SPACE";
         /**
-         * @description A subscription delivers one event from one prompt or evaluator to one
-         *     webhook. A webhook that should receive several events from the same
+         * @description A subscription delivers one event from one prompt, evaluator, task or
+         *     space to one webhook. A webhook that should receive several events from the same
          *     resource has one subscription per event.
          */
         WebhookSubscription: {
@@ -9797,7 +12521,10 @@ export interface components {
             webhook_id: components["schemas"]["Id"];
             /** @description The kind of resource the subscription is attached to */
             source_type: components["schemas"]["WebhookSourceType"];
-            /** @description The unique identifier of the prompt or evaluator the subscription is attached to */
+            /**
+             * @description The unique identifier of the prompt, evaluator, evaluation task, or
+             *     space the subscription is attached to
+             */
             source_id: components["schemas"]["Id"];
             /** @description The event delivered to the webhook */
             event: components["schemas"]["WebhookEventType"];
@@ -9806,6 +12533,1322 @@ export interface components {
              * @description Timestamp for when the subscription was created
              */
             created_at: string;
+        };
+        /** @description Model or dataset metric series configuration for a bar chart. */
+        BarChartPlotCreateRequest: {
+            /** @description Display title of the series. */
+            title: string;
+            /** @description Zero-based display order within the widget. */
+            position?: number;
+            /** @description Category of the dimension, for example `prediction`, `actual` or `featureLabel`. */
+            dimension_category: string;
+            /** @description IDs of the model versions to include. All versions are included when empty. */
+            model_version_ids?: components["schemas"]["Id"][];
+            /** @description Conditions that limit the data used. */
+            filters?: components["schemas"]["CreateWidgetFilter"][];
+            /** @description ID of the model whose data the widget displays. */
+            model_id?: string | null;
+            /** @description Name of the dimension displayed. */
+            dimension_name?: string | null;
+            /** @description Data type of the dimension, for example `STRING` or `NUMERIC`. */
+            dimension_data_type?: string | null;
+            /** @description Colors assigned to the series. */
+            colors?: string[];
+            /** @description Class treated as positive for classification metrics. */
+            positive_class?: string | null;
+            /** @description Value of k for ranking metrics. */
+            ranking_at_k?: number | null;
+            /** @description Category of the dimension bars are stacked by. */
+            stack_dimension_category?: string | null;
+            /** @description Name of the dimension bars are stacked by. */
+            stack_dimension_name?: string | null;
+            /** @description Environment of the model data, for example `production`, `validation` or `tracing`. */
+            model_environment_name?: string | null;
+            /** @description Aggregation applied to the metric, for example `count` or `avg`. */
+            aggregation?: string | null;
+            /** @description Dataset fields displayed by the series. Used instead of a model. */
+            dataset_source?: components["schemas"]["CreateDatasetSource"];
+            /** @description IDs of the model version environment metadata to include. */
+            model_version_environment_metadata_ids?: components["schemas"]["Id"][];
+        };
+        /** @description A dashboard widget that compares metric values across categories. */
+        BarChartWidget: {
+            /** @description Unique identifier for the widget. */
+            id: components["schemas"]["Id"];
+            /**
+             * @description Identifies this widget as a bar chart. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "BAR_CHART";
+            /** @description Unique identifier for the dashboard containing the widget. */
+            dashboard_id: components["schemas"]["Id"];
+            /** @description Display title of the widget. */
+            title: string;
+            /** @description Position and size of the widget in the dashboard grid. */
+            grid_position: components["schemas"]["WidgetGridPosition"];
+            /** @description Publication state of the widget. */
+            creation_status: components["schemas"]["WidgetCreationStatus"];
+            /**
+             * Format: date-time
+             * @description Timestamp when the widget was created.
+             */
+            created_at: string;
+            /** @description Unique identifier for the user who created the widget. */
+            creator_user_id: components["schemas"]["Id"];
+            /** @description Whether values are normalized before display. */
+            is_normalized: boolean;
+            /** @description Performance metric displayed by the chart. */
+            performance_metric?: string | null;
+            /** @description Saved binning strategy for numeric values. */
+            bin_option?: string | null;
+            /** @description Number of bins used when values are grouped numerically. */
+            num_bins?: number | null;
+            /** @description Custom numeric bin boundaries. */
+            custom_bins?: number[] | null;
+            /** @description Quantile boundaries used to group values. */
+            quantiles?: number[] | null;
+            /** @description Saved ordering of chart categories. */
+            sort_order?: string | null;
+            /** @description Maximum number of categories displayed. */
+            top_n?: number | null;
+            /** @description Whether series are stacked in each category. */
+            is_stacked: boolean;
+            /** @description Metric series displayed by the widget. */
+            plots: components["schemas"]["WidgetPlot"][];
+            /** @description Minimum value displayed on the y-axis, or null for automatic scaling. */
+            y_min?: number | null;
+            /** @description Maximum value displayed on the y-axis, or null for automatic scaling. */
+            y_max?: number | null;
+            /** @description Custom y-axis label, or null to use the default. */
+            y_axis_label?: string | null;
+            /** @description Custom x-axis label, or null to use the default. */
+            x_axis_label?: string | null;
+            /** @description Saved rotation setting for x-axis labels. */
+            x_axis_tilt?: string | null;
+            /** @description Saved chart font-size setting. */
+            font_size?: string | null;
+            /** @description Whether the legend is shown, or null to use the default. */
+            show_legend?: boolean | null;
+            /** @description Saved placement of the chart legend. */
+            legend_placement?: string | null;
+            /** @description Timezone used to display time-series values. */
+            timezone?: string | null;
+            /**
+             * Format: date-time
+             * @description Widget-specific range start, or null when the dashboard range applies.
+             */
+            start_time?: string | null;
+            /**
+             * Format: date-time
+             * @description Widget-specific range end, or null when the dashboard range applies.
+             */
+            end_time?: string | null;
+            /** @description Saved aggregation interval for time-series values. */
+            time_series_data_granularity?: string | null;
+            /** @description Whether this widget uses its own time range instead of the dashboard range. */
+            overwrite_global_time?: boolean | null;
+            /** @description Saved relative time-range selection. */
+            time_range_key?: string | null;
+        };
+        /** @description A dataset column used by a chart plot. */
+        CreateDatasetColumnSourceField: {
+            /**
+             * @description Field kind. Must be `DATASET_COLUMN`. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            kind: "DATASET_COLUMN";
+            /** @description Data type of the column. */
+            data_type: components["schemas"]["WidgetSourceDataType"];
+            /** @description Name of the dataset column. */
+            column_name: string;
+        };
+        /** @description Dataset, version, experiment, and fields used by a chart plot. */
+        CreateDatasetSource: {
+            /** @description ID of the dataset. */
+            dataset_id: string;
+            /** @description ID of the dataset version. The latest version is used when omitted. */
+            dataset_version_id?: string | null;
+            /** @description ID of the experiment whose results are displayed. */
+            experiment_id?: string | null;
+            /** @description Dataset fields displayed by the plot. */
+            source_fields: components["schemas"]["CreateWidgetSourceField"][];
+        } | null;
+        /** @description Request body for creating a bar chart widget. */
+        CreateBarChartWidgetRequest: {
+            /**
+             * @description Widget type. Must be `BAR_CHART`. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "BAR_CHART";
+            /** @description Display title of the widget. */
+            title: string;
+            /** @description Widget position as [rowStart, colStart, rowEnd, colEnd]. The next available position is used when omitted. */
+            grid_position?: components["schemas"]["WidgetGridPosition"];
+            /** @description Whether the widget is created as a draft or published. Defaults to `PUBLISHED`. */
+            creation_status?: components["schemas"]["WidgetCreationStatus"];
+            /** @description Metric series displayed by the chart. */
+            plots: components["schemas"]["BarChartPlotCreateRequest"][];
+            /** @description Whether bar values are normalized to percentages. */
+            is_normalized?: boolean;
+            /** @description Performance metric displayed by the widget. */
+            performance_metric?: string | null;
+            /** @description Binning strategy applied to the dimension values. */
+            bin_option?: string | null;
+            /** @description Number of bins when the binning strategy requires one. */
+            num_bins?: number | null;
+            /** @description Custom bin boundaries. */
+            custom_bins?: number[] | null;
+            /** @description Quantile boundaries used when binning by quantile. */
+            quantiles?: number[] | null;
+            /** @description Order in which bars are sorted. */
+            sort_order?: string | null;
+            /** @description Limits the chart to the top N values. */
+            top_n?: number | null;
+            /** @description Whether bars are stacked by the stack dimension. */
+            is_stacked?: boolean;
+            /** @description Lower bound of the y axis. The axis range is automatic when omitted. */
+            y_min?: number | null;
+            /** @description Upper bound of the y axis. The axis range is automatic when omitted. */
+            y_max?: number | null;
+            /** @description Label displayed on the y axis. */
+            y_axis_label?: string | null;
+            /** @description Label displayed on the x axis. */
+            x_axis_label?: string | null;
+            /** @description Rotation applied to the x axis labels. */
+            x_axis_tilt?: string | null;
+            /** @description Font size used for chart text. */
+            font_size?: string | null;
+            /** @description Whether the chart legend is displayed. */
+            show_legend?: boolean | null;
+            /** @description Position of the chart legend. */
+            legend_placement?: string | null;
+            /** @description IANA timezone used to interpret the time range, for example `America/Los_Angeles`. */
+            timezone?: string | null;
+            /**
+             * Format: date-time
+             * @description Start of a custom time range. Used with `end_time` when the widget overrides the dashboard time range.
+             */
+            start_time?: string | null;
+            /**
+             * Format: date-time
+             * @description End of a custom time range. Used with `start_time` when the widget overrides the dashboard time range.
+             */
+            end_time?: string | null;
+            /** @description Granularity of the time series buckets, for example `hour` or `day`. */
+            time_series_data_granularity?: string | null;
+            /** @description Whether the widget uses its own time range instead of the dashboard time range. */
+            overwrite_global_time?: boolean | null;
+            /** @description Relative time range key, for example `7d`, or `custom` to use `start_time` and `end_time`. */
+            time_range_key?: string | null;
+        };
+        /** @description Request to create a dashboard widget with its type-specific configuration. */
+        CreateDashboardWidgetRequest: components["schemas"]["CreateLineChartWidgetRequest"] | components["schemas"]["CreateBarChartWidgetRequest"] | components["schemas"]["CreateStatisticWidgetRequest"] | components["schemas"]["CreateTextWidgetRequest"] | components["schemas"]["CreatePivotTableWidgetRequest"] | components["schemas"]["CreateExperimentChartWidgetRequest"];
+        /** @description Request body for creating an experiment chart widget. */
+        CreateExperimentChartWidgetRequest: {
+            /**
+             * @description Widget type. Must be `EXPERIMENT_CHART`. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "EXPERIMENT_CHART";
+            /** @description Display title of the widget. */
+            title: string;
+            /** @description Widget position as [rowStart, colStart, rowEnd, colEnd]. The next available position is used when omitted. */
+            grid_position?: components["schemas"]["WidgetGridPosition"];
+            /** @description Whether the widget is created as a draft or published. Defaults to `PUBLISHED`. */
+            creation_status?: components["schemas"]["WidgetCreationStatus"];
+            /** @description Experiment metric series displayed by the chart. */
+            plots: components["schemas"]["ExperimentChartPlotCreateRequest"][];
+            /** @description Font size used for chart text. */
+            font_size?: string | null;
+            /** @description Whether the chart legend is displayed. */
+            show_legend?: boolean | null;
+            /** @description Position of the chart legend. */
+            legend_placement?: string | null;
+            /** @description Label displayed on the x axis. */
+            x_axis_label?: string | null;
+            /** @description Rotation applied to the x axis labels. */
+            x_axis_tilt?: string | null;
+            /** @description Lower bound of the y axis. The axis range is automatic when omitted. */
+            y_min?: number | null;
+            /** @description Upper bound of the y axis. The axis range is automatic when omitted. */
+            y_max?: number | null;
+        };
+        /** @description Request body for creating a line chart widget. */
+        CreateLineChartWidgetRequest: {
+            /**
+             * @description Widget type. Must be `LINE_CHART`. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "LINE_CHART";
+            /** @description Display title of the widget. */
+            title: string;
+            /** @description Widget position as [rowStart, colStart, rowEnd, colEnd]. The next available position is used when omitted. */
+            grid_position?: components["schemas"]["WidgetGridPosition"];
+            /** @description Whether the widget is created as a draft or published. Defaults to `PUBLISHED`. */
+            creation_status?: components["schemas"]["WidgetCreationStatus"];
+            /** @description Visualization mode of the line chart. */
+            widget_type?: components["schemas"]["LineChartType"];
+            /** @description Metric series displayed by the chart. */
+            plots?: components["schemas"]["LineChartPlotCreateRequest"][];
+            /** @description Category of the metric displayed, for example `modelDataMetric`. */
+            time_series_metric_type: string;
+            /** @description ID of the monitor displayed. Used by monitor-type line charts. */
+            monitor_id?: string;
+            /** @description Lower bound of the y axis. The axis range is automatic when omitted. */
+            y_min?: number | null;
+            /** @description Upper bound of the y axis. The axis range is automatic when omitted. */
+            y_max?: number | null;
+            /** @description Label displayed on the y axis. */
+            y_axis_label?: string | null;
+            /** @description Label displayed on the x axis. */
+            x_axis_label?: string | null;
+            /** @description Rotation applied to the x axis labels. */
+            x_axis_tilt?: string | null;
+            /** @description Font size used for chart text. */
+            font_size?: string | null;
+            /** @description Whether the chart legend is displayed. */
+            show_legend?: boolean | null;
+            /** @description Position of the chart legend. */
+            legend_placement?: string | null;
+            /** @description IANA timezone used to interpret the time range, for example `America/Los_Angeles`. */
+            timezone?: string | null;
+            /**
+             * Format: date-time
+             * @description Start of a custom time range. Used with `end_time` when the widget overrides the dashboard time range.
+             */
+            start_time?: string | null;
+            /**
+             * Format: date-time
+             * @description End of a custom time range. Used with `start_time` when the widget overrides the dashboard time range.
+             */
+            end_time?: string | null;
+            /** @description Granularity of the time series buckets, for example `hour` or `day`. */
+            time_series_data_granularity?: string | null;
+            /** @description Whether the widget uses its own time range instead of the dashboard time range. */
+            overwrite_global_time?: boolean | null;
+            /** @description Relative time range key, for example `7d`, or `custom` to use `start_time` and `end_time`. */
+            time_range_key?: string | null;
+        };
+        /** @description A nested JSON field used by a chart plot. */
+        CreateNestedJsonFieldSourceField: {
+            /**
+             * @description Field kind. Must be `NESTED_JSON_FIELD`. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            kind: "NESTED_JSON_FIELD";
+            /** @description Data type of the field. */
+            data_type: components["schemas"]["WidgetSourceDataType"];
+            /** @description Path to the field within the JSON value. */
+            path: string;
+        };
+        /** @description Request body for creating a pivot table widget. */
+        CreatePivotTableWidgetRequest: {
+            /**
+             * @description Widget type. Must be `PIVOT_TABLE`. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "PIVOT_TABLE";
+            /** @description Display title of the widget. */
+            title: string;
+            /** @description Widget position as [rowStart, colStart, rowEnd, colEnd]. The next available position is used when omitted. */
+            grid_position?: components["schemas"]["WidgetGridPosition"];
+            /** @description Whether the widget is created as a draft or published. Defaults to `PUBLISHED`. */
+            creation_status?: components["schemas"]["WidgetCreationStatus"];
+            /** @description ID of the model whose data the widget displays. */
+            model_id?: string | null;
+            /** @description IDs of the model versions to include. All versions are included when empty. */
+            model_version_ids?: components["schemas"]["Id"][];
+            /** @description Environment of the model data, for example `production`, `validation` or `tracing`. */
+            model_environment_name?: string | null;
+            /** @description IDs of the model version environment metadata to include. */
+            model_version_environment_metadata_ids?: components["schemas"]["Id"][];
+            /** @description Name of the dimension rows are grouped by. */
+            grouped_dimension?: string | null;
+            /** @description Category of the grouping dimension. */
+            grouped_dimension_category?: string | null;
+            /** @description Display title of the grouping column. */
+            grouped_dimension_title?: string | null;
+            /** @description Filter expression applied to the pivot table data. */
+            query_filter?: string | null;
+            /** @description IANA timezone used to interpret the time range, for example `America/Los_Angeles`. */
+            timezone?: string | null;
+            /**
+             * Format: date-time
+             * @description Start of a custom time range. Used with `end_time` when the widget overrides the dashboard time range.
+             */
+            start_time?: string | null;
+            /**
+             * Format: date-time
+             * @description End of a custom time range. Used with `start_time` when the widget overrides the dashboard time range.
+             */
+            end_time?: string | null;
+            /** @description Relative time range key, for example `7d`, or `custom` to use `start_time` and `end_time`. */
+            time_range_key?: string | null;
+            /** @description Whether the widget uses its own time range instead of the dashboard time range. */
+            overwrite_global_time?: boolean | null;
+            /** @description Columns displayed by the pivot table. */
+            columns: components["schemas"]["PivotTableColumnCreateRequest"][];
+            /** @description Conditions that limit the data used by the pivot table. */
+            filters: components["schemas"]["CreateWidgetFilter"][];
+        };
+        /** @description Request body for creating a statistic widget. */
+        CreateStatisticWidgetRequest: {
+            /**
+             * @description Widget type. Must be `STATISTIC`. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "STATISTIC";
+            /** @description Display title of the widget. */
+            title: string;
+            /** @description Widget position as [rowStart, colStart, rowEnd, colEnd]. The next available position is used when omitted. */
+            grid_position?: components["schemas"]["WidgetGridPosition"];
+            /** @description Whether the widget is created as a draft or published. Defaults to `PUBLISHED`. */
+            creation_status?: components["schemas"]["WidgetCreationStatus"];
+            /** @description ID of the model whose data the widget displays. */
+            model_id?: string | null;
+            /** @description IDs of the model versions to include. All versions are included when empty. */
+            model_version_ids?: components["schemas"]["Id"][];
+            /** @description Environment of the model data, for example `production`, `validation` or `tracing`. */
+            model_environment_name?: string | null;
+            /** @description IDs of the model version environment metadata to include. */
+            model_version_environment_metadata_ids?: components["schemas"]["Id"][];
+            /** @description Aggregation applied to the metric, for example `count` or `avg`. */
+            aggregation: string;
+            /** @description Category of the metric displayed, for example `modelDataMetric`. */
+            time_series_metric_type: string;
+            /** @description Category of the dimension, for example `prediction`, `actual` or `featureLabel`. */
+            dimension_category?: string | null;
+            /** @description Name of the dimension displayed. */
+            dimension_name?: string | null;
+            /** @description Data type of the dimension, for example `STRING` or `NUMERIC`. */
+            dimension_data_type?: string | null;
+            /** @description Performance metric displayed by the widget. */
+            performance_metric?: string | null;
+            /** @description Prediction class used for class-specific metrics. */
+            prediction_value_class?: string | null;
+            /** @description ID of the custom metric displayed. */
+            custom_metric_id?: string | null;
+            /** @description Value of k for ranking metrics. */
+            ranking_at_k?: number | null;
+            /** @description Custom text displayed alongside the statistic. */
+            custom_statistic_text?: string | null;
+            /** @description Conditions that limit the data used by the statistic. */
+            filters: components["schemas"]["CreateWidgetFilter"][];
+        };
+        /** @description Request body for creating a text widget. */
+        CreateTextWidgetRequest: {
+            /**
+             * @description Widget type. Must be `TEXT`. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "TEXT";
+            /** @description Display title of the widget. */
+            title: string;
+            /** @description Widget position as [rowStart, colStart, rowEnd, colEnd]. The next available position is used when omitted. */
+            grid_position?: components["schemas"]["WidgetGridPosition"];
+            /** @description Whether the widget is created as a draft or published. Defaults to `PUBLISHED`. */
+            creation_status?: components["schemas"]["WidgetCreationStatus"];
+            /** @description Markdown content displayed by the widget. */
+            content: string;
+        };
+        /** @description A condition that limits the data used by a plot or widget. */
+        CreateWidgetFilter: {
+            /** @description Kind of filter, for example `dimension` or `prediction`. */
+            filter_type: string;
+            /** @description Name of the dimension displayed. */
+            dimension_name?: string | null;
+            /** @description Data type of the dimension, for example `STRING` or `NUMERIC`. */
+            dimension_data_type?: string | null;
+            /** @description Comparison operator applied by the filter. */
+            operator: string;
+            /** @description Dimension values matched by the filter. */
+            dimension_values?: string[] | null;
+            /** @description Binary values matched by the filter. */
+            binary_values?: string[] | null;
+            /** @description Numeric values or bounds used by the filter. */
+            numeric_values?: number[] | null;
+            /** @description Categorical values matched by the filter. */
+            categorical_values?: string[] | null;
+        };
+        /** @description A dataset column or nested JSON field used by a chart plot. */
+        CreateWidgetSourceField: components["schemas"]["CreateDatasetColumnSourceField"] | components["schemas"]["CreateNestedJsonFieldSourceField"];
+        /** @description A top-level dataset column used by a widget. */
+        DatasetColumnSourceField: {
+            /**
+             * @description Identifies this source as a top-level dataset column. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            kind: "DATASET_COLUMN";
+            /** @description Data type of the selected column. */
+            data_type: components["schemas"]["WidgetSourceDataType"];
+            /** @description Name of the selected dataset column. */
+            column_name: string;
+        };
+        /** @description Dataset, version, experiment, and fields used as a widget data source. */
+        DatasetSource: {
+            /** @description Dataset supplying the values, or null when it is inferred from the experiment. */
+            dataset_id: string | null;
+            /** @description Dataset version supplying the values, or null when no version is selected. */
+            dataset_version_id: string | null;
+            /** @description Experiment supplying evaluation values, or null when no experiment is selected. */
+            experiment_id: string | null;
+            /** @description One or two dataset fields used to compute the widget value. */
+            source_fields: components["schemas"]["WidgetSourceField"][];
+        } | null;
+        /** @description Dataset metric series configuration for an experiment chart. */
+        ExperimentChartPlotCreateRequest: {
+            /** @description ID of the dataset for this series. */
+            dataset_id: string;
+            /** @description Evaluation metric displayed by the series. */
+            evaluation_metric: string;
+            /** @description Display title of the series. */
+            title: string;
+            /** @description Zero-based display order within the widget. */
+            position?: number;
+        } | {
+            /** @description ID of the dataset for this series. */
+            dataset_id: string;
+            /** @description Alias for the evaluation metric displayed by the series. */
+            performance_metric: string;
+            /** @description Display title of the series. */
+            title: string;
+            /** @description Zero-based display order within the widget. */
+            position?: number;
+        };
+        /** @description A dashboard widget that compares evaluation metrics across experiments. */
+        ExperimentChartWidget: {
+            /** @description Unique identifier for the widget. */
+            id: components["schemas"]["Id"];
+            /**
+             * @description Identifies this widget as an experiment chart. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "EXPERIMENT_CHART";
+            /** @description Unique identifier for the dashboard containing the widget. */
+            dashboard_id: components["schemas"]["Id"];
+            /** @description Display title of the widget. */
+            title: string;
+            /** @description Position and size of the widget in the dashboard grid. */
+            grid_position: components["schemas"]["WidgetGridPosition"];
+            /** @description Publication state of the widget. */
+            creation_status: components["schemas"]["WidgetCreationStatus"];
+            /**
+             * Format: date-time
+             * @description Timestamp when the widget was created.
+             */
+            created_at: string;
+            /** @description Unique identifier for the user who created the widget. */
+            creator_user_id: components["schemas"]["Id"];
+            /** @description Experiment metric series displayed by the widget. */
+            plots: components["schemas"]["ExperimentChartWidgetPlot"][];
+            /** @description Saved chart font-size setting. */
+            font_size?: string | null;
+            /** @description Whether the legend is shown, or null to use the default. */
+            show_legend?: boolean | null;
+            /** @description Saved placement of the chart legend. */
+            legend_placement?: string | null;
+            /** @description Custom x-axis label, or null to use the default. */
+            x_axis_label?: string | null;
+            /** @description Saved rotation setting for x-axis labels. */
+            x_axis_tilt?: string | null;
+            /** @description Minimum value displayed on the y-axis, or null for automatic scaling. */
+            y_min?: number | null;
+            /** @description Maximum value displayed on the y-axis, or null for automatic scaling. */
+            y_max?: number | null;
+        };
+        /** @description One experiment metric series displayed by an experiment chart widget. */
+        ExperimentChartWidgetPlot: {
+            /** @description Unique identifier for the plot. */
+            id: components["schemas"]["Id"];
+            /** @description Dataset whose experiments are represented by the plot. */
+            dataset_id: components["schemas"]["Id"];
+            /** @description Display order of the plot within the widget. */
+            position: number;
+            /** @description Display title of the plot. */
+            title: string;
+            /** @description Performance metric represented by the plot. */
+            performance_metric?: string | null;
+        };
+        /** @description Model metric series configuration for a line chart. */
+        LineChartPlotCreateRequest: {
+            /** @description ID of the model for this series. */
+            model_id: string;
+            /** @description Display title of the series. */
+            title: string;
+            /** @description Metric displayed by the series. */
+            metric: string;
+            /** @description Environment of the model data, for example `production`, `validation` or `tracing`. */
+            model_environment_name?: string | null;
+            /** @description IDs of the model versions to include. All versions are included when empty. */
+            model_version_ids?: components["schemas"]["Id"][];
+            /** @description Zero-based display order within the widget. */
+            position?: number;
+            /** @description Conditions that limit the data used. */
+            filters?: components["schemas"]["CreateWidgetFilter"][];
+            /** @description Name of the dimension displayed. */
+            dimension_name?: string | null;
+            /** @description Data type of the dimension, for example `STRING` or `NUMERIC`. */
+            dimension_data_type?: string | null;
+            /** @description Category of the dimension, for example `prediction`, `actual` or `featureLabel`. */
+            dimension_category?: string | null;
+            /** @description Colors assigned to the series. */
+            colors?: string[];
+            /** @description Cohorts included in the series. */
+            cohorts?: string[];
+            /** @description IDs of the model version environment metadata to include. */
+            model_version_environment_metadata_ids?: components["schemas"]["Id"][];
+            /** @description How the metric is aggregated across values. */
+            metric_aggregation_type?: string | null;
+            /** @description ID of the custom metric displayed. */
+            custom_metric_id?: string | null;
+            /** @description ID of the model baseline the series is compared against. */
+            comparison_model_baseline_id?: string | null;
+            /** @description Class treated as positive for classification metrics. */
+            positive_class?: string | null;
+            /** @description Value of k for ranking metrics. */
+            ranking_at_k?: number | null;
+            /** @description Name of the dimension the series is split by. */
+            split_by_dimension?: string | null;
+            /** @description Category of the split dimension. */
+            split_by_dimension_category?: string | null;
+            /** @description Whether the series is split by a dimension. */
+            split_by_enabled?: boolean | null;
+            /** @description Whether the overall metric is shown alongside the split series. */
+            split_by_overall_metric_enabled?: boolean | null;
+            /** @description Whether all split values are updated as new values arrive. */
+            split_by_all_values_live_update_enabled?: boolean | null;
+            /** @description Name of the dimension plotted on the x axis. */
+            x_axis_dimension_name?: string | null;
+            /** @description Category of the x axis dimension. */
+            x_axis_dimension_category?: string | null;
+            /** @description Name of the dimension plotted on the y axis. */
+            y_axis_dimension_name?: string | null;
+            /** @description Category of the y axis dimension. */
+            y_axis_dimension_category?: string | null;
+            /** @description Name of the dimension used to color points. */
+            color_by_dimension_name?: string | null;
+            /** @description Category of the color dimension. */
+            color_by_dimension_category?: string | null;
+        };
+        /**
+         * @description The visualization mode used by a line chart widget.
+         * @enum {string}
+         */
+        LineChartType: "LINE" | "DRIFT" | "MONITOR" | "SCATTER";
+        /** @description A dashboard widget that displays one or more metric series. */
+        LineChartWidget: {
+            /** @description Unique identifier for the widget. */
+            id: components["schemas"]["Id"];
+            /**
+             * @description Identifies this widget as a line chart. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "LINE_CHART";
+            /** @description Unique identifier for the dashboard containing the widget. */
+            dashboard_id: components["schemas"]["Id"];
+            /** @description Display title of the widget. */
+            title: string;
+            /** @description Position and size of the widget in the dashboard grid. */
+            grid_position: components["schemas"]["WidgetGridPosition"];
+            /** @description Publication state of the widget. */
+            creation_status: components["schemas"]["WidgetCreationStatus"];
+            /**
+             * Format: date-time
+             * @description Timestamp when the widget was created.
+             */
+            created_at: string;
+            /** @description Unique identifier for the user who created the widget. */
+            creator_user_id: components["schemas"]["Id"];
+            /** @description Visualization mode used by the chart. */
+            widget_type: components["schemas"]["LineChartType"];
+            /** @description Metric series displayed by the widget. */
+            plots: components["schemas"]["WidgetPlot"][];
+            /** @description Metric used to compute the time series. */
+            time_series_metric_type: string;
+            /** @description Monitor represented by the widget when using the monitor chart mode. */
+            monitor_id?: components["schemas"]["Id"];
+            /** @description Minimum value displayed on the y-axis, or null for automatic scaling. */
+            y_min?: number | null;
+            /** @description Maximum value displayed on the y-axis, or null for automatic scaling. */
+            y_max?: number | null;
+            /** @description Custom y-axis label, or null to use the default. */
+            y_axis_label?: string | null;
+            /** @description Custom x-axis label, or null to use the default. */
+            x_axis_label?: string | null;
+            /** @description Saved rotation setting for x-axis labels. */
+            x_axis_tilt?: string | null;
+            /** @description Saved chart font-size setting. */
+            font_size?: string | null;
+            /** @description Whether the legend is shown, or null to use the default. */
+            show_legend?: boolean | null;
+            /** @description Saved placement of the chart legend. */
+            legend_placement?: string | null;
+            /** @description Timezone used to display time-series values. */
+            timezone?: string | null;
+            /**
+             * Format: date-time
+             * @description Widget-specific range start, or null when the dashboard range applies.
+             */
+            start_time?: string | null;
+            /**
+             * Format: date-time
+             * @description Widget-specific range end, or null when the dashboard range applies.
+             */
+            end_time?: string | null;
+            /** @description Saved aggregation interval for the time series. */
+            time_series_data_granularity?: string | null;
+            /** @description Whether this widget uses its own time range instead of the dashboard range. */
+            overwrite_global_time?: boolean | null;
+            /** @description Saved relative time-range selection. */
+            time_range_key?: string | null;
+        };
+        ListDashboardWidgetsResponse: {
+            /** @description A list of widget summaries. */
+            widgets: components["schemas"]["WidgetSummary"][];
+            /** @description Pagination metadata for cursor-based navigation */
+            pagination: components["schemas"]["PaginationMetadata"];
+        };
+        /** @description A nested field inside a JSON dataset column used by a widget. */
+        NestedJsonFieldSourceField: {
+            /**
+             * @description Identifies this source as a nested JSON field. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            kind: "NESTED_JSON_FIELD";
+            /** @description Data type of the selected nested field. */
+            data_type: components["schemas"]["WidgetSourceDataType"];
+            /** @description Saved path to the nested field. */
+            path: string;
+        };
+        /** @description A saved column definition in a pivot table widget. */
+        PivotTableColumn: {
+            /** @description Unique identifier for the column. */
+            id: components["schemas"]["Id"];
+            /** @description Display order of the column, or null when no order is saved. */
+            position: number | null;
+            /** @description Dimension or metric represented by the column. */
+            dimension?: string | null;
+            /** @description Category of the selected dimension. */
+            dimension_category?: string | null;
+            /** @description Aggregation applied to values in the column. */
+            aggregation?: string | null;
+            /** @description Display title of the column. */
+            title?: string | null;
+            /** @description Dataset-backed source configuration for the column. */
+            dataset_source?: components["schemas"]["DatasetSource"];
+        };
+        /** @description A dimension or metric column displayed by a pivot table. */
+        PivotTableColumnCreateRequest: {
+            /** @description Name of the dimension the column displays. */
+            dimension: string;
+            /** @description Aggregation applied to the column, for example `count`. */
+            aggregation: string;
+            /** @description Zero-based display order within the widget. */
+            position?: number;
+            /** @description Display title of the column. */
+            title?: string | null;
+            /** @description Category of the dimension, for example `prediction`. */
+            dimension_category?: string | null;
+        };
+        /** @description A dashboard widget that groups metrics and dimensions into a table. */
+        PivotTableWidget: {
+            /** @description Unique identifier for the widget. */
+            id: components["schemas"]["Id"];
+            /**
+             * @description Identifies this widget as a pivot table. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "PIVOT_TABLE";
+            /** @description Unique identifier for the dashboard containing the widget. */
+            dashboard_id: components["schemas"]["Id"];
+            /** @description Display title of the widget. */
+            title: string;
+            /** @description Position and size of the widget in the dashboard grid. */
+            grid_position: components["schemas"]["WidgetGridPosition"];
+            /** @description Publication state of the widget. */
+            creation_status: components["schemas"]["WidgetCreationStatus"];
+            /**
+             * Format: date-time
+             * @description Timestamp when the widget was created.
+             */
+            created_at: string;
+            /** @description Unique identifier for the user who created the widget. */
+            creator_user_id: components["schemas"]["Id"];
+            /** @description Model used by the table, or null when the source is a dataset. */
+            model_id?: string | null;
+            /** @description Model versions included in the table. */
+            model_version_ids: components["schemas"]["Id"][];
+            /** @description Model environment name used by the table. */
+            model_environment_name?: string | null;
+            /** @description Model lineage records included in the table. */
+            model_version_environment_metadata_ids: components["schemas"]["Id"][];
+            /** @description Dimension used to group table rows. */
+            grouped_dimension?: string | null;
+            /** @description Category of the dimension used to group table rows. */
+            grouped_dimension_category?: string | null;
+            /** @description Display title for the grouped dimension. */
+            grouped_dimension_title?: string | null;
+            /** @description Saved query expression applied to the table. */
+            query_filter?: string | null;
+            /** @description Timezone used to display time-based values. */
+            timezone?: string | null;
+            /**
+             * Format: date-time
+             * @description Widget-specific range start, or null when the dashboard range applies.
+             */
+            start_time?: string | null;
+            /**
+             * Format: date-time
+             * @description Widget-specific range end, or null when the dashboard range applies.
+             */
+            end_time?: string | null;
+            /** @description Saved relative time-range selection. */
+            time_range_key?: string | null;
+            /** @description Whether this widget uses its own time range instead of the dashboard range. */
+            overwrite_global_time?: boolean | null;
+            /** @description Ordered columns displayed in the table. */
+            columns: components["schemas"]["PivotTableColumn"][];
+            /** @description Filters applied to table values. */
+            filters: components["schemas"]["WidgetFilter"][];
+        };
+        /** @description A dashboard widget that displays a single aggregated metric value. */
+        StatisticWidget: {
+            /** @description Unique identifier for the widget. */
+            id: components["schemas"]["Id"];
+            /**
+             * @description Identifies this widget as a statistic. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "STATISTIC";
+            /** @description Unique identifier for the dashboard containing the widget. */
+            dashboard_id: components["schemas"]["Id"];
+            /** @description Display title of the widget. */
+            title: string;
+            /** @description Position and size of the widget in the dashboard grid. */
+            grid_position: components["schemas"]["WidgetGridPosition"];
+            /** @description Publication state of the widget. */
+            creation_status: components["schemas"]["WidgetCreationStatus"];
+            /**
+             * Format: date-time
+             * @description Timestamp when the widget was created.
+             */
+            created_at: string;
+            /** @description Unique identifier for the user who created the widget. */
+            creator_user_id: components["schemas"]["Id"];
+            /** @description Model used by the statistic, or null when the source is a dataset. */
+            model_id?: string | null;
+            /** @description Model versions included in the calculation. */
+            model_version_ids: components["schemas"]["Id"][];
+            /** @description Model environment name used by the statistic. */
+            model_environment_name?: string | null;
+            /** @description Model lineage records included in the calculation. */
+            model_version_environment_metadata_ids: components["schemas"]["Id"][];
+            /** @description Aggregation applied to the selected metric. */
+            aggregation: string;
+            /** @description Metric used to compute the statistic. */
+            time_series_metric_type: string;
+            /** @description Category of the selected dimension. */
+            dimension_category?: string | null;
+            /** @description Name of the selected dimension. */
+            dimension_name?: string | null;
+            /** @description Data type of the selected dimension. */
+            dimension_data_type?: string | null;
+            /** @description Performance metric used by the statistic. */
+            performance_metric?: string | null;
+            /** @description Prediction class selected for class-specific metrics. */
+            prediction_value_class?: string | null;
+            /** @description Custom metric used by the statistic. */
+            custom_metric_id?: string | null;
+            /** @description Ranking cutoff used by ranking metrics. */
+            ranking_at_k?: number | null;
+            /** @description Custom text displayed with the statistic. */
+            custom_statistic_text?: string | null;
+            /** @description Dataset-backed source configuration for the statistic. */
+            dataset_source?: components["schemas"]["DatasetSource"];
+            /** @description Filters applied before computing the statistic. */
+            filters: components["schemas"]["WidgetFilter"][];
+        };
+        /** @description A dashboard widget that displays formatted text. */
+        TextWidget: {
+            /** @description Unique identifier for the widget. */
+            id: components["schemas"]["Id"];
+            /**
+             * @description Identifies this widget as a text widget. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "TEXT";
+            /** @description Unique identifier for the dashboard containing the widget. */
+            dashboard_id: components["schemas"]["Id"];
+            /** @description Display title of the widget. */
+            title: string;
+            /** @description Position and size of the widget in the dashboard grid. */
+            grid_position: components["schemas"]["WidgetGridPosition"];
+            /** @description Publication state of the widget. */
+            creation_status: components["schemas"]["WidgetCreationStatus"];
+            /**
+             * Format: date-time
+             * @description Timestamp when the widget was created.
+             */
+            created_at: string;
+            /** @description Unique identifier for the user who created the widget. */
+            creator_user_id: components["schemas"]["Id"];
+            /** @description Saved text content displayed by the widget. */
+            content: string;
+        };
+        /** @description Settings changed on an existing bar chart widget. */
+        UpdateBarChartWidgetRequest: {
+            /** @description Display title of the widget. */
+            title?: string;
+            /** @description Widget position as [rowStart, colStart, rowEnd, colEnd]. The existing position is kept when omitted. */
+            grid_position?: components["schemas"]["WidgetGridPosition"];
+            /** @description Whether the widget is a draft or published. */
+            creation_status?: components["schemas"]["WidgetCreationStatus"];
+            /** @description Metric series displayed by the chart. */
+            plots?: components["schemas"]["BarChartPlotCreateRequest"][];
+            /** @description Whether bar values are normalized to percentages. */
+            is_normalized?: boolean;
+            /** @description Performance metric displayed by the widget. */
+            performance_metric?: string | null;
+            /** @description Binning strategy applied to the dimension values. */
+            bin_option?: string | null;
+            /** @description Number of bins when the binning strategy requires one. */
+            num_bins?: number | null;
+            /** @description Custom bin boundaries. */
+            custom_bins?: number[] | null;
+            /** @description Quantile boundaries used when binning by quantile. */
+            quantiles?: number[] | null;
+            /** @description Order in which bars are sorted. */
+            sort_order?: string | null;
+            /** @description Limits the chart to the top N values. */
+            top_n?: number | null;
+            /** @description Whether bars are stacked by the stack dimension. */
+            is_stacked?: boolean;
+            /** @description Lower bound of the y axis. Pass null to use automatic scaling. */
+            y_min?: number | null;
+            /** @description Upper bound of the y axis. Pass null to use automatic scaling. */
+            y_max?: number | null;
+            /** @description Label displayed on the y axis. */
+            y_axis_label?: string | null;
+            /** @description Label displayed on the x axis. */
+            x_axis_label?: string | null;
+            /** @description Rotation applied to the x axis labels. */
+            x_axis_tilt?: string | null;
+            /** @description Font size used for chart text. */
+            font_size?: string | null;
+            /** @description Whether the chart legend is displayed. */
+            show_legend?: boolean | null;
+            /** @description Position of the chart legend. */
+            legend_placement?: string | null;
+            /** @description IANA timezone used to interpret the time range, for example `America/Los_Angeles`. */
+            timezone?: string | null;
+            /**
+             * Format: date-time
+             * @description Start of a custom time range. Used with `end_time` when the widget overrides the dashboard time range.
+             */
+            start_time?: string | null;
+            /**
+             * Format: date-time
+             * @description End of a custom time range. Used with `start_time` when the widget overrides the dashboard time range.
+             */
+            end_time?: string | null;
+            /** @description Granularity of the time series buckets, for example `hour` or `day`. */
+            time_series_data_granularity?: string | null;
+            /** @description Whether the widget uses its own time range instead of the dashboard time range. */
+            overwrite_global_time?: boolean | null;
+            /** @description Relative time range key, for example `7d`, or `custom` to use `start_time` and `end_time`. */
+            time_range_key?: string | null;
+        };
+        /**
+         * @description Partial settings for the widget's existing type. The widget type determines
+         *     which fields are accepted. Omitted fields retain their saved values.
+         */
+        UpdateDashboardWidgetRequest: components["schemas"]["UpdateBarChartWidgetRequest"] | components["schemas"]["UpdateExperimentChartWidgetRequest"] | components["schemas"]["UpdateLineChartWidgetRequest"] | components["schemas"]["UpdatePivotTableWidgetRequest"] | components["schemas"]["UpdateStatisticWidgetRequest"] | components["schemas"]["UpdateTextWidgetRequest"];
+        /** @description Settings changed on an existing experiment chart widget. */
+        UpdateExperimentChartWidgetRequest: {
+            /** @description Display title of the widget. */
+            title?: string;
+            /** @description Widget position as [rowStart, colStart, rowEnd, colEnd]. The existing position is kept when omitted. */
+            grid_position?: components["schemas"]["WidgetGridPosition"];
+            /** @description Whether the widget is a draft or published. */
+            creation_status?: components["schemas"]["WidgetCreationStatus"];
+            /** @description Experiment metric series displayed by the chart. */
+            plots?: components["schemas"]["ExperimentChartPlotCreateRequest"][];
+            /** @description Font size used for chart text. */
+            font_size?: string | null;
+            /** @description Whether the chart legend is displayed. */
+            show_legend?: boolean | null;
+            /** @description Position of the chart legend. */
+            legend_placement?: string | null;
+            /** @description Label displayed on the x axis. */
+            x_axis_label?: string | null;
+            /** @description Rotation applied to the x axis labels. */
+            x_axis_tilt?: string | null;
+            /** @description Lower bound of the y axis. Pass null to use automatic scaling. */
+            y_min?: number | null;
+            /** @description Upper bound of the y axis. Pass null to use automatic scaling. */
+            y_max?: number | null;
+        };
+        /** @description Settings changed on an existing line chart widget. */
+        UpdateLineChartWidgetRequest: {
+            /** @description Display title of the widget. */
+            title?: string;
+            /** @description Widget position as [rowStart, colStart, rowEnd, colEnd]. The existing position is kept when omitted. */
+            grid_position?: components["schemas"]["WidgetGridPosition"];
+            /** @description Whether the widget is a draft or published. */
+            creation_status?: components["schemas"]["WidgetCreationStatus"];
+            /** @description Visualization mode of the line chart. */
+            widget_type?: components["schemas"]["LineChartType"];
+            /** @description Metric series displayed by the chart. */
+            plots?: components["schemas"]["LineChartPlotCreateRequest"][];
+            /** @description Category of the metric displayed, for example `modelDataMetric`. */
+            time_series_metric_type?: string;
+            /** @description ID of the monitor displayed. Used by monitor-type line charts. */
+            monitor_id?: string | null;
+            /** @description Lower bound of the y axis. Pass null to use automatic scaling. */
+            y_min?: number | null;
+            /** @description Upper bound of the y axis. Pass null to use automatic scaling. */
+            y_max?: number | null;
+            /** @description Label displayed on the y axis. */
+            y_axis_label?: string | null;
+            /** @description Label displayed on the x axis. */
+            x_axis_label?: string | null;
+            /** @description Rotation applied to the x axis labels. */
+            x_axis_tilt?: string | null;
+            /** @description Font size used for chart text. */
+            font_size?: string | null;
+            /** @description Whether the chart legend is displayed. */
+            show_legend?: boolean | null;
+            /** @description Position of the chart legend. */
+            legend_placement?: string | null;
+            /** @description IANA timezone used to interpret the time range, for example `America/Los_Angeles`. */
+            timezone?: string | null;
+            /**
+             * Format: date-time
+             * @description Start of a custom time range. Used with `end_time` when the widget overrides the dashboard time range.
+             */
+            start_time?: string | null;
+            /**
+             * Format: date-time
+             * @description End of a custom time range. Used with `start_time` when the widget overrides the dashboard time range.
+             */
+            end_time?: string | null;
+            /** @description Granularity of the time series buckets, for example `hour` or `day`. */
+            time_series_data_granularity?: string | null;
+            /** @description Whether the widget uses its own time range instead of the dashboard time range. */
+            overwrite_global_time?: boolean | null;
+            /** @description Relative time range key, for example `7d`, or `custom` to use `start_time` and `end_time`. */
+            time_range_key?: string | null;
+        };
+        /** @description Settings changed on an existing pivot table widget. */
+        UpdatePivotTableWidgetRequest: {
+            /** @description Display title of the widget. */
+            title?: string;
+            /** @description Widget position as [rowStart, colStart, rowEnd, colEnd]. The existing position is kept when omitted. */
+            grid_position?: components["schemas"]["WidgetGridPosition"];
+            /** @description Whether the widget is a draft or published. */
+            creation_status?: components["schemas"]["WidgetCreationStatus"];
+            /** @description ID of the model whose data the widget displays. */
+            model_id?: string | null;
+            /** @description IDs of the model versions to include. All versions are included when empty. */
+            model_version_ids?: components["schemas"]["Id"][];
+            /** @description Environment of the model data, for example `production`, `validation` or `tracing`. */
+            model_environment_name?: string | null;
+            /** @description IDs of the model version environment metadata to include. */
+            model_version_environment_metadata_ids?: components["schemas"]["Id"][];
+            /** @description Name of the dimension rows are grouped by. */
+            grouped_dimension?: string | null;
+            /** @description Category of the grouping dimension. */
+            grouped_dimension_category?: string | null;
+            /** @description Display title of the grouping column. */
+            grouped_dimension_title?: string | null;
+            /** @description Filter expression applied to the pivot table data. */
+            query_filter?: string | null;
+            /** @description IANA timezone used to interpret the time range, for example `America/Los_Angeles`. */
+            timezone?: string | null;
+            /**
+             * Format: date-time
+             * @description Start of a custom time range. Used with `end_time` when the widget overrides the dashboard time range.
+             */
+            start_time?: string | null;
+            /**
+             * Format: date-time
+             * @description End of a custom time range. Used with `start_time` when the widget overrides the dashboard time range.
+             */
+            end_time?: string | null;
+            /** @description Relative time range key, for example `7d`, or `custom` to use `start_time` and `end_time`. */
+            time_range_key?: string | null;
+            /** @description Whether the widget uses its own time range instead of the dashboard time range. */
+            overwrite_global_time?: boolean | null;
+            /** @description Columns displayed by the pivot table. */
+            columns?: components["schemas"]["PivotTableColumnCreateRequest"][];
+            /** @description Conditions that limit the data used by the pivot table. */
+            filters?: components["schemas"]["CreateWidgetFilter"][];
+        };
+        /** @description Settings changed on an existing statistic widget. */
+        UpdateStatisticWidgetRequest: {
+            /** @description Display title of the widget. */
+            title?: string;
+            /** @description Widget position as [rowStart, colStart, rowEnd, colEnd]. The existing position is kept when omitted. */
+            grid_position?: components["schemas"]["WidgetGridPosition"];
+            /** @description Whether the widget is a draft or published. */
+            creation_status?: components["schemas"]["WidgetCreationStatus"];
+            /** @description ID of the model whose data the widget displays. */
+            model_id?: string | null;
+            /** @description IDs of the model versions to include. All versions are included when empty. */
+            model_version_ids?: components["schemas"]["Id"][];
+            /** @description Environment of the model data, for example `production`, `validation` or `tracing`. */
+            model_environment_name?: string | null;
+            /** @description IDs of the model version environment metadata to include. */
+            model_version_environment_metadata_ids?: components["schemas"]["Id"][];
+            /** @description Aggregation applied to the metric, for example `count` or `avg`. */
+            aggregation?: string;
+            /** @description Category of the metric displayed, for example `modelDataMetric`. */
+            time_series_metric_type?: string;
+            /** @description Category of the dimension, for example `prediction`, `actual` or `featureLabel`. */
+            dimension_category?: string | null;
+            /** @description Name of the dimension displayed. */
+            dimension_name?: string | null;
+            /** @description Data type of the dimension, for example `STRING` or `NUMERIC`. */
+            dimension_data_type?: string | null;
+            /** @description Performance metric displayed by the widget. */
+            performance_metric?: string | null;
+            /** @description Prediction class used for class-specific metrics. */
+            prediction_value_class?: string | null;
+            /** @description ID of the custom metric displayed. */
+            custom_metric_id?: string | null;
+            /** @description Value of k for ranking metrics. */
+            ranking_at_k?: number | null;
+            /** @description Custom text displayed alongside the statistic. */
+            custom_statistic_text?: string | null;
+            /** @description Conditions that limit the data used by the statistic. */
+            filters?: components["schemas"]["CreateWidgetFilter"][];
+        };
+        /** @description Settings changed on an existing text widget. */
+        UpdateTextWidgetRequest: {
+            /** @description Display title of the widget. */
+            title?: string;
+            /** @description Widget position as [rowStart, colStart, rowEnd, colEnd]. The existing position is kept when omitted. */
+            grid_position?: components["schemas"]["WidgetGridPosition"];
+            /** @description Whether the widget is a draft or published. */
+            creation_status?: components["schemas"]["WidgetCreationStatus"];
+            /** @description Markdown content displayed by the widget. */
+            content?: string;
+        };
+        /** @description A dashboard widget and its type-specific saved configuration. */
+        Widget: components["schemas"]["LineChartWidget"] | components["schemas"]["BarChartWidget"] | components["schemas"]["StatisticWidget"] | components["schemas"]["TextWidget"] | components["schemas"]["PivotTableWidget"] | components["schemas"]["ExperimentChartWidget"];
+        /**
+         * @description Whether the widget is still being edited or is available in the dashboard.
+         * @enum {string}
+         */
+        WidgetCreationStatus: "DRAFT" | "PUBLISHED";
+        /** @description A saved condition that limits the data used by a widget. */
+        WidgetFilter: {
+            /** @description Kind of filter and value representation. */
+            filter_type: string;
+            /** @description Dimension to which the filter applies. */
+            dimension_name?: string | null;
+            /** @description Data type of the filtered dimension. */
+            dimension_data_type?: string | null;
+            /** @description Comparison applied by the filter. */
+            operator?: string | null;
+            /** @description General dimension values used by the filter. */
+            dimension_values?: string[] | null;
+            /** @description Binary values used by the filter. */
+            binary_values?: string[] | null;
+            /** @description Numeric values used by the filter. */
+            numeric_values?: number[] | null;
+            /** @description Categorical values used by the filter. */
+            categorical_values?: string[] | null;
+        };
+        /**
+         * @description Widget position as CSS grid lines [rowStart, colStart, rowEnd, colEnd]. Lines are
+         *     1-based, and each end line must be greater than its corresponding start line.
+         *     The dashboard has 12 columns, so colEnd must not exceed 13.
+         */
+        WidgetGridPosition: number[];
+        /** @description A metric series displayed by a line or bar chart widget. */
+        WidgetPlot: {
+            /** @description Unique identifier for the plot. */
+            id: components["schemas"]["Id"];
+            /** @description Display order of the plot within the widget. */
+            position: number;
+            /** @description Display title of the plot. */
+            title: string;
+            /** @description Model used by the plot, or null when the source is a dataset. */
+            model_id?: string | null;
+            /** @description Model versions included in the plot. */
+            model_version_ids: components["schemas"]["Id"][];
+            /** @description Model environment name used by the plot. */
+            model_environment_name?: string | null;
+            /** @description Model lineage records included in the plot. */
+            model_version_environment_metadata_ids: components["schemas"]["Id"][];
+            /** @description Category of the selected dimension. */
+            dimension_category?: string | null;
+            /** @description Name of the selected dimension. */
+            dimension_name?: string | null;
+            /** @description Data type of the selected dimension. */
+            dimension_data_type?: string | null;
+            /** @description Prediction class selected for class-specific metrics. */
+            prediction_value_class?: string | null;
+            /** @description Selected built-in metric identifier, such as accuracy or count. */
+            metric?: string | null;
+            /** @description Custom metric represented by the plot. */
+            custom_metric_id?: string | null;
+            /** @description Ranking cutoff used by ranking metrics. */
+            ranking_at_k?: number | null;
+            /** @description Model baseline used for comparison metrics. */
+            comparison_model_baseline_id?: string | null;
+            /** @description Whether the comparison uses the model's primary baseline or a custom baseline. */
+            comparison_reference_source?: components["schemas"]["WidgetPlotComparisonReferenceSource"] | null;
+            comparison_reference_value?: Omit<components["schemas"]["WidgetPlotComparisonReferenceValue"], "type"> | null;
+            /** @description Aggregation applied to the selected metric. */
+            metric_aggregation_type?: string | null;
+            /** @description Whether the plot is split into separate series. */
+            split_by_enabled?: boolean | null;
+            /** @description Dimension used to split the plot into series. */
+            split_by_dimension?: string | null;
+            /** @description Category of the dimension used to split the plot. */
+            split_by_dimension_category?: string | null;
+            /** @description Whether an overall metric series is included with split series. */
+            split_by_overall_metric_enabled?: boolean | null;
+            /** @description Whether split series automatically include newly observed values. */
+            split_by_all_values_live_update_enabled?: boolean | null;
+            /** @description Cohort identifiers represented by the plot. */
+            cohorts?: string[] | null;
+            /** @description Saved colors assigned to plot series. */
+            colors?: string[] | null;
+            /** @description Dimension used to stack values. */
+            stack_dimension_name?: string | null;
+            /** @description Category of the dimension used to stack values. */
+            stack_dimension_category?: string | null;
+            /** @description Dimension displayed on the x-axis. */
+            x_axis_dimension_name?: string | null;
+            /** @description Category of the dimension displayed on the x-axis. */
+            x_axis_dimension_category?: string | null;
+            /** @description Dimension displayed on the y-axis. */
+            y_axis_dimension_name?: string | null;
+            /** @description Category of the dimension displayed on the y-axis. */
+            y_axis_dimension_category?: string | null;
+            /** @description Dimension used to assign series colors. */
+            color_by_dimension_name?: string | null;
+            /** @description Category of the dimension used to assign series colors. */
+            color_by_dimension_category?: string | null;
+            /** @description Dataset-backed source configuration for the plot. */
+            dataset_source?: components["schemas"]["DatasetSource"];
+            /** @description Filters applied before computing the plot. */
+            filters: components["schemas"]["WidgetFilter"][];
+        };
+        /** @description Fixed time range used as the comparison reference. */
+        WidgetPlotComparisonFixedReferenceValue: {
+            /**
+             * @description Identifies a fixed comparison reference. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "FIXED";
+            /** @description Model environment containing the reference data. */
+            environment_name: string;
+            /** @description Batches included in the reference. */
+            external_batch_ids: string[];
+            /** @description Model versions included in the reference. */
+            external_model_version_ids: string[];
+            /** @description Model lineage record defining the reference, when applicable. */
+            model_version_environment_metadata_id?: string | null;
+            /**
+             * Format: date-time
+             * @description Inclusive start of the fixed reference range.
+             */
+            start_time: string;
+            /**
+             * Format: date-time
+             * @description Exclusive end of the fixed reference range.
+             */
+            end_time: string;
+        };
+        /** @description Moving time range used as the comparison reference. */
+        WidgetPlotComparisonMovingReferenceValue: {
+            /**
+             * @description Identifies a moving comparison reference. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "MOVING";
+            /** @description Model environment containing the reference data. */
+            environment_name: string;
+            /** @description Batches included in the reference. */
+            external_batch_ids: string[];
+            /** @description Model versions included in the reference. */
+            external_model_version_ids: string[];
+            /** @description Model lineage record defining the reference, when applicable. */
+            model_version_environment_metadata_id?: string | null;
+            /** @description Duration of the moving reference range in milliseconds. */
+            moving_window_ms: number;
+            /** @description Delay between the current time and the moving reference range in milliseconds. */
+            moving_window_delay_ms: number;
+        };
+        /**
+         * @description Whether the comparison uses the model's primary baseline or a custom baseline.
+         * @enum {string}
+         */
+        WidgetPlotComparisonReferenceSource: "PRIMARY_BASELINE" | "CUSTOM_BASELINE";
+        /** @description Saved fixed or moving reference data configuration. */
+        WidgetPlotComparisonReferenceValue: components["schemas"]["WidgetPlotComparisonFixedReferenceValue"] | components["schemas"]["WidgetPlotComparisonMovingReferenceValue"];
+        /**
+         * @description Data type of a dataset field used by a widget.
+         * @enum {string}
+         */
+        WidgetSourceDataType: "STRING" | "LONG" | "DOUBLE" | "FLOAT" | "BOOLEAN" | "EMBEDDING" | "STRING_LIST";
+        /** @description A dataset column or nested JSON field used by a widget. */
+        WidgetSourceField: components["schemas"]["DatasetColumnSourceField"] | components["schemas"]["NestedJsonFieldSourceField"];
+        /**
+         * @description The kind of dataset field reference.
+         * @enum {string}
+         */
+        WidgetSourceFieldKind: "DATASET_COLUMN" | "NESTED_JSON_FIELD";
+        /** @description A brief description of a dashboard widget, without its saved configuration. */
+        WidgetSummary: {
+            /** @description Unique identifier of the widget. */
+            id: components["schemas"]["Id"];
+            /** @description Display title of the widget. */
+            title: string;
+            type: components["schemas"]["WidgetType"];
+            /** @description Widget position as [rowStart, colStart, rowEnd, colEnd]. */
+            grid_position: components["schemas"]["WidgetGridPosition"];
+        };
+        /**
+         * @description The kind of dashboard widget and the configuration shape it uses.
+         * @enum {string}
+         */
+        WidgetType: "LINE_CHART" | "BAR_CHART" | "STATISTIC" | "TEXT" | "PIVOT_TABLE" | "EXPERIMENT_CHART";
+        /**
+         * @description RFC 9457 Problem Details for a 403. When the account's plan doesn't include the capability,
+         *     `entitlement` names it and `required_plan` says which plan unlocks it. When the account has
+         *     reached its plan's limit on how many of something it may have, `entitlement` names the limit,
+         *     `limit` and `current_count` describe it and `required_plan` says which plan raises it. When the
+         *     caller lacks a permission, all of these are absent.
+         */
+        ForbiddenProblem: {
+            /** @description A short, human-readable summary of the problem type */
+            title: string;
+            /** @description The HTTP status code generated by the origin server for this occurrence of the problem */
+            status: number;
+            /**
+             * Format: uri-reference
+             * @description A URI reference that identifies the problem type
+             */
+            type?: string;
+            /** @description A human-readable explanation specific to this occurrence of the problem */
+            detail?: string;
+            /**
+             * Format: uri-reference
+             * @description A URI reference that identifies the specific occurrence of the problem
+             */
+            instance?: string;
+            /** @description Set when the plan doesn't include the capability or the account has reached its plan's limit on a count; the uppercase key, such as `DASHBOARD_CUSTOMIZATION` or `SPACES`. */
+            entitlement?: string;
+            /** @description Set when `entitlement` is a count limit; how many the account's plan allows. */
+            limit?: number;
+            /** @description Set when `entitlement` is a count limit; how many the account has. */
+            current_count?: number;
+            required_plan?: components["schemas"]["UpgradePlan"];
         };
         /**
          * @description A universally unique identifier (base64-encoded opaque string).
@@ -9845,6 +13888,11 @@ export interface components {
             instance?: string;
         };
         /**
+         * @description The lowest plan that includes the capability. `PRO` can be purchased in the product; `ENTERPRISE` requires contacting Arize sales.
+         * @enum {string}
+         */
+        UpgradePlan: "PRO" | "ENTERPRISE";
+        /**
          * @description Discriminator value identifying AWS Bedrock provider metadata.
          * @enum {string}
          */
@@ -9854,6 +13902,11 @@ export interface components {
          * @enum {string}
          */
         GcpProviderMetadataKind: "GCP";
+        /**
+         * @description Discriminator value identifying Cloudflare provider metadata.
+         * @enum {string}
+         */
+        CloudflareProviderMetadataKind: "CLOUDFLARE";
         ListAiIntegrationsResponse: {
             /** @description A list of AI integrations */
             ai_integrations: components["schemas"]["AiIntegration"][];
@@ -10546,6 +14599,62 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** @description Config for a DeepSeek integration. DeepSeek is a single hosted service, so there is no endpoint field and no custom request headers. The API key is write-only and surfaces as `has_api_key`. `model_names` lists only the model names configured on this integration; models resolved live from the DeepSeek account are served through the Arize UI and are not returned here. */
+        DeepSeekConfig: {
+            /** @description Whether function/tool calling is enabled. */
+            is_function_calling_enabled: boolean;
+            /**
+             * @description Discriminator identifying the DeepSeek provider. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            provider: "DEEP_SEEK";
+            /** @description Whether an API key is configured (the key itself is never returned). */
+            has_api_key: boolean;
+            /** @description Whether Arize's default model catalog is enabled. */
+            is_default_models_enabled: boolean;
+            /** @description Custom model names configured on this integration. Empty when none. */
+            model_names: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** @description Config for a TypeSafe AI integration. TypeSafe AI integrations are used only by Decision Judge evaluators and cannot be used in prompts, experiments, or other features. TypeSafe AI is a single hosted service, so there is no endpoint field, no custom request headers, and no model list. The API key is write-only and surfaces as `has_api_key`. */
+        TypeSafeAiConfig: {
+            /**
+             * @description Discriminator identifying the TypeSafe AI provider. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            provider: "TYPE_SAFE_AI";
+            /** @description Whether an API key is configured (the key itself is never returned). */
+            has_api_key: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** @description Config for a Perplexity integration. Perplexity integrations are used only by Decision Judge evaluators and cannot be used in prompts, experiments, or other features. Perplexity is a single hosted service, so there is no endpoint field, no custom request headers, and no model list. The API key is write-only and surfaces as `has_api_key`. */
+        PerplexityConfig: {
+            /**
+             * @description Discriminator identifying the Perplexity provider. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            provider: "PERPLEXITY";
+            /** @description Whether an API key is configured (the key itself is never returned). */
+            has_api_key: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /** @description Config for a Cloudflare integration. Cloudflare integrations are used only by Decision Judge evaluators and cannot be used in prompts, experiments, or other features. Requests go to the Cloudflare account named by `account_id`, so there is no endpoint field, no custom request headers, and no model list. The API token is write-only and surfaces as `has_api_key`. */
+        CloudflareConfig: {
+            /**
+             * @description Discriminator identifying the Cloudflare provider. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            provider: "CLOUDFLARE";
+            /** @description Whether an API token is configured (the token itself is never returned). */
+            has_api_key: boolean;
+            /** @description The 32-character Cloudflare account ID. */
+            account_id: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** @description Create config for a Fireworks AI integration. `api_key` is required and is write-only (never returned; it surfaces as `has_api_key` on read). Fireworks is a single hosted service, so there is no endpoint field and no custom request headers. Neither `is_default_models_enabled` nor `model_names` is required: Arize resolves the models the key can reach from the Fireworks account, so an integration created with neither still has a selectable model list. */
         CreateFireworksConfig: {
             /** @description Enable function/tool calling. Defaults to true. */
@@ -10577,6 +14686,54 @@ export interface components {
             is_default_models_enabled?: boolean;
             /** @description Custom model names to make available. Defaults to an empty list. */
             model_names?: string[];
+        };
+        /** @description Create config for a DeepSeek integration. `api_key` is required and is write-only (never returned; it surfaces as `has_api_key` on read). DeepSeek is a single hosted service, so there is no endpoint field and no custom request headers. Neither `is_default_models_enabled` nor `model_names` is required: Arize resolves the models the key can reach from the DeepSeek account, so an integration created with neither still has a selectable model list. */
+        CreateDeepSeekConfig: {
+            /** @description Enable function/tool calling. Defaults to true. */
+            is_function_calling_enabled?: boolean;
+            /**
+             * @description Discriminator identifying the DeepSeek provider. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            provider: "DEEP_SEEK";
+            /** @description DeepSeek API key (write-only, never returned). */
+            api_key: string;
+            /** @description Enable Arize's default model catalog. Defaults to false. */
+            is_default_models_enabled?: boolean;
+            /** @description Custom model names to make available. Defaults to an empty list. */
+            model_names?: string[];
+        };
+        /** @description Create config for a TypeSafe AI integration, used only by Decision Judge evaluators. `api_key` is required and is write-only (never returned; it surfaces as `has_api_key` on read). There is no endpoint field, no custom request headers, and no model list. Creating one returns `400` when this deployment has not enabled the TypeSafe AI provider. This is a deployment setting, separate from the account's Decision Judge access that the evaluator and task endpoints report as `403`. */
+        CreateTypeSafeAiConfig: {
+            /**
+             * @description Discriminator identifying the TypeSafe AI provider. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            provider: "TYPE_SAFE_AI";
+            /** @description TypeSafe AI API key (write-only, never returned). */
+            api_key: string;
+        };
+        /** @description Create config for a Perplexity integration, used only by Decision Judge evaluators. `api_key` is required and is write-only (never returned; it surfaces as `has_api_key` on read). There is no endpoint field, no custom request headers, and no model list. Creating one returns `400` when this deployment has not enabled the Perplexity provider. This is a deployment setting, separate from the account's Decision Judge access that the evaluator and task endpoints report as `403`. */
+        CreatePerplexityConfig: {
+            /**
+             * @description Discriminator identifying the Perplexity provider. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            provider: "PERPLEXITY";
+            /** @description Perplexity API key (write-only, never returned). */
+            api_key: string;
+        };
+        /** @description Create config for a Cloudflare integration, used only by Decision Judge evaluators. `api_key` (a Cloudflare API token) and `account_id` are required. The token is write-only (never returned; it surfaces as `has_api_key` on read). There is no endpoint field, no custom request headers, and no model list. Creating one returns `400` when this deployment has not enabled the Cloudflare provider. This is a deployment setting, separate from the account's Decision Judge access that the evaluator and task endpoints report as `403`. */
+        CreateCloudflareConfig: {
+            /**
+             * @description Discriminator identifying the Cloudflare provider. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            provider: "CLOUDFLARE";
+            /** @description Cloudflare API token (write-only, never returned). */
+            api_key: string;
+            /** @description The 32-character Cloudflare account ID. */
+            account_id: string;
         };
         /**
          * @description The kind of monitor. Determines which type-specific fields apply.
@@ -10824,6 +14981,11 @@ export interface components {
             /** @description Free-form notes attached to the monitor. Omitted when unset. */
             notes?: string;
         };
+        /**
+         * @description The model environment whose data a monitor evaluates.
+         * @enum {string}
+         */
+        MlMonitorEnvironment: "PRODUCTION" | "TRAINING" | "VALIDATION";
         /** @description Uses the model's primary baseline as the comparison dataset. */
         ModelBaselineConfig: {
             /**
@@ -10892,6 +15054,8 @@ export interface components {
             metric: components["schemas"]["DataQualityMetric"];
             /** @description The field the metric is computed over. */
             dimension: components["schemas"]["Dimension"];
+            /** @description The model environment whose data the monitor evaluates. Omitted when the monitor reads an environment other than these. */
+            environment?: components["schemas"]["MlMonitorEnvironment"];
             /** @description The model versions the metric is scoped to. An empty array means all model versions. */
             model_versions: string[];
             /** @description The comparison dataset the metric is evaluated against. Omitted for monitors that evaluate the metric directly rather than by comparison. */
@@ -10911,6 +15075,8 @@ export interface components {
             type?: "PERFORMANCE";
             /** @description The model performance metric this monitor evaluates. */
             metric: components["schemas"]["PerformanceMetric"];
+            /** @description The model environment whose data the monitor evaluates. Omitted when the monitor reads an environment other than these. */
+            environment?: components["schemas"]["MlMonitorEnvironment"];
             /** @description The model versions the metric is scoped to. An empty array means all model versions. */
             model_versions: string[];
             /** @description The positive class used for classification metrics. Omitted when unset. */
@@ -10934,6 +15100,8 @@ export interface components {
             metric: components["schemas"]["DriftMetric"];
             /** @description The feature or output the drift metric is computed over. */
             dimension: components["schemas"]["Dimension"];
+            /** @description The model environment whose data the monitor evaluates. Omitted when the monitor reads an environment other than these. */
+            environment?: components["schemas"]["MlMonitorEnvironment"];
             /** @description The comparison dataset the drift metric is evaluated against. */
             baseline_config: components["schemas"]["BaselineConfig"];
             /** @description The model versions the metric is scoped to. An empty array means all model versions. */
@@ -10953,8 +15121,12 @@ export interface components {
             type?: "CUSTOM_METRIC";
             /** @description The custom metric this monitor evaluates (base64 global ID). */
             custom_metric_id: string;
+            /** @description The model environment whose data the monitor evaluates. Omitted when the monitor reads an environment other than these. */
+            environment?: components["schemas"]["MlMonitorEnvironment"];
             /** @description The model versions the metric is scoped to. An empty array means all model versions. */
             model_versions: string[];
+            /** @description The positive class the custom metric is computed for. Omitted when unset. */
+            positive_class_value?: string;
         } & {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -10987,8 +15159,397 @@ export interface components {
              */
             type: "TRACING";
         };
+        /**
+         * @description The kind of tracing attribute a tracing monitor or filter is computed over.
+         * @enum {string}
+         */
+        TracingAttributeCategory: "SPAN_ATTRIBUTE" | "LLM_EVAL";
+        TracingAttributeInput: {
+            category: components["schemas"]["TracingAttributeCategory"];
+            /**
+             * @description Exact, case-sensitive name of the attribute as it appears in the
+             *     project's recent tracing data. LLM eval names include their scope
+             *     prefix, for example `eval.correctness.score`.
+             */
+            name: string;
+        };
+        ManualSingleThresholdInput: {
+            /**
+             * @description Identifies this threshold as a single, manually-set value. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "MANUAL_SINGLE";
+            /** @description Comparison between the computed metric and `value`. Any operator except `NOT_EQUALS`. */
+            operator: components["schemas"]["ThresholdOperator"];
+            /** @description The value the computed metric is compared against. */
+            value: number;
+        };
+        DynamicSingleThresholdInput: {
+            /**
+             * @description Identifies this threshold as a single value derived from the metric's history. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "DYNAMIC_SINGLE";
+            /** @description The statistical calculation the threshold is derived from. */
+            calculation: components["schemas"]["ThresholdCalculation"];
+            /** @description Comparison between the computed metric and the derived threshold. Any operator except `NOT_EQUALS`. */
+            operator: components["schemas"]["ThresholdOperator"];
+            /** @description Number of deviations from the baseline. Greater than 0 and at most 10. */
+            multiplier: number;
+        };
+        ManualThresholdBoundInput: {
+            /** @description Comparison between the computed metric and this bound. */
+            operator: components["schemas"]["ThresholdOperator"];
+            /** @description The bound value. */
+            value: number;
+        };
+        ManualRangeThresholdInput: {
+            /**
+             * @description Identifies this threshold as a manually-set lower/upper bound range. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "MANUAL_RANGE";
+            /**
+             * @description The lower bound. Its operator must be `GREATER_THAN` or
+             *     `GREATER_THAN_OR_EQUAL`, and its value must be below `upper.value`.
+             */
+            lower: components["schemas"]["ManualThresholdBoundInput"];
+            /** @description The upper bound. Its operator must be `LESS_THAN` or `LESS_THAN_OR_EQUAL`. */
+            upper: components["schemas"]["ManualThresholdBoundInput"];
+        };
+        DynamicThresholdBoundInput: {
+            /** @description Comparison between the computed metric and this bound. */
+            operator: components["schemas"]["ThresholdOperator"];
+            /** @description Number of deviations from the baseline for this bound. Greater than 0 and at most 10. */
+            multiplier: number;
+        };
+        DynamicRangeThresholdInput: {
+            /**
+             * @description Identifies this threshold as a lower/upper bound range derived from the metric's history. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "DYNAMIC_RANGE";
+            /** @description The statistical calculation both bounds are derived from. */
+            calculation: components["schemas"]["ThresholdCalculation"];
+            /** @description The lower bound. Its operator must be `GREATER_THAN` or `GREATER_THAN_OR_EQUAL`. */
+            lower: components["schemas"]["DynamicThresholdBoundInput"];
+            /** @description The upper bound. Its operator must be `LESS_THAN` or `LESS_THAN_OR_EQUAL`. */
+            upper: components["schemas"]["DynamicThresholdBoundInput"];
+        };
+        /**
+         * @description The monitor's threshold, in the same shape a monitor returns. The `type`
+         *     field selects a manual or dynamic threshold, single or a bounded range.
+         */
+        ThresholdConfigInput: components["schemas"]["ManualSingleThresholdInput"] | components["schemas"]["DynamicSingleThresholdInput"] | components["schemas"]["ManualRangeThresholdInput"] | components["schemas"]["DynamicRangeThresholdInput"];
+        /**
+         * @description Operators a monitor's filter can use.
+         * @enum {string}
+         */
+        MonitorFilterInputOperator: "EQUALS" | "NOT_EQUALS" | "GREATER_THAN" | "GREATER_THAN_OR_EQUAL" | "LESS_THAN" | "LESS_THAN_OR_EQUAL" | "CONTAINS" | "CONTAINS_STRING";
+        TracingFilterInput: {
+            /** @description The attribute the filter applies to. */
+            dimension: components["schemas"]["TracingAttributeInput"];
+            /**
+             * @description Comparison applied to the attribute. Numeric attributes support
+             *     `EQUALS`, `NOT_EQUALS`, `GREATER_THAN`, `GREATER_THAN_OR_EQUAL`,
+             *     `LESS_THAN` and `LESS_THAN_OR_EQUAL`; string attributes support
+             *     `EQUALS`, `NOT_EQUALS` and `CONTAINS_STRING`; string-list attributes
+             *     support `CONTAINS`.
+             */
+            operator: components["schemas"]["MonitorFilterInputOperator"];
+            /**
+             * @description Values compared against, at most 100, each 1 to 1000 characters.
+             *     Numeric attributes take decimal strings such as `"0.5"`. The
+             *     `GREATER_THAN`, `GREATER_THAN_OR_EQUAL`, `LESS_THAN` and
+             *     `LESS_THAN_OR_EQUAL` operators take exactly one value.
+             */
+            values: string[];
+        };
+        EmailNotificationConfigInput: {
+            /**
+             * @description Identifies this notification channel as an email address. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "EMAIL";
+            /**
+             * Format: email
+             * @description A valid email address, at most 254 characters, notified on a triggered transition.
+             */
+            email_address: string;
+        };
+        IntegrationNotificationConfigInput: {
+            /**
+             * @description Identifies this notification channel as a connected alert integration. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "INTEGRATION";
+            /** @description The alert integration to notify (base64 global ID). It must belong to the project's organization. */
+            integration_id: string;
+        };
+        WebhookNotificationConfigInput: {
+            /**
+             * @description Identifies this notification channel as a webhook. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "WEBHOOK";
+            /**
+             * @description The webhook to notify (base64 global ID). It must belong to the
+             *     project's organization and is subscribed to every monitor event.
+             */
+            id: string;
+        };
+        /** @description A destination notified on a triggered transition. `type` selects the channel. */
+        NotificationConfigInput: components["schemas"]["EmailNotificationConfigInput"] | components["schemas"]["IntegrationNotificationConfigInput"] | components["schemas"]["WebhookNotificationConfigInput"];
+        DowntimeConfigInput: {
+            /**
+             * Format: date-time
+             * @description When the first downtime window begins, as an RFC 3339 timestamp with an offset.
+             */
+            start: string;
+            /**
+             * @description Length of each downtime window, in seconds. A whole number of hours
+             *     from 1 to 1344, and no longer than `frequency_days`.
+             */
+            duration_seconds: number;
+            /** @description Days between the starts of successive downtime windows, from 1 to 56. */
+            frequency_days: number;
+        };
+        ScheduledRuntimeConfigInput: {
+            /** @description Whether the monitor evaluates only on the schedule below. */
+            enabled: boolean;
+            /**
+             * @description Interval between evaluations, in seconds: 300, 600, 900, 1800, 1 to 24
+             *     hours, 1 to 30 days, 1 to 4 weeks, or 1 to 12 months of 30 days.
+             *     Required when `enabled` is true; defaults to 10800 otherwise.
+             */
+            cadence_seconds?: number;
+            /**
+             * @description Days the monitor may evaluate on, from `0` (Sunday) to `6`
+             *     (Saturday). Required when `enabled` is true. Defaults to every day
+             *     when omitted.
+             */
+            days_of_week?: number[];
+        };
+        /**
+         * @description The kind of ML project field a monitor or filter is computed over. Model
+         *     versions are selected with `model_versions`, not as a dimension or filter.
+         * @enum {string}
+         */
+        MlDimensionCategory: "FEATURE_LABEL" | "TAG" | "PREDICTIONS" | "PREDICTIONS_SCORE" | "PREDICTIONS_CLASS" | "ACTUALS" | "ACTUALS_SCORE" | "ACTUALS_CLASS";
+        MlDimensionInput: {
+            category: components["schemas"]["MlDimensionCategory"];
+            /**
+             * @description Exact, case-sensitive name of the feature, tag, prediction or actual
+             *     in the project's schema for the monitored environment, for example
+             *     `fico_score` or `scorePredictionLabel`.
+             */
+            name: string;
+        };
+        /**
+         * @description External model version IDs the data is limited to, at most 100 with no
+         *     duplicates, each an existing version of the project. Defaults to all
+         *     versions.
+         */
+        MonitorModelVersionsInput: string[];
+        MlFilterInput: {
+            /** @description The field the filter applies to. Embedding features cannot be filtered. */
+            dimension: components["schemas"]["MlDimensionInput"];
+            /**
+             * @description Comparison applied to the field. Numeric fields support `EQUALS`,
+             *     `NOT_EQUALS`, `GREATER_THAN`, `GREATER_THAN_OR_EQUAL`, `LESS_THAN` and
+             *     `LESS_THAN_OR_EQUAL`; categorical fields support `EQUALS`,
+             *     `NOT_EQUALS` and `CONTAINS_STRING`; string-list fields support
+             *     `CONTAINS`.
+             */
+            operator: components["schemas"]["MonitorFilterInputOperator"];
+            /**
+             * @description Values compared against, at most 100, each 1 to 1000 characters.
+             *     Numeric fields take decimal strings such as `"0.5"`. The
+             *     `GREATER_THAN`, `GREATER_THAN_OR_EQUAL`, `LESS_THAN` and
+             *     `LESS_THAN_OR_EQUAL` operators take exactly one value.
+             */
+            values: string[];
+        };
+        ModelBaselineConfigInput: {
+            /**
+             * @description Compare against the project's primary baseline. Rejected when the
+             *     project has no primary baseline.
+             *      (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "MODEL_BASELINE";
+            /** @description Filters narrowing the comparison dataset, on fields in the monitored data. At most 25. Defaults to no filters. */
+            filters?: components["schemas"]["MlFilterInput"][];
+        };
+        FixedCustomBaselineWindowInput: {
+            /**
+             * @description Compare against data between two timestamps. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "FIXED";
+            /**
+             * Format: date-time
+             * @description Start of the comparison range, with a UTC offset. Must be before `fixed_end_date`.
+             */
+            fixed_start_date: string;
+            /**
+             * Format: date-time
+             * @description End of the comparison range, with a UTC offset.
+             */
+            fixed_end_date: string;
+        };
+        MovingCustomBaselineWindowInput: {
+            /**
+             * @description Compare against a window that moves with the evaluation time. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "MOVING";
+            /** @description Length of the moving window, in seconds. A whole number of hours from 1 to 19710. */
+            moving_window_seconds: number;
+            /** @description How far before the evaluation time the moving window ends, in seconds. A whole number of hours from 0 to 19710. */
+            moving_window_delay_seconds: number;
+        };
+        /** @description The custom comparison window. `type` selects a fixed range or a moving window. */
+        CustomBaselineWindowInput: components["schemas"]["FixedCustomBaselineWindowInput"] | components["schemas"]["MovingCustomBaselineWindowInput"];
+        CustomBaselineConfigInput: {
+            /**
+             * @description Compare against a fixed or moving window of production data. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "CUSTOM_BASELINE";
+            /** @description The production date range or rolling window compared against. */
+            window: components["schemas"]["CustomBaselineWindowInput"];
+            model_versions?: components["schemas"]["MonitorModelVersionsInput"];
+            /** @description Filters narrowing the comparison dataset, on fields in the project's production data. At most 25. Defaults to no filters. */
+            filters?: components["schemas"]["MlFilterInput"][];
+        };
+        /**
+         * @description The comparison dataset a metric is evaluated against. `type` selects the
+         *     project's primary baseline or a custom production window.
+         */
+        BaselineConfigInput: components["schemas"]["ModelBaselineConfigInput"] | components["schemas"]["CustomBaselineConfigInput"];
+        /**
+         * @description The performance metrics a monitor can be created with: every
+         *     `PerformanceMetric` except `MASE` and the fairness metrics
+         *     `DISPARATE_IMPACT`, `FALSE_POSITIVE_RATE_PARITY` and `RECALL_PARITY`,
+         *     which cannot be monitored.
+         * @enum {string}
+         */
+        PerformanceMetricInput: "ACCURACY" | "CALIBRATION" | "F_1" | "FALSE_NEGATIVE_DENSITY" | "FALSE_NEGATIVE_RATE" | "FALSE_POSITIVE_RATE" | "PRECISION" | "RECALL" | "SENSITIVITY" | "SPECIFICITY" | "MICRO_AVERAGED_PRECISION" | "MACRO_AVERAGED_PRECISION" | "MULTI_CLASS_PRECISION" | "MICRO_AVERAGED_RECALL" | "MACRO_AVERAGED_RECALL" | "MULTI_CLASS_RECALL" | "ACTUALS_AVERAGE" | "MAE" | "MAPE" | "MEAN_ERROR" | "MSE" | "PREDICTION_AVERAGE" | "RMSE" | "R_SQUARED" | "SMAPE" | "WAPE" | "AUC" | "LOG_LOSS" | "NDCG" | "PR_AUC" | "GROUP_AUC" | "MRR" | "RANKING_MAP" | "RANKING_RECALL" | "RANKING_PRECISION";
+        /** @description The field an `UpdateMonitorFilterInput` filter applies to. */
+        UpdateMonitorFilterDimensionInput: {
+            category: components["schemas"]["DimensionCategory"];
+            /** @description Exact, case-sensitive name of the field. Required on a changed filter. */
+            name?: string;
+        };
+        /**
+         * @description A filter of `PATCH /v2/monitors/{monitor_id}`. It accepts every filter a
+         *     `GET` returns.
+         */
+        UpdateMonitorFilterInput: {
+            /**
+             * @description The field the filter applies to. A changed filter takes the categories
+             *     `POST /v2/monitors` takes for the monitor's type and a `name`.
+             */
+            dimension: components["schemas"]["UpdateMonitorFilterDimensionInput"];
+            /**
+             * @description Comparison applied to the field. A changed filter takes the operators
+             *     of `MonitorFilterInputOperator` that the field's data type supports.
+             */
+            operator: components["schemas"]["FilterOperator"];
+            /**
+             * @description Values compared against. A changed filter takes 1 to 100 values, each
+             *     1 to 1000 characters.
+             */
+            values: string[];
+        };
+        UpdateModelBaselineConfigInput: {
+            /**
+             * @description Keep comparing against the monitor's current model baseline. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "MODEL_BASELINE";
+            /** @description Filters narrowing the comparison dataset, on fields in the monitored data. Omitting the list removes every stored filter, so send the list a `GET` returns to keep them. A list equal to the one a `GET` returns keeps every stored filter. A changed list removes each stored filter it does not send, including one a `GET` does not show. A list that adds a filter holds at most 25, and a filter it adds must not repeat an earlier entry. */
+            filters?: components["schemas"]["UpdateMonitorFilterInput"][];
+        };
+        UpdateFixedCustomBaselineWindowInput: {
+            /**
+             * @description Compare against data between two timestamps. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "FIXED";
+            /**
+             * Format: date-time
+             * @description Start of the comparison range, with a UTC offset. A changed window
+             *     starts before `fixed_end_date`.
+             */
+            fixed_start_date: string;
+            /**
+             * Format: date-time
+             * @description End of the comparison range, with a UTC offset.
+             */
+            fixed_end_date: string;
+        };
+        UpdateMovingCustomBaselineWindowInput: {
+            /**
+             * @description Compare against a window that moves with the evaluation time. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "MOVING";
+            /**
+             * @description Length of the moving window, in seconds. A changed window takes a
+             *     whole number of hours from 1 to 19710.
+             */
+            moving_window_seconds: number;
+            /**
+             * @description How far before the evaluation time the moving window ends, in seconds.
+             *     A changed window takes a whole number of hours from 0 to 19710.
+             */
+            moving_window_delay_seconds: number;
+        };
+        /**
+         * @description The custom comparison window sent to `PATCH /v2/monitors/{monitor_id}`.
+         *     It accepts every window a `GET` returns. A window equal to the one a
+         *     `GET` returns is kept as stored, and any other window follows the bounds
+         *     on its fields.
+         */
+        UpdateCustomBaselineWindowInput: components["schemas"]["UpdateFixedCustomBaselineWindowInput"] | components["schemas"]["UpdateMovingCustomBaselineWindowInput"];
+        UpdateCustomBaselineConfigInput: {
+            /**
+             * @description Compare against a fixed or moving window of production data. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "CUSTOM_BASELINE";
+            /** @description The production date range or rolling window compared against. */
+            window: components["schemas"]["UpdateCustomBaselineWindowInput"];
+            /**
+             * @description External model version IDs the comparison dataset is limited to.
+             *     Omitting the list removes every stored version, so the comparison
+             *     dataset covers every version. Send the list a `GET` returns to keep
+             *     them. A list equal to the one a `GET` returns
+             *     keeps the stored versions. A changed list replaces them and keeps each
+             *     version a `GET` shows as stored. Every other version must be an
+             *     existing version of the project that the list does not repeat, and a
+             *     list that adds one holds at most 100. A changed list returns `422` for
+             *     a monitor whose comparison dataset stores its versions on its filters,
+             *     which a `GET` shows in both `baseline_config.filters` and
+             *     `baseline_config.model_versions`. On such a monitor, a request that
+             *     omits the list returns `422` too.
+             */
+            model_versions?: string[];
+            /** @description Filters narrowing the comparison dataset, on fields in the project's production data. Omitting the list removes every stored filter, so send the list a `GET` returns to keep them. A list equal to the one a `GET` returns keeps every stored filter. A changed list removes each stored filter it does not send, including one a `GET` does not show. A list that adds a filter holds at most 25, and a filter it adds must not repeat an earlier entry. */
+            filters?: components["schemas"]["UpdateMonitorFilterInput"][];
+        };
+        /**
+         * @description The comparison dataset sent to `PATCH /v2/monitors/{monitor_id}`. `type`
+         *     must match the monitor's stored comparison dataset.
+         */
+        UpdateBaselineConfigInput: components["schemas"]["UpdateModelBaselineConfigInput"] | components["schemas"]["UpdateCustomBaselineConfigInput"];
         OrganizationMembership: {
-            /** @description Unique identifier for the membership record */
+            /**
+             * @description Unique identifier for the membership record. It identifies the current
+             *     role assignment, so it changes when the member's role is replaced.
+             */
             id: components["schemas"]["Id"];
             /** @description The unique identifier of the user */
             user_id: components["schemas"]["Id"];
@@ -11060,7 +15621,7 @@ export interface components {
          * @description Result of a DELETE /v2/spans request.
          *
          *     `deleted_span_ids` lists every span ID confirmed deleted. `not_deleted_span_ids`
-         *     lists every requested span ID that was **not** deleted.
+         *     lists every requested span ID without a confirmed deletion.
          *
          *     `completed` indicates whether the server fully processed all data for the
          *     request — **not** whether all spans were found and deleted. A span may appear
@@ -11071,32 +15632,33 @@ export interface components {
          *     `deleted_span_ids` or `not_deleted_span_ids`. No retry is needed.
          *
          *     When `completed` is `false`, the server could not fully process all data.
-         *     Some IDs in `not_deleted_span_ids` may still be deletable — retry the
-         *     original full request to resolve them. The delete is idempotent.
+         *     Some spans may already have been deleted. The delete is idempotent. If you
+         *     know when the spans started, retry with narrower time ranges. You can also
+         *     try fewer IDs per request. To finish the original delete, cover all original
+         *     IDs and the original time range across the smaller requests.
          */
         DeleteSpansResponse: {
             /**
              * @description `true` when the server fully processed all data for the request — both
              *     lists are complete and no retry is needed. `false` when processing could
-             *     not fully complete; retry the original request. Note: `completed` reflects
+             *     not fully complete and you need to retry. Note: `completed` reflects
              *     whether all data was processed, not whether all requested spans existed.
              */
             completed: boolean;
             /** @description Span IDs confirmed deleted in this request. */
             deleted_span_ids: string[];
             /**
-             * @description Requested span IDs that were not deleted. When `completed` is `true`,
-             *     these were not found in the system (never ingested or already deleted).
-             *     When `completed` is `false`, some IDs may not have been reached — retry
-             *     to resolve them.
+             * @description Requested span IDs without a confirmed deletion. If `completed` is
+             *     `true`, these IDs were not found. If `completed` is `false`, some of
+             *     these spans may already have been deleted.
              */
             not_deleted_span_ids: string[];
         };
         /**
          * @description RFC 9457 Problem Details extended with span delete context. Returned when the
-         *     request fails after partially completing, so the caller knows which IDs were
-         *     already deleted and which still need to be retried. The delete operation is
-         *     idempotent — retrying the original full request is safe.
+         *     server cannot finish the request. The response lists confirmed deletions and
+         *     IDs without confirmation. Retrying the original request is safe because
+         *     the delete is idempotent.
          */
         DeleteSpansProblem: components["schemas"]["Problem"] & {
             /**
@@ -11105,8 +15667,8 @@ export interface components {
              */
             deleted_span_ids?: string[];
             /**
-             * @description Span IDs that were not deleted before the failure occurred. Retry the
-             *     original request to attempt deletion of these IDs.
+             * @description Requested span IDs without a confirmed deletion. Some may already
+             *     have been deleted. Retry the original request to finish processing.
              */
             not_deleted_span_ids?: string[];
         };
@@ -11245,22 +15807,79 @@ export interface components {
             run_configuration: components["schemas"]["RunConfigurationRequest"];
         };
         /**
-         * @description PATCH body for `TEMPLATE_EVALUATION` and `CODE_EVALUATION` tasks. The two
-         *     types share the same updatable shape; the server derives the task type
-         *     from the URL's task record. At least one field must be provided.
+         * @description Request body for creating a `DECISION_JUDGE_EVALUATION` task. Requires at
+         *     least one Decision Judge evaluator and exactly one of `project_id` or
+         *     `dataset_id`. Dataset tasks require `experiment_ids`. The task evaluates
+         *     single spans, so only the span shape (`query_filter`, per-evaluator
+         *     `column_mappings`/`query_filter`) is accepted. `query_filters` and
+         *     `query_mappings` return 422.
+         *     Returns 403 when Decision Judge evaluators are not enabled for the account.
+         */
+        CreateDecisionJudgeEvaluationTaskRequest: {
+            /** @description Task name */
+            name: string;
+            /**
+             * @description Project identifier (base64). Required when `dataset_id` is not provided.
+             *     Mutually exclusive with `dataset_id`.
+             */
+            project_id?: string;
+            /**
+             * @description Dataset identifier (base64). Required when `project_id` is not provided.
+             *     Mutually exclusive with `project_id`.
+             */
+            dataset_id?: string;
+            /**
+             * @description Experiment identifiers (base64). Required when `dataset_id` is provided
+             *     and omitted for project-based tasks.
+             */
+            experiment_ids?: string[];
+            /** @description Sampling rate between 0 and 1. */
+            sampling_rate?: number;
+            /** @description Whether the task runs continuously on incoming spans. */
+            is_continuous?: boolean;
+            /** @description Task-level query filter applied to all evaluated spans. */
+            query_filter?: string;
+            /**
+             * @description Decision Judge evaluators to attach (at least one required). Every
+             *     evaluator must be a `DECISION_JUDGE` evaluator. A list that mixes
+             *     Decision Judge and other evaluator kinds returns 400; a list with only
+             *     other evaluator kinds returns 422.
+             */
+            evaluators: components["schemas"]["SpanEvaluatorInput"][];
+            /**
+             * @description Task type discriminator. Must be `"DECISION_JUDGE_EVALUATION"`. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "DECISION_JUDGE_EVALUATION";
+        };
+        /**
+         * @description PATCH body for `TEMPLATE_EVALUATION`, `CODE_EVALUATION` and
+         *     `DECISION_JUDGE_EVALUATION` tasks. The types share the same updatable shape;
+         *     the server derives the task type from the URL's task record. At least one
+         *     field must be provided.
          *
          *     Evaluators carry one of two mutually exclusive shapes depending on their data
          *     granularity. Span evaluators use task-level `query_filter` plus per-evaluator
          *     `column_mappings`/`query_filter`. Trace/session evaluators use task-level
          *     `query_filters` plus per-evaluator `query_mappings`. Mixing the two shapes
          *     returns 400.
+         *
+         *     `DECISION_JUDGE_EVALUATION` tasks accept only the span shape and only
+         *     Decision Judge evaluators. Sending `query_filters` or `query_mappings`
+         *     returns 422.
          */
         UpdateEvaluationTaskRequest: {
             /** @description New task name. */
             name?: string;
-            /** @description Sampling rate between 0 and 1. Only applicable for project-based tasks. */
+            /**
+             * @description Sampling rate between 0 and 1. Only for project-based tasks. Returns
+             *     422 on dataset-based tasks.
+             */
             sampling_rate?: number;
-            /** @description Whether the task runs continuously. Only applicable for project-based tasks. */
+            /**
+             * @description Whether the task runs continuously. Only for project-based tasks.
+             *     `true` returns 422 on dataset-based tasks.
+             */
             is_continuous?: boolean;
             /**
              * @description Task-level query filter (span shape). Pass `null` to clear. Mutually
@@ -11298,7 +15917,8 @@ export interface components {
             pagination: components["schemas"]["PaginationMetadata"];
         };
         /**
-         * @description Trigger request for `TEMPLATE_EVALUATION` or `CODE_EVALUATION` tasks.
+         * @description Trigger request for `TEMPLATE_EVALUATION`, `CODE_EVALUATION` or
+         *     `DECISION_JUDGE_EVALUATION` tasks.
          *     `data_start_time` and `data_end_time` together must span no more than 30 days.
          *     `data_start_time` must be before `data_end_time`.
          */
@@ -11325,7 +15945,9 @@ export interface components {
             override_evaluations?: boolean;
             /**
              * @description Experiment identifiers (base64) to run against. Only for dataset-based
-             *     `TEMPLATE_EVALUATION` / `CODE_EVALUATION` tasks.
+             *     tasks. Each experiment must belong to the task's dataset. Returns 422
+             *     on project-based tasks, or when an experiment belongs to another
+             *     dataset.
              */
             experiment_ids?: string[];
         };
@@ -11454,6 +16076,94 @@ export interface components {
                  *     }
                  */
                 "application/json": components["schemas"]["ListAiIntegrationsResponse"];
+            };
+        };
+        /** @description Returns the created alignment run */
+        AlignmentRun: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["AlignmentRun"];
+            };
+        };
+        /** @description Returns the new alignment task */
+        AlignmentTask: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "id": "T25saW5lVGFzazoxMjphQmNE",
+                 *       "created_at": "2026-02-13T21:27:19.055Z",
+                 *       "updated_at": "2026-02-13T21:27:19.055Z",
+                 *       "name": "Hallucination judge alignment",
+                 *       "dataset_id": "RGF0YXNldDoxMjM0NQ==",
+                 *       "judge_label_column": "eval.hallucination.label",
+                 *       "annotation_column": "annotation.hallucination.label",
+                 *       "alignment_function": "EXACT_MATCH"
+                 *     }
+                 */
+                "application/json": components["schemas"]["AlignmentTask"];
+            };
+        };
+        /** @description Returns the existing task with the same dataset, columns, and comparison function */
+        ExistingAlignmentTask: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "id": "T25saW5lVGFzazoxMjphQmNE",
+                 *       "created_at": "2026-01-04T09:12:44.218Z",
+                 *       "updated_at": "2026-01-04T09:12:44.218Z",
+                 *       "name": "Hallucination judge alignment",
+                 *       "dataset_id": "RGF0YXNldDoxMjM0NQ==",
+                 *       "judge_label_column": "eval.hallucination.label",
+                 *       "annotation_column": "annotation.hallucination.label",
+                 *       "alignment_function": "EXACT_MATCH"
+                 *     }
+                 */
+                "application/json": components["schemas"]["AlignmentTask"];
+            };
+        };
+        /** @description Returns a list of alignment runs */
+        ListAlignmentRunsResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ListAlignmentRunsResponse"];
+            };
+        };
+        /** @description Returns a list of alignment task objects */
+        ListAlignmentTasksResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "alignment_tasks": [
+                 *         {
+                 *           "id": "T25saW5lVGFzazoxMjphQmNE",
+                 *           "created_at": "2026-02-13T21:27:19.055Z",
+                 *           "updated_at": "2026-02-13T21:27:19.055Z",
+                 *           "name": "Hallucination judge alignment",
+                 *           "dataset_id": "RGF0YXNldDoxMjM0NQ==",
+                 *           "judge_label_column": "eval.hallucination.label",
+                 *           "annotation_column": "annotation.hallucination.label",
+                 *           "alignment_function": "EXACT_MATCH"
+                 *         }
+                 *       ],
+                 *       "pagination": {
+                 *         "has_more": false
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ListAlignmentTasksResponse"];
             };
         };
         /** @description An annotation config object */
@@ -11954,6 +16664,59 @@ export interface components {
                 "application/json": components["schemas"]["ListAuditLogsResponse"];
             };
         };
+        /** @description Returns a dashboard with its tags and published widgets. */
+        Dashboard: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Dashboard"];
+            };
+        };
+        /** @description Dashboard deleted successfully. */
+        DeleteDashboardResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content?: never;
+        };
+        /** @description Returns a list of dashboards in the space. */
+        ListDashboardsResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "dashboards": [
+                 *         {
+                 *           "id": "RGFzaGJvYXJkOjQ1Ng==",
+                 *           "space_id": "U3BhY2U6MTAx",
+                 *           "name": "Model quality overview",
+                 *           "status": "ACTIVE",
+                 *           "timezone": "America/Los_Angeles",
+                 *           "start_time": null,
+                 *           "end_time": null,
+                 *           "time_series_data_granularity": "hour",
+                 *           "time_range_key": "7d",
+                 *           "created_at": "2026-10-20T09:30:00Z",
+                 *           "creator_user_id": "VXNlcjo3ODk=",
+                 *           "tags": [
+                 *             {
+                 *               "id": "VGFnOjE1",
+                 *               "name": "production"
+                 *             }
+                 *           ]
+                 *         }
+                 *       ],
+                 *       "pagination": {
+                 *         "has_more": false
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ListDashboardsResponse"];
+            };
+        };
         /**
          * @description Annotations written successfully.
          *     The annotations have been accepted and will be written. Visibility in read queries may lag by a short interval.
@@ -12249,6 +17012,48 @@ export interface components {
             };
             content?: never;
         };
+        /** @description Processing incomplete. Retry the full original request to finish processing. */
+        DeleteExperimentRunsError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "status": 503,
+                 *       "title": "Service Unavailable",
+                 *       "detail": "Processing incomplete. Retry the full request.",
+                 *       "completed": false,
+                 *       "deleted_run_ids": [
+                 *         "550e8400-e29b-41d4-a716-446655440000"
+                 *       ],
+                 *       "not_deleted_run_ids": [
+                 *         "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+                 *       ]
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["DeleteExperimentRunsProblem"];
+            };
+        };
+        /** @description All requested runs are confirmed absent and experiment updates have completed. */
+        DeleteExperimentRunsResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "completed": true,
+                 *       "deleted_run_ids": [
+                 *         "550e8400-e29b-41d4-a716-446655440000",
+                 *         "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+                 *       ],
+                 *       "not_deleted_run_ids": []
+                 *     }
+                 */
+                "application/json": components["schemas"]["DeleteExperimentRunsResponse"];
+            };
+        };
         /** @description An experiment object */
         Experiment: {
             headers: {
@@ -12390,6 +17195,15 @@ export interface components {
                 "application/json": components["schemas"]["Integration"];
             };
         };
+        /** @description Invalid request. When uploaded client certificate material is rejected, `code` says why. */
+        IntegrationBadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["IntegrationBadRequestProblem"];
+            };
+        };
         /** @description A paginated, polymorphic list of integrations. */
         ListIntegrationsResponse: {
             headers: {
@@ -12398,6 +17212,22 @@ export interface components {
             content: {
                 "application/json": components["schemas"]["ListIntegrationsResponse"];
             };
+        };
+        /** @description The outcome of the test request */
+        TriggerIntegrationTestResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["TriggerIntegrationTestResponse"];
+            };
+        };
+        /** @description Monitor successfully deleted */
+        DeleteMonitorResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content?: never;
         };
         /** @description Returns a list of monitor objects */
         ListMonitorsResponse: {
@@ -13168,7 +17998,15 @@ export interface components {
                  *       "name": "LLM Evaluation",
                  *       "description": "Space for evaluating LLM performance",
                  *       "created_at": "2024-01-01T12:00:00Z",
-                 *       "is_private": false
+                 *       "is_private": false,
+                 *       "default_llm_integration": {
+                 *         "integration_id": "TGxtSW50ZWdyYXRpb246MTIz",
+                 *         "model_name": "claude-sonnet-4"
+                 *       },
+                 *       "ml_models_enabled": true,
+                 *       "gradient_start_color": "#3B82F6",
+                 *       "gradient_end_color": "#8B5CF6",
+                 *       "default_agent_runtime": null
                  *     }
                  */
                 "application/json": components["schemas"]["Space"];
@@ -13182,10 +18020,8 @@ export interface components {
             content?: never;
         };
         /**
-         * @description Fatal mid-request error. Returned as `503 Service Unavailable` when the
-         *     server encountered an unrecoverable error after partially processing the
-         *     request. The caller should retry the original full request — the delete
-         *     operation is idempotent.
+         * @description The server could not finish the request. It may have deleted some spans.
+         *     Retrying the original request is safe because the delete is idempotent.
          */
         DeleteSpansError: {
             headers: {
@@ -13196,7 +18032,7 @@ export interface components {
                  * @example {
                  *       "status": 503,
                  *       "title": "Service Unavailable",
-                 *       "detail": "Result incomplete: inspect deleted_span_ids, then retry the full request.",
+                 *       "detail": "The delete did not finish in time. Some spans may have been deleted. If you know when the spans started, retry with a narrower time range.",
                  *       "type": "https://arize.com/docs/ax/rest-reference/errors#service-unavailable",
                  *       "deleted_span_ids": [
                  *         "a1b2c3d4e5f6a7b8"
@@ -13834,6 +18670,62 @@ export interface components {
                 "application/json": components["schemas"]["WebhookSubscription"];
             };
         };
+        /** @description Widget successfully deleted. */
+        DeleteWidgetResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content?: never;
+        };
+        /** @description Returns a list of widget summaries for the dashboard. */
+        ListDashboardWidgetsResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "widgets": [
+                 *         {
+                 *           "id": "TGluZUNoYXJ0V2lkZ2V0OjEyMw==",
+                 *           "title": "Latency over time",
+                 *           "type": "LINE_CHART",
+                 *           "grid_position": [
+                 *             1,
+                 *             1,
+                 *             7,
+                 *             5
+                 *           ]
+                 *         },
+                 *         {
+                 *           "id": "VGV4dFdpZGdldDoxMjQ=",
+                 *           "title": "Investigation notes",
+                 *           "type": "TEXT",
+                 *           "grid_position": [
+                 *             7,
+                 *             1,
+                 *             11,
+                 *             3
+                 *           ]
+                 *         }
+                 *       ],
+                 *       "pagination": {
+                 *         "has_more": false
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ListDashboardWidgetsResponse"];
+            };
+        };
+        /** @description Returns one dashboard widget with its type-specific configuration. */
+        Widget: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Widget"];
+            };
+        };
         /** @description Invalid request */
         BadRequest: {
             headers: {
@@ -13886,6 +18778,15 @@ export interface components {
                  *     }
                  */
                 "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Insufficient permissions, the account's plan doesn't include this capability, or the account has reached its plan's limit */
+        ForbiddenOrPlanUpgradeRequired: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ForbiddenProblem"];
             };
         };
         /** @description Not found */
@@ -14084,6 +18985,16 @@ export interface components {
          */
         AiIntegrationIdPathParam: components["schemas"]["Id"];
         /**
+         * @description Return only AI integrations of this provider. When omitted, integrations of every provider except `TYPE_SAFE_AI`, `PERPLEXITY`, and `CLOUDFLARE` are returned. Those providers are used only by Decision Judge evaluators and are listed only when requested here.
+         * @example CLOUDFLARE
+         */
+        AiIntegrationProviderQueryParam: components["schemas"]["AiIntegrationProvider"];
+        /**
+         * @description The unique alignment task identifier (base64)
+         * @example T25saW5lVGFzazoxMjphQmNE
+         */
+        AlignmentTaskIdPathParam: components["schemas"]["Id"];
+        /**
          * @description The unique annotation config identifier (base64)
          * @example QW5ub3RhdGlvbkNvbmZpZzoxMjM0NQ==
          */
@@ -14120,10 +19031,54 @@ export interface components {
          */
         ApiKeyTypeQueryParam: components["schemas"]["ApiKeyType"];
         /**
+         * @description Filter results to exact, case-sensitive operation names. Repeat this parameter to select more than one name. Keep the same names when requesting the next page.
+         * @example [
+         *       "createUserApiKey",
+         *       "revokeApiKey"
+         *     ]
+         */
+        OperationNameQueryParam: string[];
+        /**
          * @description Filter results to a specific operation type.
          * @example MUTATION
          */
         OperationTypeQueryParam: components["schemas"]["AuditLogOperationType"];
+        /**
+         * @description The Relay global ID of the dashboard.
+         * @example RGFzaGJvYXJkOjEyMzQ1
+         */
+        DashboardIdPathParam: components["schemas"]["Id"];
+        /**
+         * @description The column to sort dashboards by, either `NAME` or `CREATED_AT`. Defaults to `NAME` if omitted.
+         * @example NAME
+         */
+        DashboardSortColumnQueryParam: "NAME" | "CREATED_AT";
+        /**
+         * @description The sort direction, either `ASC` or `DESC`. Defaults to `ASC` if omitted.
+         * @example ASC
+         */
+        DashboardSortDirQueryParam: "ASC" | "DESC";
+        /**
+         * @description Filter dashboards by status, either `ACTIVE` or `INACTIVE`. Defaults to
+         *     `ACTIVE` if omitted. Deleted dashboards are never returned.
+         * @example ACTIVE
+         */
+        DashboardStatusQueryParam: "ACTIVE" | "INACTIVE";
+        /**
+         * @description Filter widgets by creation status, either `DRAFT` or `PUBLISHED`. Defaults to `PUBLISHED` if omitted.
+         * @example PUBLISHED
+         */
+        WidgetCreationStatusQueryParam: components["schemas"]["WidgetCreationStatus"];
+        /**
+         * @description The Relay global ID of the widget.
+         * @example TGluZUNoYXJ0V2lkZ2V0OjEyMzQ1
+         */
+        WidgetIdPathParam: components["schemas"]["Id"];
+        /**
+         * @description Filter widgets by type, for example `LINE_CHART`. If omitted, widgets of every type are returned.
+         * @example LINE_CHART
+         */
+        WidgetTypeQueryParam: components["schemas"]["WidgetType"];
         /**
          * @description The unique dataset identifier (base64)
          * @example RGF0YXNldDoxMjM0NQ==
@@ -14140,15 +19095,33 @@ export interface components {
          */
         DatasetVersionIdQueryParam: components["schemas"]["Id"];
         /**
+         * @description The dataset to list for (base64 identifier (base64))
+         * @example RGF0YXNldDoxMjM0NQ==
+         */
+        RequiredDatasetIdQueryParam: components["schemas"]["Id"];
+        /**
          * @description The unique evaluator identifier (base64)
          * @example RXZhbHVhdG9yOjEyMzQ1
          */
         EvaluatorIdPathParam: components["schemas"]["Id"];
         /**
+         * @description Limit the results to runs that scored a version of this evaluator. Omit to
+         *     return runs for every evaluator measured against the task.
+         * @example RXZhbHVhdG9yOjEyMzQ1
+         */
+        EvaluatorIdQueryParam: components["schemas"]["Id"];
+        /**
          * @description The unique evaluator version identifier (base64)
          * @example RXZhbHVhdG9yVmVyc2lvbjoxMjM0NQ==
          */
         EvaluatorVersionIdPathParam: components["schemas"]["Id"];
+        /**
+         * @description Return only evaluators of this type. When omitted, evaluators of every
+         *     type except `DECISION_JUDGE` are returned. Pass `DECISION_JUDGE` to list
+         *     Decision Judge evaluators.
+         * @example DECISION_JUDGE
+         */
+        EvaluatorTypeQueryParam: components["schemas"]["EvaluatorType"];
         /**
          * @description Return the evaluator with this specific version (base64 identifier (base64)). If omitted, returns the latest version.
          * @example RXZhbHVhdG9yVmVyc2lvbjoxMjM0NQ==
@@ -14164,6 +19137,11 @@ export interface components {
          * @example TGxtSW50ZWdyYXRpb246MTI6YUJjRA==
          */
         IntegrationIdPathParam: components["schemas"]["Id"];
+        /**
+         * @description Return only `LLM` integrations of this provider. Implies `type=LLM`; any other `type` returns `400`. When omitted, integrations of every provider except `AZURE_OPEN_AI`, `TYPE_SAFE_AI`, `PERPLEXITY`, and `CLOUDFLARE` are returned. Those providers require an explicit filter.
+         * @example CLOUDFLARE
+         */
+        IntegrationProviderQueryParam: components["schemas"]["LlmIntegrationProvider"];
         /** @description Filter the list to a single integration type. When omitted, `LLM` and `AGENT` integrations are returned; `EVALUATOR` integrations must be requested explicitly with `type=EVALUATOR`. Each item carries its `type` for client-side discrimination. */
         IntegrationTypeQueryParam: components["schemas"]["IntegrationType"];
         /**
@@ -14337,12 +19315,15 @@ export interface components {
          */
         TaskRunIdPathParam: components["schemas"]["Id"];
         /**
-         * @description Filter by run status: PENDING, RUNNING, COMPLETED, FAILED, CANCELLED
+         * @description Filter by run status: PENDING, RUNNING, COMPLETED, FAILED, CANCELLED, PARTIAL_COMPLETED. PARTIAL_COMPLETED matches runs that stopped partway on an error after writing some evaluations. CANCELLED currently also matches those runs, since responses report them as CANCELLED.
          * @example COMPLETED
          */
         TaskRunStatusQueryParam: components["schemas"]["TaskRunStatus"];
         /**
-         * @description Filter by task type: TEMPLATE_EVALUATION, CODE_EVALUATION, or RUN_EXPERIMENT
+         * @description Filter by task type: TEMPLATE_EVALUATION, CODE_EVALUATION, RUN_EXPERIMENT,
+         *     or DECISION_JUDGE_EVALUATION. When omitted, RUN_EXPERIMENT and
+         *     DECISION_JUDGE_EVALUATION tasks are not returned. Pass
+         *     `DECISION_JUDGE_EVALUATION` to list Decision Judge evaluation tasks.
          * @example TEMPLATE_EVALUATION
          */
         TaskTypeQueryParam: components["schemas"]["TaskType"];
@@ -14369,9 +19350,9 @@ export interface components {
          */
         WebhookIdPathParam: components["schemas"]["Id"];
         /**
-         * @description Filter subscriptions to one prompt or evaluator. Must be paired with
-         *     `source_type`. When both filters are omitted, subscriptions from every
-         *     readable supported source are returned.
+         * @description Filter subscriptions to one prompt, evaluator, evaluation task, or space.
+         *     Must be paired with `source_type`. When both filters are omitted,
+         *     subscriptions from every readable supported source are returned.
          * @example UHJvbXB0OjEyMzQ1
          */
         WebhookSourceIdQueryParam: components["schemas"]["Id"];
@@ -14500,6 +19481,27 @@ export interface components {
                  *     }
                  */
                 "application/json": components["schemas"]["UpdateAiIntegrationRequest"];
+            };
+        };
+        /** @description Body containing alignment run parameters. */
+        CreateAlignmentRunRequestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAlignmentRunRequest"];
+            };
+        };
+        /** @description Parameters for creating an alignment task. */
+        CreateAlignmentTaskRequestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "dataset_id": "RGF0YXNldDoxMjM0NQ==",
+                 *       "name": "Hallucination judge alignment",
+                 *       "judge_label_column": "eval.hallucination.label",
+                 *       "annotation_column": "annotation.hallucination.label",
+                 *       "alignment_function": "EXACT_MATCH"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateAlignmentTaskRequest"];
             };
         };
         /** @description Body containing annotation config creation parameters */
@@ -14644,6 +19646,35 @@ export interface components {
                 "application/json": components["schemas"]["RefreshApiKeyRequest"];
             };
         };
+        /** @description Body containing dashboard creation parameters */
+        CreateDashboardRequestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "space_id": "U3BhY2U6MTIzNDU=",
+                 *       "name": "Production Overview",
+                 *       "timezone": "America/Los_Angeles",
+                 *       "start_time": "2024-01-01T00:00:00Z",
+                 *       "end_time": "2024-01-08T00:00:00Z",
+                 *       "time_series_data_granularity": "hour",
+                 *       "time_range_key": "7d"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateDashboardRequest"];
+            };
+        };
+        /** @description Body containing the dashboard fields to update */
+        UpdateDashboardRequestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Production Overview",
+                 *       "time_range_key": "14d"
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateDashboardRequest"];
+            };
+        };
         /** @description Body containing dataset example annotation batch */
         AnnotateDatasetExamplesRequestBody: {
             content: {
@@ -14774,7 +19805,8 @@ export interface components {
         /**
          * @description Body containing evaluator creation parameters with an initial version.
          *
-         *     `type: TEMPLATE`, `type: CODE`, and `type: REMOTE` are accepted on creation.
+         *     `type: TEMPLATE`, `type: CODE`, `type: REMOTE`, and `type: DECISION_JUDGE` are
+         *     accepted on creation.
          */
         CreateEvaluatorRequestBody: {
             content: {
@@ -14869,6 +19901,20 @@ export interface components {
                 "application/json": components["schemas"]["CreateExperimentRequest"];
             };
         };
+        /** @description IDs of runs to remove from the experiment. */
+        DeleteExperimentRunsRequestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "run_ids": [
+                 *         "550e8400-e29b-41d4-a716-446655440000",
+                 *         "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["DeleteExperimentRunsRequest"];
+            };
+        };
         /** @description Body containing experiment runs to append to the experiment */
         InsertExperimentRunsRequestBody: {
             content: {
@@ -14958,6 +20004,18 @@ export interface components {
                 "application/json": components["schemas"]["CreateIntegrationRequest"];
             };
         };
+        /** @description Body containing the space and model to test the integration with */
+        TriggerIntegrationTestRequestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "space_id": "U3BhY2U6MTIzOmFiYw==",
+                 *       "model": "gpt-4o"
+                 *     }
+                 */
+                "application/json": components["schemas"]["TriggerIntegrationTestRequest"];
+            };
+        };
         /**
          * @description Partially update an integration. The body is discriminated by `type`.
          *     Omitted fields are left unchanged.
@@ -14997,6 +20055,18 @@ export interface components {
         UpdateIntegrationRequestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateIntegrationRequest"];
+            };
+        };
+        /** @description The monitor to create. `type` selects the variant. */
+        CreateMonitorRequestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMonitorRequest"];
+            };
+        };
+        /** @description The monitor fields to change. Omitted fields keep their stored values. */
+        UpdateMonitorRequestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMonitorRequest"];
             };
         };
         /** @description Body containing the user to add to the organization */
@@ -15201,12 +20271,6 @@ export interface components {
         /** @description Body containing space update parameters. At least one field must be provided. */
         UpdateSpaceRequestBody: {
             content: {
-                /**
-                 * @example {
-                 *       "name": "Updated Space Name",
-                 *       "description": "Updated space description"
-                 *     }
-                 */
                 "application/json": components["schemas"]["UpdateSpaceRequest"];
             };
         };
@@ -15329,6 +20393,7 @@ export interface components {
          *     | `TEMPLATE_EVALUATION` | `CreateTemplateEvaluationTaskRequest` |
          *     | `CODE_EVALUATION` | `CreateCodeEvaluationTaskRequest` |
          *     | `RUN_EXPERIMENT` | `CreateRunExperimentTaskRequest` |
+         *     | `DECISION_JUDGE_EVALUATION` | `CreateDecisionJudgeEvaluationTaskRequest` |
          *
          *     `RUN_EXPERIMENT` tasks do not run continuously — they must be triggered
          *     explicitly via `POST /v2/tasks/{task_id}/trigger` each time.
@@ -15337,6 +20402,9 @@ export interface components {
          *     or `dataset_id` must be provided. When `dataset_id` is provided, `experiment_ids`
          *     must contain at least one entry. `is_continuous` and `sampling_rate` are only
          *     supported for project-based tasks.
+         *
+         *     `DECISION_JUDGE_EVALUATION` tasks accept `project_id` or `dataset_id` with
+         *     `experiment_ids`, and accept only Decision Judge evaluators with the span shape.
          */
         CreateTaskRequestBody: {
             content: {
@@ -15352,6 +20420,7 @@ export interface components {
          *     |---|---|
          *     | `TEMPLATE_EVALUATION` | `TriggerEvaluationTaskRunRequest` |
          *     | `CODE_EVALUATION` | `TriggerEvaluationTaskRunRequest` |
+         *     | `DECISION_JUDGE_EVALUATION` | `TriggerEvaluationTaskRunRequest` |
          *     | `RUN_EXPERIMENT` | `TriggerRunExperimentTaskRunRequest` |
          *
          *     Sending a field that is not valid for the resolved task type returns 400.
@@ -15372,9 +20441,11 @@ export interface components {
          *     |---|---|
          *     | `TEMPLATE_EVALUATION` | `UpdateEvaluationTaskRequest` |
          *     | `CODE_EVALUATION` | `UpdateEvaluationTaskRequest` |
+         *     | `DECISION_JUDGE_EVALUATION` | `UpdateEvaluationTaskRequest` |
          *     | `RUN_EXPERIMENT` | `UpdateRunExperimentTaskRequest` |
          *
-         *     For `TEMPLATE_EVALUATION` and `CODE_EVALUATION` tasks, at least one of
+         *     For `TEMPLATE_EVALUATION`, `CODE_EVALUATION` and `DECISION_JUDGE_EVALUATION`
+         *     tasks, at least one of
          *     `name`, `sampling_rate`, `is_continuous`, `query_filter`, or `evaluators`
          *     must be provided.
          *
@@ -15445,6 +20516,36 @@ export interface components {
                  *     }
                  */
                 "application/json": components["schemas"]["UpdateWebhookRequest"];
+            };
+        };
+        /** @description Body containing dashboard widget creation parameters. */
+        CreateDashboardWidgetRequestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "type": "TEXT",
+                 *       "title": "Investigation notes",
+                 *       "content": "## Findings\nReview the latest evaluation results."
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateDashboardWidgetRequest"];
+            };
+        };
+        /** @description Settings to change on the widget. */
+        UpdateDashboardWidgetRequestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "title": "Evaluation summary",
+                 *       "grid_position": [
+                 *         1,
+                 *         1,
+                 *         5,
+                 *         7
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateDashboardWidgetRequest"];
             };
         };
         /** @description Body containing annotation config update parameters. The annotation_config_type is required and must match the stored config's type. */
@@ -15521,6 +20622,11 @@ export interface operations {
                  * @example production
                  */
                 name?: components["parameters"]["NameSearchQueryParam"];
+                /**
+                 * @description Return only AI integrations of this provider. When omitted, integrations of every provider except `TYPE_SAFE_AI`, `PERPLEXITY`, and `CLOUDFLARE` are returned. Those providers are used only by Decision Judge evaluators and are listed only when requested here.
+                 * @example CLOUDFLARE
+                 */
+                provider?: components["parameters"]["AiIntegrationProviderQueryParam"];
                 /** @description Maximum items to return. Defaults to 50 if omitted; maximum is 100. */
                 limit?: components["parameters"]["LimitQueryParam"];
                 /**
@@ -15629,6 +20735,138 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    list_alignment_tasks: {
+        parameters: {
+            query: {
+                /**
+                 * @description The dataset to list for (base64 identifier (base64))
+                 * @example RGF0YXNldDoxMjM0NQ==
+                 */
+                dataset_id: components["parameters"]["RequiredDatasetIdQueryParam"];
+                /** @description Maximum items to return. Defaults to 50 if omitted; maximum is 100. */
+                limit?: components["parameters"]["LimitQueryParam"];
+                /**
+                 * @description Opaque pagination cursor returned from a previous response
+                 *     (`pagination.next_cursor`). Treat it as an unreadable token; do not
+                 *     attempt to parse or construct it.
+                 */
+                cursor?: components["parameters"]["CursorQueryParam"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListAlignmentTasksResponse"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    create_alignment_task: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateAlignmentTaskRequestBody"];
+        responses: {
+            200: components["responses"]["ExistingAlignmentTask"];
+            201: components["responses"]["AlignmentTask"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    get_alignment_task: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The unique alignment task identifier (base64)
+                 * @example T25saW5lVGFzazoxMjphQmNE
+                 */
+                alignment_task_id: components["parameters"]["AlignmentTaskIdPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["AlignmentTask"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    list_alignment_runs: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Limit the results to runs that scored a version of this evaluator. Omit to
+                 *     return runs for every evaluator measured against the task.
+                 * @example RXZhbHVhdG9yOjEyMzQ1
+                 */
+                evaluator_id?: components["parameters"]["EvaluatorIdQueryParam"];
+                /** @description Maximum items to return. Defaults to 50 if omitted; maximum is 100. */
+                limit?: components["parameters"]["LimitQueryParam"];
+                /**
+                 * @description Opaque pagination cursor returned from a previous response
+                 *     (`pagination.next_cursor`). Treat it as an unreadable token; do not
+                 *     attempt to parse or construct it.
+                 */
+                cursor?: components["parameters"]["CursorQueryParam"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The unique alignment task identifier (base64)
+                 * @example T25saW5lVGFzazoxMjphQmNE
+                 */
+                alignment_task_id: components["parameters"]["AlignmentTaskIdPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListAlignmentRunsResponse"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    create_alignment_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The unique alignment task identifier (base64)
+                 * @example T25saW5lVGFzazoxMjphQmNE
+                 */
+                alignment_task_id: components["parameters"]["AlignmentTaskIdPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateAlignmentRunRequestBody"];
+        responses: {
+            201: components["responses"]["AlignmentRun"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["RateLimitExceeded"];
         };
@@ -15787,6 +21025,7 @@ export interface operations {
             200: components["responses"]["ListTagsResponse"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimitExceeded"];
         };
@@ -16107,6 +21346,7 @@ export interface operations {
             200: components["responses"]["ListTagsResponse"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimitExceeded"];
         };
@@ -16201,7 +21441,7 @@ export interface operations {
             201: components["responses"]["CreateApiKeyResponse"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrPlanUpgradeRequired"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["RateLimitExceeded"];
@@ -16277,6 +21517,14 @@ export interface operations {
                  */
                 user_id?: components["parameters"]["UserIdQueryParam"];
                 /**
+                 * @description Filter results to exact, case-sensitive operation names. Repeat this parameter to select more than one name. Keep the same names when requesting the next page.
+                 * @example [
+                 *       "createUserApiKey",
+                 *       "revokeApiKey"
+                 *     ]
+                 */
+                operation_name?: components["parameters"]["OperationNameQueryParam"];
+                /**
                  * @description Filter results to a specific operation type.
                  * @example MUTATION
                  */
@@ -16300,6 +21548,355 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    list_dashboards: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Filter search results to a particular space ID
+                 * @example U3BhY2U6MTIzNDU=
+                 */
+                space_id?: components["parameters"]["SpaceIdQueryParam"];
+                /**
+                 * @description Case-insensitive substring filter on the space name. Narrows results
+                 *     to resources in spaces whose name contains the given string. If omitted,
+                 *     no space name filtering is applied and all resources are returned.
+                 * @example my-space
+                 */
+                space_name?: components["parameters"]["SpaceNameQueryParam"];
+                /**
+                 * @description Case-insensitive substring filter on the resource name. Returns only
+                 *     resources whose name contains the given string. For example,
+                 *     `name=prod` matches "production", "my-prod-dataset", etc. If omitted,
+                 *     no name filtering is applied and all resources are returned.
+                 * @example production
+                 */
+                name?: components["parameters"]["NameSearchQueryParam"];
+                /**
+                 * @description Filter dashboards by status, either `ACTIVE` or `INACTIVE`. Defaults to
+                 *     `ACTIVE` if omitted. Deleted dashboards are never returned.
+                 * @example ACTIVE
+                 */
+                status?: components["parameters"]["DashboardStatusQueryParam"];
+                /**
+                 * @description The column to sort dashboards by, either `NAME` or `CREATED_AT`. Defaults to `NAME` if omitted.
+                 * @example NAME
+                 */
+                sort_column?: components["parameters"]["DashboardSortColumnQueryParam"];
+                /**
+                 * @description The sort direction, either `ASC` or `DESC`. Defaults to `ASC` if omitted.
+                 * @example ASC
+                 */
+                sort_dir?: components["parameters"]["DashboardSortDirQueryParam"];
+                /** @description Maximum items to return. Defaults to 50 if omitted; maximum is 100. */
+                limit?: components["parameters"]["LimitQueryParam"];
+                /**
+                 * @description Opaque pagination cursor returned from a previous response
+                 *     (`pagination.next_cursor`). Treat it as an unreadable token; do not
+                 *     attempt to parse or construct it.
+                 */
+                cursor?: components["parameters"]["CursorQueryParam"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListDashboardsResponse"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    create_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateDashboardRequestBody"];
+        responses: {
+            /** @description Dashboard created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "RGFzaGJvYXJkOjEyMzQ1",
+                     *       "space_id": "U3BhY2U6MTIzNDU=",
+                     *       "name": "Production Overview",
+                     *       "status": "ACTIVE",
+                     *       "timezone": "America/Los_Angeles",
+                     *       "start_time": null,
+                     *       "end_time": null,
+                     *       "time_series_data_granularity": "hour",
+                     *       "time_range_key": "7d",
+                     *       "created_at": "2024-01-01T12:00:00Z",
+                     *       "creator_user_id": "VXNlcjoxMjM0NQ==",
+                     *       "tags": [],
+                     *       "widgets": []
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    get_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The Relay global ID of the dashboard.
+                 * @example RGFzaGJvYXJkOjEyMzQ1
+                 */
+                dashboard_id: components["parameters"]["DashboardIdPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Dashboard"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    delete_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The Relay global ID of the dashboard.
+                 * @example RGFzaGJvYXJkOjEyMzQ1
+                 */
+                dashboard_id: components["parameters"]["DashboardIdPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: components["responses"]["DeleteDashboardResponse"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    update_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The Relay global ID of the dashboard.
+                 * @example RGFzaGJvYXJkOjEyMzQ1
+                 */
+                dashboard_id: components["parameters"]["DashboardIdPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UpdateDashboardRequestBody"];
+        responses: {
+            200: components["responses"]["Dashboard"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    list_dashboard_tags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The Relay global ID of the dashboard.
+                 * @example RGFzaGJvYXJkOjEyMzQ1
+                 */
+                dashboard_id: components["parameters"]["DashboardIdPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListTagsResponse"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    list_dashboard_widgets: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Filter widgets by type, for example `LINE_CHART`. If omitted, widgets of every type are returned.
+                 * @example LINE_CHART
+                 */
+                type?: components["parameters"]["WidgetTypeQueryParam"];
+                /**
+                 * @description Filter widgets by creation status, either `DRAFT` or `PUBLISHED`. Defaults to `PUBLISHED` if omitted.
+                 * @example PUBLISHED
+                 */
+                creation_status?: components["parameters"]["WidgetCreationStatusQueryParam"];
+                /** @description Maximum items to return. Defaults to 50 if omitted; maximum is 100. */
+                limit?: components["parameters"]["LimitQueryParam"];
+                /**
+                 * @description Opaque pagination cursor returned from a previous response
+                 *     (`pagination.next_cursor`). Treat it as an unreadable token; do not
+                 *     attempt to parse or construct it.
+                 */
+                cursor?: components["parameters"]["CursorQueryParam"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The Relay global ID of the dashboard.
+                 * @example RGFzaGJvYXJkOjEyMzQ1
+                 */
+                dashboard_id: components["parameters"]["DashboardIdPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListDashboardWidgetsResponse"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    create_dashboard_widget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The Relay global ID of the dashboard.
+                 * @example RGFzaGJvYXJkOjEyMzQ1
+                 */
+                dashboard_id: components["parameters"]["DashboardIdPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateDashboardWidgetRequestBody"];
+        responses: {
+            201: components["responses"]["Widget"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    get_dashboard_widget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The Relay global ID of the dashboard.
+                 * @example RGFzaGJvYXJkOjEyMzQ1
+                 */
+                dashboard_id: components["parameters"]["DashboardIdPathParam"];
+                /**
+                 * @description The Relay global ID of the widget.
+                 * @example TGluZUNoYXJ0V2lkZ2V0OjEyMzQ1
+                 */
+                widget_id: components["parameters"]["WidgetIdPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Widget"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    delete_dashboard_widget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The Relay global ID of the dashboard.
+                 * @example RGFzaGJvYXJkOjEyMzQ1
+                 */
+                dashboard_id: components["parameters"]["DashboardIdPathParam"];
+                /**
+                 * @description The Relay global ID of the widget.
+                 * @example TGluZUNoYXJ0V2lkZ2V0OjEyMzQ1
+                 */
+                widget_id: components["parameters"]["WidgetIdPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: components["responses"]["DeleteWidgetResponse"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    update_dashboard_widget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The Relay global ID of the dashboard.
+                 * @example RGFzaGJvYXJkOjEyMzQ1
+                 */
+                dashboard_id: components["parameters"]["DashboardIdPathParam"];
+                /**
+                 * @description The Relay global ID of the widget.
+                 * @example TGluZUNoYXJ0V2lkZ2V0OjEyMzQ1
+                 */
+                widget_id: components["parameters"]["WidgetIdPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UpdateDashboardWidgetRequestBody"];
+        responses: {
+            200: components["responses"]["Widget"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["RateLimitExceeded"];
         };
     };
@@ -16627,6 +22224,7 @@ export interface operations {
             200: components["responses"]["ListTagsResponse"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimitExceeded"];
         };
@@ -16739,6 +22337,13 @@ export interface operations {
                  * @example production
                  */
                 name?: components["parameters"]["NameSearchQueryParam"];
+                /**
+                 * @description Return only evaluators of this type. When omitted, evaluators of every
+                 *     type except `DECISION_JUDGE` are returned. Pass `DECISION_JUDGE` to list
+                 *     Decision Judge evaluators.
+                 * @example DECISION_JUDGE
+                 */
+                type?: components["parameters"]["EvaluatorTypeQueryParam"];
                 /** @description Maximum items to return. Defaults to 50 if omitted; maximum is 100. */
                 limit?: components["parameters"]["LimitQueryParam"];
                 /**
@@ -16876,6 +22481,7 @@ export interface operations {
             200: components["responses"]["ListTagsResponse"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimitExceeded"];
         };
@@ -16980,6 +22586,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["RateLimitExceeded"];
         };
@@ -17172,6 +22779,31 @@ export interface operations {
             429: components["responses"]["RateLimitExceeded"];
         };
     };
+    delete_experiment_runs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The unique experiment identifier (base64)
+                 * @example RXhwZXJpbWVudDoxMjM0NQ==
+                 */
+                experiment_id: components["parameters"]["ExperimentIdPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["DeleteExperimentRunsRequestBody"];
+        responses: {
+            200: components["responses"]["DeleteExperimentRunsResponse"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["RateLimitExceeded"];
+            503: components["responses"]["DeleteExperimentRunsError"];
+        };
+    };
     annotate_experiment_runs: {
         parameters: {
             query?: never;
@@ -17238,6 +22870,7 @@ export interface operations {
             200: components["responses"]["ListTagsResponse"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimitExceeded"];
         };
@@ -17271,6 +22904,11 @@ export interface operations {
             query?: {
                 /** @description Filter the list to a single integration type. When omitted, `LLM` and `AGENT` integrations are returned; `EVALUATOR` integrations must be requested explicitly with `type=EVALUATOR`. Each item carries its `type` for client-side discrimination. */
                 type?: components["parameters"]["IntegrationTypeQueryParam"];
+                /**
+                 * @description Return only `LLM` integrations of this provider. Implies `type=LLM`; any other `type` returns `400`. When omitted, integrations of every provider except `AZURE_OPEN_AI`, `TYPE_SAFE_AI`, `PERPLEXITY`, and `CLOUDFLARE` are returned. Those providers require an explicit filter.
+                 * @example CLOUDFLARE
+                 */
+                provider?: components["parameters"]["IntegrationProviderQueryParam"];
                 /**
                  * @description Filter search results to a particular space ID
                  * @example U3BhY2U6MTIzNDU=
@@ -17324,7 +22962,7 @@ export interface operations {
         requestBody: components["requestBodies"]["CreateIntegrationRequestBody"];
         responses: {
             201: components["responses"]["Integration"];
-            400: components["responses"]["BadRequest"];
+            400: components["responses"]["IntegrationBadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -17395,11 +23033,35 @@ export interface operations {
         requestBody: components["requestBodies"]["UpdateIntegrationRequestBody"];
         responses: {
             200: components["responses"]["Integration"];
-            400: components["responses"]["BadRequest"];
+            400: components["responses"]["IntegrationBadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    test_integration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The unique integration identifier.
+                 * @example TGxtSW50ZWdyYXRpb246MTI6YUJjRA==
+                 */
+                integration_id: components["parameters"]["IntegrationIdPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["TriggerIntegrationTestRequestBody"];
+        responses: {
+            200: components["responses"]["TriggerIntegrationTestResponse"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["RateLimitExceeded"];
         };
@@ -17530,6 +23192,24 @@ export interface operations {
             429: components["responses"]["RateLimitExceeded"];
         };
     };
+    create_monitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["CreateMonitorRequestBody"];
+        responses: {
+            201: components["responses"]["Monitor"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ForbiddenOrPlanUpgradeRequired"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
     get_monitor: {
         parameters: {
             query?: never;
@@ -17552,6 +23232,54 @@ export interface operations {
             429: components["responses"]["RateLimitExceeded"];
         };
     };
+    delete_monitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The unique monitor identifier (base64)
+                 * @example TW9uaXRvcjoxMjM=
+                 */
+                monitor_id: components["parameters"]["MonitorIdPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: components["responses"]["DeleteMonitorResponse"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    update_monitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The unique monitor identifier (base64)
+                 * @example TW9uaXRvcjoxMjM=
+                 */
+                monitor_id: components["parameters"]["MonitorIdPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["UpdateMonitorRequestBody"];
+        responses: {
+            200: components["responses"]["Monitor"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ForbiddenOrPlanUpgradeRequired"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
     list_monitor_tags: {
         parameters: {
             query?: never;
@@ -17570,6 +23298,7 @@ export interface operations {
             200: components["responses"]["ListTagsResponse"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimitExceeded"];
         };
@@ -17952,6 +23681,7 @@ export interface operations {
             200: components["responses"]["ListTagsResponse"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimitExceeded"];
         };
@@ -18190,6 +23920,7 @@ export interface operations {
             200: components["responses"]["ListTagsResponse"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimitExceeded"];
         };
@@ -18400,6 +24131,7 @@ export interface operations {
             200: components["responses"]["ListResourceRestrictionsResponse"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["RateLimitExceeded"];
         };
     };
@@ -18413,11 +24145,11 @@ export interface operations {
         requestBody: components["requestBodies"]["CreateResourceRestrictionRequestBody"];
         responses: {
             200: components["responses"]["ResourceRestriction"];
+            201: components["responses"]["ResourceRestriction"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["RateLimitExceeded"];
         };
     };
@@ -18690,6 +24422,522 @@ export interface operations {
         responses: {
             200: components["responses"]["Role"];
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    list_saml_identity_providers: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of configurations to return. */
+                limit?: number;
+                /**
+                 * @description Opaque pagination cursor returned from a previous response
+                 *     (`pagination.next_cursor`). Treat it as an unreadable token; do not
+                 *     attempt to parse or construct it.
+                 */
+                cursor?: components["parameters"]["CursorQueryParam"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "email_domains": [
+                     *             "example.com"
+                     *           ],
+                     *           "enforce_saml": false,
+                     *           "sync_user_roles": true,
+                     *           "sign_authn": true,
+                     *           "allow_login_with_defaults": false,
+                     *           "id": "example.com",
+                     *           "is_managed_by_file": false,
+                     *           "created_at": "2026-10-12T00:00:00Z",
+                     *           "updated_at": "2026-10-12T00:00:00Z",
+                     *           "domain_verification": [
+                     *             {
+                     *               "domain": "example.com",
+                     *               "validated": false
+                     *             }
+                     *           ]
+                     *         }
+                     *       ],
+                     *       "pagination": {
+                     *         "has_more": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ListSamlIdentityProvidersResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    create_saml_identity_provider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "email_domains": [
+                 *         "example.com"
+                 *       ],
+                 *       "metadata_xml": "<EntityDescriptor xmlns=\"urn:oasis:names:tc:SAML:2.0:metadata\" entityID=\"https://login.example.com\"><IDPSSODescriptor protocolSupportEnumeration=\"urn:oasis:names:tc:SAML:2.0:protocol\"><SingleSignOnService Binding=\"urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect\" Location=\"https://login.example.com/sso\"/></IDPSSODescriptor></EntityDescriptor>",
+                 *       "enforce_saml": false,
+                 *       "sync_user_roles": true,
+                 *       "sign_authn": true,
+                 *       "allow_login_with_defaults": false,
+                 *       "role_mappings": [
+                 *         {
+                 *           "attributes": {
+                 *             "groups": "admins"
+                 *           },
+                 *           "is_account_admin": true,
+                 *           "organization": null,
+                 *           "space_roles": []
+                 *         }
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateSamlIdentityProviderRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "email_domains": [
+                     *         "example.com"
+                     *       ],
+                     *       "metadata_xml": "<EntityDescriptor xmlns=\"urn:oasis:names:tc:SAML:2.0:metadata\" entityID=\"https://login.example.com\"><IDPSSODescriptor protocolSupportEnumeration=\"urn:oasis:names:tc:SAML:2.0:protocol\"><SingleSignOnService Binding=\"urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect\" Location=\"https://login.example.com/sso\"/></IDPSSODescriptor></EntityDescriptor>",
+                     *       "enforce_saml": false,
+                     *       "sync_user_roles": true,
+                     *       "sign_authn": true,
+                     *       "allow_login_with_defaults": false,
+                     *       "role_mappings": [
+                     *         {
+                     *           "id": "4fb901ac-5281-4bfb-99f5-848c4d66a95c",
+                     *           "attributes": {
+                     *             "groups": "admins"
+                     *           },
+                     *           "is_account_admin": true,
+                     *           "organization": null,
+                     *           "space_roles": [],
+                     *           "project_roles": null
+                     *         }
+                     *       ],
+                     *       "id": "example.com",
+                     *       "metadata_url": null,
+                     *       "default_organization_id": null,
+                     *       "default_space_id": null,
+                     *       "default_organization_role_id": null,
+                     *       "default_space_role_id": null,
+                     *       "is_managed_by_file": false,
+                     *       "created_at": "2026-10-12T00:00:00Z",
+                     *       "updated_at": "2026-10-12T00:00:00Z",
+                     *       "domain_verification": [
+                     *         {
+                     *           "domain": "example.com",
+                     *           "validated": false
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["SamlIdentityProvider"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    get_saml_identity_provider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identity provider ID returned by the list operation. */
+                idp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "email_domains": [
+                     *         "example.com"
+                     *       ],
+                     *       "metadata_xml": "<EntityDescriptor xmlns=\"urn:oasis:names:tc:SAML:2.0:metadata\" entityID=\"https://login.example.com\"><IDPSSODescriptor protocolSupportEnumeration=\"urn:oasis:names:tc:SAML:2.0:protocol\"><SingleSignOnService Binding=\"urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect\" Location=\"https://login.example.com/sso\"/></IDPSSODescriptor></EntityDescriptor>",
+                     *       "enforce_saml": false,
+                     *       "sync_user_roles": true,
+                     *       "sign_authn": true,
+                     *       "allow_login_with_defaults": false,
+                     *       "role_mappings": [
+                     *         {
+                     *           "id": "4fb901ac-5281-4bfb-99f5-848c4d66a95c",
+                     *           "attributes": {
+                     *             "groups": "admins"
+                     *           },
+                     *           "is_account_admin": true,
+                     *           "organization": null,
+                     *           "space_roles": [],
+                     *           "project_roles": null
+                     *         }
+                     *       ],
+                     *       "id": "example.com",
+                     *       "metadata_url": null,
+                     *       "default_organization_id": null,
+                     *       "default_space_id": null,
+                     *       "default_organization_role_id": null,
+                     *       "default_space_role_id": null,
+                     *       "is_managed_by_file": false,
+                     *       "created_at": "2026-10-12T00:00:00Z",
+                     *       "updated_at": "2026-10-12T00:00:00Z",
+                     *       "domain_verification": [
+                     *         {
+                     *           "domain": "example.com",
+                     *           "validated": false
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["SamlIdentityProvider"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    delete_saml_identity_provider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identity provider ID returned by the list operation. */
+                idp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed successfully. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    update_saml_identity_provider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identity provider ID returned by the list operation. */
+                idp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "sync_user_roles": false
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateSamlIdentityProviderRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "email_domains": [
+                     *         "example.com"
+                     *       ],
+                     *       "metadata_xml": "<EntityDescriptor xmlns=\"urn:oasis:names:tc:SAML:2.0:metadata\" entityID=\"https://login.example.com\"><IDPSSODescriptor protocolSupportEnumeration=\"urn:oasis:names:tc:SAML:2.0:protocol\"><SingleSignOnService Binding=\"urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect\" Location=\"https://login.example.com/sso\"/></IDPSSODescriptor></EntityDescriptor>",
+                     *       "enforce_saml": false,
+                     *       "sync_user_roles": true,
+                     *       "sign_authn": true,
+                     *       "allow_login_with_defaults": false,
+                     *       "role_mappings": [
+                     *         {
+                     *           "id": "4fb901ac-5281-4bfb-99f5-848c4d66a95c",
+                     *           "attributes": {
+                     *             "groups": "admins"
+                     *           },
+                     *           "is_account_admin": true,
+                     *           "organization": null,
+                     *           "space_roles": [],
+                     *           "project_roles": null
+                     *         }
+                     *       ],
+                     *       "id": "example.com",
+                     *       "metadata_url": null,
+                     *       "default_organization_id": null,
+                     *       "default_space_id": null,
+                     *       "default_organization_role_id": null,
+                     *       "default_space_role_id": null,
+                     *       "is_managed_by_file": false,
+                     *       "created_at": "2026-10-12T00:00:00Z",
+                     *       "updated_at": "2026-10-12T00:00:00Z",
+                     *       "domain_verification": [
+                     *         {
+                     *           "domain": "example.com",
+                     *           "validated": false
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["SamlIdentityProvider"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    list_saml_role_mappings: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of configurations to return. */
+                limit?: number;
+                /**
+                 * @description Opaque pagination cursor returned from a previous response
+                 *     (`pagination.next_cursor`). Treat it as an unreadable token; do not
+                 *     attempt to parse or construct it.
+                 */
+                cursor?: components["parameters"]["CursorQueryParam"];
+            };
+            header?: never;
+            path: {
+                /** @description Identity provider ID returned by the list operation. */
+                idp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "4fb901ac-5281-4bfb-99f5-848c4d66a95c",
+                     *           "attributes": {
+                     *             "groups": "admins"
+                     *           },
+                     *           "is_account_admin": true,
+                     *           "organization": null,
+                     *           "space_roles": [],
+                     *           "project_roles": null
+                     *         }
+                     *       ],
+                     *       "pagination": {
+                     *         "has_more": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ListSamlRoleMappingsResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    add_saml_role_mapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identity provider ID returned by the list operation. */
+                idp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "attributes": {
+                 *         "groups": "admins"
+                 *       },
+                 *       "is_account_admin": true,
+                 *       "organization": null,
+                 *       "space_roles": []
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateSamlRoleMappingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "4fb901ac-5281-4bfb-99f5-848c4d66a95c",
+                     *       "attributes": {
+                     *         "groups": "admins"
+                     *       },
+                     *       "is_account_admin": true,
+                     *       "organization": null,
+                     *       "space_roles": [],
+                     *       "project_roles": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["SamlRoleMapping"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    remove_saml_role_mapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identity provider ID returned by the list operation. */
+                idp_id: string;
+                /** @description Mapping ID returned by list or add. */
+                mapping_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed successfully. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    update_saml_role_mapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identity provider ID returned by the list operation. */
+                idp_id: string;
+                /** @description Mapping ID returned by list or add. */
+                mapping_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSamlRoleMappingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "4fb901ac-5281-4bfb-99f5-848c4d66a95c",
+                     *       "attributes": {
+                     *         "groups": "admins"
+                     *       },
+                     *       "is_account_admin": true,
+                     *       "organization": null,
+                     *       "space_roles": [],
+                     *       "project_roles": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["SamlRoleMapping"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -19042,7 +25290,10 @@ export interface operations {
                  */
                 dataset_id?: components["parameters"]["DatasetIdQueryParam"];
                 /**
-                 * @description Filter by task type: TEMPLATE_EVALUATION, CODE_EVALUATION, or RUN_EXPERIMENT
+                 * @description Filter by task type: TEMPLATE_EVALUATION, CODE_EVALUATION, RUN_EXPERIMENT,
+                 *     or DECISION_JUDGE_EVALUATION. When omitted, RUN_EXPERIMENT and
+                 *     DECISION_JUDGE_EVALUATION tasks are not returned. Pass
+                 *     `DECISION_JUDGE_EVALUATION` to list Decision Judge evaluation tasks.
                  * @example TEMPLATE_EVALUATION
                  */
                 type?: components["parameters"]["TaskTypeQueryParam"];
@@ -19160,7 +25411,7 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Filter by run status: PENDING, RUNNING, COMPLETED, FAILED, CANCELLED
+                 * @description Filter by run status: PENDING, RUNNING, COMPLETED, FAILED, CANCELLED, PARTIAL_COMPLETED. PARTIAL_COMPLETED matches runs that stopped partway on an error after writing some evaluations. CANCELLED currently also matches those runs, since responses report them as CANCELLED.
                  * @example COMPLETED
                  */
                 status?: components["parameters"]["TaskRunStatusQueryParam"];
@@ -19344,6 +25595,7 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["RateLimitExceeded"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     get_user: {
@@ -19441,7 +25693,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["RateLimitExceeded"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     reset_user_password: {
@@ -19484,9 +25738,9 @@ export interface operations {
                  */
                 source_type?: components["parameters"]["WebhookSourceTypeQueryParam"];
                 /**
-                 * @description Filter subscriptions to one prompt or evaluator. Must be paired with
-                 *     `source_type`. When both filters are omitted, subscriptions from every
-                 *     readable supported source are returned.
+                 * @description Filter subscriptions to one prompt, evaluator, evaluation task, or space.
+                 *     Must be paired with `source_type`. When both filters are omitted,
+                 *     subscriptions from every readable supported source are returned.
                  * @example UHJvbXB0OjEyMzQ1
                  */
                 source_id?: components["parameters"]["WebhookSourceIdQueryParam"];

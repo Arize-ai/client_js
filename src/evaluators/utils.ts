@@ -1,7 +1,12 @@
 import {
   CodeConfig,
+  DecisionJudgeConfig,
+  DecisionJudgeConfigInput,
+  DecisionJudgeQuestion,
+  DecisionJudgeQuestionInput,
   Evaluator,
   EvaluatorLlmConfig,
+  EvaluatorTemplate,
   EvaluatorVersion,
   EvaluatorVersionRemote,
   EvaluatorWithVersion,
@@ -13,8 +18,13 @@ import {
 import {
   RawCodeConfig,
   RawCustomCodeConfig,
+  RawDecisionJudgeConfig,
+  RawDecisionJudgeConfigInput,
+  RawDecisionJudgeQuestion,
+  RawDecisionJudgeQuestionInput,
   RawEvaluator,
   RawEvaluatorLlmConfig,
+  RawEvaluatorTemplate,
   RawEvaluatorVersion,
   RawEvaluatorWithVersion,
   RawManagedCodeConfig,
@@ -52,6 +62,53 @@ export function templateConfigToRaw(
       invocation_parameters: config.llmConfig.invocationParameters,
       provider_parameters: config.llmConfig.providerParameters,
     },
+  };
+}
+
+function decisionJudgeQuestionToRaw(
+  question: DecisionJudgeQuestionInput,
+): RawDecisionJudgeQuestionInput {
+  switch (question.type) {
+    case "BOOLEAN":
+      return {
+        type: "BOOLEAN",
+        name: question.name,
+        instructions: question.instructions,
+        criteria:
+          question.criteria != null
+            ? {
+                true_means: question.criteria.trueMeans,
+                false_means: question.criteria.falseMeans,
+              }
+            : undefined,
+        threshold: question.threshold,
+      };
+    case "CHOICE":
+      return {
+        type: "CHOICE",
+        name: question.name,
+        instructions: question.instructions,
+        criteria: { options: question.criteria.options },
+      };
+    case "SCORE":
+      return {
+        type: "SCORE",
+        name: question.name,
+        instructions: question.instructions,
+        criteria: { levels: question.criteria.levels },
+        direction: question.direction,
+      };
+  }
+}
+
+export function decisionJudgeConfigToRaw(
+  config: DecisionJudgeConfigInput,
+): RawDecisionJudgeConfigInput {
+  return {
+    ai_integration_id: config.aiIntegrationId,
+    model_name: config.modelName,
+    state_template: config.stateTemplate,
+    questions: config.questions.map(decisionJudgeQuestionToRaw),
   };
 }
 
@@ -160,6 +217,54 @@ function transformCodeConfig(raw: RawCodeConfig): CodeConfig {
   };
 }
 
+function transformDecisionJudgeQuestion(
+  raw: RawDecisionJudgeQuestion,
+): DecisionJudgeQuestion {
+  switch (raw.type) {
+    case "BOOLEAN":
+      return {
+        type: "BOOLEAN",
+        name: raw.name,
+        instructions: raw.instructions,
+        criteria:
+          raw.criteria != null
+            ? {
+                trueMeans: raw.criteria.true_means,
+                falseMeans: raw.criteria.false_means,
+              }
+            : undefined,
+        threshold: raw.threshold,
+      };
+    case "CHOICE":
+      return {
+        type: "CHOICE",
+        name: raw.name,
+        instructions: raw.instructions,
+        criteria: { options: raw.criteria.options },
+      };
+    case "SCORE":
+      return {
+        type: "SCORE",
+        name: raw.name,
+        instructions: raw.instructions,
+        criteria: { levels: raw.criteria.levels },
+        direction: raw.direction,
+      };
+  }
+}
+
+function transformDecisionJudgeConfig(
+  raw: RawDecisionJudgeConfig,
+): DecisionJudgeConfig {
+  return {
+    aiIntegrationId: raw.ai_integration_id,
+    modelName: raw.model_name,
+    stateTemplate: raw.state_template,
+    questions: raw.questions.map(transformDecisionJudgeQuestion),
+    dataGranularity: raw.data_granularity,
+  };
+}
+
 export function transformEvaluatorVersion(
   raw: RawEvaluatorVersion,
 ): EvaluatorVersion {
@@ -198,6 +303,14 @@ export function transformEvaluatorVersion(
       };
       return remote;
     }
+    case "DECISION_JUDGE":
+      return {
+        ...base,
+        type: "DECISION_JUDGE",
+        decisionJudgeConfig: transformDecisionJudgeConfig(
+          raw.decision_judge_config,
+        ),
+      };
   }
 }
 
@@ -211,6 +324,20 @@ export function transformEvaluator(raw: RawEvaluator): Evaluator {
     createdAt: new Date(raw.created_at),
     updatedAt: new Date(raw.updated_at),
     createdByUserId: raw.created_by_user_id,
+  };
+}
+
+export function transformEvaluatorTemplate(
+  raw: RawEvaluatorTemplate,
+): EvaluatorTemplate {
+  return {
+    columnName: raw.column_name,
+    displayName: raw.display_name,
+    template: raw.template,
+    rails: raw.rails,
+    classificationChoices: raw.classification_choices,
+    direction: raw.direction,
+    dataGranularity: raw.data_granularity,
   };
 }
 

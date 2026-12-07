@@ -61,14 +61,25 @@ describe("transformAnnotation", () => {
 });
 
 describe("transformEvaluation", () => {
-  it("should pass through evaluation fields", () => {
+  it("should pass through evaluation fields including metadata", () => {
     const result = transformEvaluation(mockEvaluation);
     expect(result).toEqual({
       name: mockEvaluation.name,
       score: mockEvaluation.score,
       label: mockEvaluation.label,
       explanation: mockEvaluation.explanation,
+      metadata: mockEvaluation.metadata,
     });
+  });
+
+  it("should omit metadata when absent", () => {
+    const result = transformEvaluation({
+      name: mockEvaluation.name,
+      score: mockEvaluation.score,
+      label: mockEvaluation.label,
+      explanation: mockEvaluation.explanation,
+    });
+    expect(result.metadata).toBeUndefined();
   });
 });
 
@@ -104,6 +115,7 @@ describe("transformSpan", () => {
           score: mockEvaluation.score,
           label: mockEvaluation.label,
           explanation: mockEvaluation.explanation,
+          metadata: mockEvaluation.metadata,
         },
       ],
       events: [

@@ -14,8 +14,8 @@ export type CancelTaskRunParams = WithClient<{
  * Cancel a task run that is pending or running.
  *
  * Only valid when the run's current status is `pending` or `running`. Calling
- * this on a run that is already in a terminal state (`completed`, `failed`, or
- * `cancelled`) will result in an error from the API.
+ * this on a run that is already in a terminal state (`completed`, `failed`,
+ * `cancelled`, or `partial_completed`) will result in an error from the API.
  *
  * @param client - An optional ArizeClient instance to use for the request.
  * @param runId - The ID of the task run to cancel.

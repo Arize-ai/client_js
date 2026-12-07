@@ -35,11 +35,12 @@ describe("listAuditLogs", () => {
     );
   });
 
-  it("forwards userId and operationType filters", async () => {
+  it("forwards userId, operationType, and operationNames filters", async () => {
     await listAuditLogs({
       client: mockClient,
       userId: "VXNlcjoxMjM0NQ==",
       operationType: "MUTATION",
+      operationNames: ["createUserApiKey", "revokeApiKey"],
     });
 
     expect(get).toHaveBeenCalledWith(
@@ -49,6 +50,7 @@ describe("listAuditLogs", () => {
           query: expect.objectContaining({
             user_id: "VXNlcjoxMjM0NQ==",
             operation_type: "MUTATION",
+            operation_name: ["createUserApiKey", "revokeApiKey"],
           }),
         },
       }),

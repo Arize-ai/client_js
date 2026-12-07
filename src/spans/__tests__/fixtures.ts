@@ -33,6 +33,11 @@ export const mockEvaluation: RawEvaluation = {
   score: 0.95,
   label: "relevant",
   explanation: "The response is relevant",
+  metadata: {
+    task_id: "task-123",
+    run_id: "run-456",
+    custom: { nested: "value" },
+  },
 };
 
 export const mockSpan: RawSpan = {

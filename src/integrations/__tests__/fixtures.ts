@@ -82,6 +82,7 @@ export const rawLlmConfigs = {
     header_names: ["x-custom"],
     is_default_models_enabled: false,
     model_names: ["gpt-oss-20b"],
+    client_certificate: null,
   },
   VERTEX_AI: {
     provider: "VERTEX_AI",
@@ -119,6 +120,26 @@ export const rawLlmConfigs = {
     is_function_calling_enabled: true,
     is_default_models_enabled: false,
     model_names: ["meta-llama/Llama-4-70B-Instruct-Turbo"],
+  },
+  DEEP_SEEK: {
+    provider: "DEEP_SEEK",
+    has_api_key: true,
+    is_function_calling_enabled: true,
+    is_default_models_enabled: false,
+    model_names: ["deepseek-v4-pro"],
+  },
+  TYPE_SAFE_AI: {
+    provider: "TYPE_SAFE_AI",
+    has_api_key: true,
+  },
+  PERPLEXITY: {
+    provider: "PERPLEXITY",
+    has_api_key: true,
+  },
+  CLOUDFLARE: {
+    provider: "CLOUDFLARE",
+    has_api_key: true,
+    account_id: "0123456789abcdef0123456789abcdef",
   },
 } satisfies Record<string, RawLlmConfig>;
 

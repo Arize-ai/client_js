@@ -1,6 +1,5 @@
 import { createClient } from "../client";
 import { Permission, Role, WithClient } from "../types";
-import { warnPreRelease } from "../utils/warning";
 import { handleApiError } from "../errors";
 import { transformRole } from "./utils";
 
@@ -37,7 +36,6 @@ export async function createRole({
   permissions,
   description,
 }: CreateRoleParams): Promise<Role> {
-  warnPreRelease({ functionName: "createRole", stage: "beta" });
   const client = clientInstance ?? createClient();
   const response = await client.POST("/v2/roles", {
     body: {

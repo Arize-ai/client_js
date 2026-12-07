@@ -147,6 +147,31 @@ describe("handleApiError", () => {
     expect(thrown?.statusCode).toBe(400);
   });
 
+  it("should carry the problem code on a 400", () => {
+    let thrown: BadRequestError | undefined;
+    try {
+      handleApiError({
+        error: {
+          ...makeError(400, "Key mismatch"),
+          code: "KEY_DOES_NOT_MATCH",
+        },
+      });
+    } catch (e) {
+      thrown = e as BadRequestError;
+    }
+    expect(thrown?.code).toBe("KEY_DOES_NOT_MATCH");
+  });
+
+  it("should leave the code unset when the problem has none", () => {
+    let thrown: BadRequestError | undefined;
+    try {
+      handleApiError({ error: makeError(400, "Invalid field") });
+    } catch (e) {
+      thrown = e as BadRequestError;
+    }
+    expect(thrown?.code).toBeUndefined();
+  });
+
   it("should throw NotFoundError on 404", () => {
     let thrown: NotFoundError | undefined;
     try {

@@ -2,6 +2,7 @@ import { createClient } from "../client";
 import {
   Integration,
   IntegrationType,
+  LlmIntegrationProvider,
   PaginatedResponse,
   PaginationParams,
   WithClient,
@@ -25,6 +26,13 @@ export type ListIntegrationsParams = WithClient<
      */
     type?: IntegrationType;
     /**
+     * Return only `LLM` integrations of this provider. This implies
+     * `type: "LLM"`. Any other `type` fails with 400. Azure OpenAI and the
+     * Decision Judge providers (`TYPE_SAFE_AI`, `PERPLEXITY`, and
+     * `CLOUDFLARE`) require an explicit provider filter.
+     */
+    provider?: LlmIntegrationProvider;
+    /**
      * Optional space filter. If the value is a base64-encoded resource ID it
      * is treated as a space ID; otherwise it is used as a case-insensitive
      * substring filter on the space name.
@@ -40,6 +48,7 @@ export type ListIntegrationsParams = WithClient<
  *
  * @param client - An optional ArizeClient instance to use for the request.
  * @param type - An optional integration type filter (`"LLM"`, `"AGENT"`, or `"EVALUATOR"`). Omit to list LLM and AGENT integrations.
+ * @param provider - An optional LLM provider filter. Required to list `AZURE_OPEN_AI`, `TYPE_SAFE_AI`, `PERPLEXITY`, and `CLOUDFLARE` integrations.
  * @param space - An optional space filter. Pass a base64 space ID or a space name for substring filtering.
  * @param name - An optional case-insensitive substring filter on the integration name.
  * @param limit - An optional limit on the number of integrations to return.
@@ -64,6 +73,7 @@ export async function listIntegrations(
   const {
     client: clientInstance,
     type,
+    provider,
     space,
     name,
     limit = DEFAULT_LIST_LIMIT,
@@ -75,6 +85,7 @@ export async function listIntegrations(
     params: {
       query: {
         type,
+        provider,
         space_id: spaceId,
         space_name: spaceName,
         name,

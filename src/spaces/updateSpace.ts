@@ -1,5 +1,10 @@
 import { createClient } from "../client";
-import { Space, WithClient } from "../types";
+import {
+  DefaultAgentRuntime,
+  DefaultLlmIntegration,
+  Space,
+  WithClient,
+} from "../types";
 import { warnPreRelease, warnPrivateSpace } from "../utils/warning";
 import { findSpaceId } from "../utils/resolve";
 import { handleApiError } from "../errors";
@@ -16,6 +21,11 @@ export type UpdateSpaceParams = WithClient<{
    * visibility is preserved.
    */
   isPrivate?: boolean;
+  defaultLlmIntegration?: DefaultLlmIntegration | null;
+  mlModelsEnabled?: boolean;
+  gradientStartColor?: string;
+  gradientEndColor?: string;
+  defaultAgentRuntime?: DefaultAgentRuntime | null;
 }>;
 
 /**
@@ -47,6 +57,11 @@ export async function updateSpace({
   name,
   description,
   isPrivate,
+  defaultLlmIntegration,
+  mlModelsEnabled,
+  gradientStartColor,
+  gradientEndColor,
+  defaultAgentRuntime,
 }: UpdateSpaceParams): Promise<Space> {
   warnPreRelease({ functionName: "updateSpace", stage: "beta" });
   if (isPrivate) {
@@ -64,6 +79,16 @@ export async function updateSpace({
       name,
       description,
       is_private: isPrivate,
+      default_llm_integration: defaultLlmIntegration && {
+        integration_id: defaultLlmIntegration.integrationId,
+        model_name: defaultLlmIntegration.modelName,
+      },
+      ml_models_enabled: mlModelsEnabled,
+      gradient_start_color: gradientStartColor,
+      gradient_end_color: gradientEndColor,
+      default_agent_runtime: defaultAgentRuntime && {
+        integration_id: defaultAgentRuntime.integrationId,
+      },
     },
   });
   if (response.error) {

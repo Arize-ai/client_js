@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getUser } from "../getUser";
+import { createClient } from "../../client";
 import { mockRawUser } from "./fixtures";
 
 describe("getUser", () => {
@@ -57,5 +58,27 @@ describe("getUser", () => {
     await expect(
       getUser({ client: mockClient, userId: "bad-id" }),
     ).rejects.toThrow("user not found");
+  });
+
+  it("preserves unfamiliar status and role names from HTTP responses", async () => {
+    const role = { type: "PREDEFINED", name: "FUTURE_ROLE" };
+    const status = "FUTURE_STATUS";
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(Response.json({ ...mockRawUser, role, status })),
+    );
+    try {
+      const client = createClient({
+        apiKey: "test-key",
+        baseUrl: "https://example.test",
+        getEnvironmentOptions: () => ({}),
+      });
+      const user = await getUser({ client, userId: mockRawUser.id });
+      expect(user).toMatchObject({ role, status });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

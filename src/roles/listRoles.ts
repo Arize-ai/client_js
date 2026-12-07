@@ -9,7 +9,6 @@ import {
   DEFAULT_LIST_LIMIT,
   transformPaginationMetadata,
 } from "../utils/pagination";
-import { warnPreRelease } from "../utils/warning";
 import { handleApiError } from "../errors";
 import { transformRole } from "./utils";
 
@@ -39,7 +38,6 @@ export type ListRolesParams = WithClient<
 export async function listRoles(
   params: ListRolesParams = {},
 ): Promise<PaginatedResponse<Role>> {
-  warnPreRelease({ functionName: "listRoles", stage: "beta" });
   const {
     client: clientInstance,
     isPredefined,

@@ -3,7 +3,12 @@ import { createClient } from "../client";
 import { CreateTaskInput, Task, WithClient } from "../types";
 import { findDatasetId, findProjectId, toSpaceRef } from "../utils/resolve";
 import { warnPreRelease } from "../utils/warning";
-import { toRawQueryFilters, toRawTaskEvaluator, transformTask } from "./utils";
+import {
+  toRawQueryFilters,
+  toRawSpanEvaluator,
+  toRawTaskEvaluator,
+  transformTask,
+} from "./utils";
 
 export type CreateTaskParams = WithClient<CreateTaskInput>;
 
@@ -11,11 +16,18 @@ type CreateRunExpBody = components["schemas"]["CreateRunExperimentTaskRequest"];
 type CreateEvalBody =
   | components["schemas"]["CreateTemplateEvaluationTaskRequest"]
   | components["schemas"]["CreateCodeEvaluationTaskRequest"];
-type CreateTaskBody = CreateRunExpBody | CreateEvalBody;
+type CreateDecisionJudgeBody =
+  components["schemas"]["CreateDecisionJudgeEvaluationTaskRequest"];
+type CreateTaskBody =
+  | CreateRunExpBody
+  | CreateEvalBody
+  | CreateDecisionJudgeBody;
 
 /**
  * Create a new task. Dispatches on `type`:
  * - `"TEMPLATE_EVALUATION"` | `"CODE_EVALUATION"` — evaluation task.
+ * - `"DECISION_JUDGE_EVALUATION"` — Decision Judge evaluation task on
+ *   project spans.
  * - `"RUN_EXPERIMENT"` — server-side experiment task.
  *
  * For ergonomic, narrowly-typed helpers prefer {@link createEvaluationTask}
@@ -90,6 +102,24 @@ export async function createTask({
         rawConfig as components["schemas"]["RunConfigurationRequest"],
     };
     body = runExpBody;
+  } else if (input.type === "DECISION_JUDGE_EVALUATION") {
+    const spaceRef = toSpaceRef(input.space);
+    const decisionJudgeBody: CreateDecisionJudgeBody = {
+      name: input.name,
+      type: "DECISION_JUDGE_EVALUATION",
+      project_id: input.project
+        ? await findProjectId(client, input.project, spaceRef)
+        : undefined,
+      dataset_id: input.dataset
+        ? await findDatasetId(client, input.dataset, spaceRef)
+        : undefined,
+      experiment_ids: input.experimentIds,
+      is_continuous: input.isContinuous,
+      sampling_rate: input.samplingRate,
+      query_filter: input.queryFilter,
+      evaluators: input.evaluators.map(toRawSpanEvaluator),
+    };
+    body = decisionJudgeBody;
   } else {
     if (input.queryFilter != null && input.queryFilters != null) {
       throw new Error(

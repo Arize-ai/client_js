@@ -47,7 +47,7 @@ const EVAL_TASK_TYPES = new Set(["TEMPLATE_EVALUATION", "CODE_EVALUATION"]);
  *
  * const run = await triggerTaskRun({ task: task.id });
  * const finalRun = await waitForTaskRun({ runId: run.id });
- * console.log(finalRun.status); // "COMPLETED" | "FAILED" | "CANCELLED"
+ * console.log(finalRun.status); // "COMPLETED" | "FAILED" | "CANCELLED" | "PARTIAL_COMPLETED"
  * ```
  */
 export async function createEvaluationTask({

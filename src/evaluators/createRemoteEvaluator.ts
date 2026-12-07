@@ -17,8 +17,8 @@ export type CreateRemoteEvaluatorParams =
  *
  * Remote evaluators call a customer-hosted HTTP endpoint on each evaluation
  * run. The endpoint must already exist as an `EVALUATOR` integration created
- * via `createIntegration` (or `POST /v2/integrations`). The feature flag
- * `enableRemoteEvalTasks` must be enabled on the account.
+ * via `createIntegration` (or `POST /v2/integrations`).
+ * Requires an Enterprise account.
  *
  * @param client - An optional ArizeClient instance to use for the request.
  * @param name - The name of the evaluator (must be unique within the space).

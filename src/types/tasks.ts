@@ -148,6 +148,38 @@ export type CreateEvaluationTaskInput = {
 };
 
 /**
+ * Input for creating a new `DECISION_JUDGE_EVALUATION` task, which runs
+ * Decision Judge evaluators on the spans of a project or on the experiments
+ * of a dataset.
+ *
+ * Exactly one of `project` or `dataset` must be provided. Dataset tasks
+ * require `experimentIds`. `isContinuous` and `samplingRate` are only valid
+ * for project-scoped tasks. Every evaluator must be a Decision Judge
+ * evaluator. Only the span shape is supported, so there is no `queryFilters`
+ * field.
+ */
+export type CreateDecisionJudgeEvaluationTaskInput = {
+  name: string;
+  type: "DECISION_JUDGE_EVALUATION";
+  /** The space name or ID. Required when `project` or `dataset` is a name. */
+  space?: string;
+  /** The project name or ID whose spans the task evaluates. Mutually exclusive with `dataset`. */
+  project?: string;
+  /** The dataset name or ID whose experiments the task evaluates. Mutually exclusive with `project`. */
+  dataset?: string;
+  /**
+   * Experiment IDs to evaluate. Required for dataset-scoped tasks, and only
+   * valid for them.
+   */
+  experimentIds?: string[];
+  isContinuous?: boolean;
+  samplingRate?: number;
+  /** Task-level query filter applied to all evaluated spans. */
+  queryFilter?: string;
+  evaluators: SpanEvaluatorInput[];
+};
+
+/**
  * Input for creating a new `RUN_EXPERIMENT` task (server-side LLM experiment).
  *
  * Use {@link createRunExperimentTask} for name-based AI integration resolution,
@@ -167,13 +199,16 @@ export type CreateRunExperimentTaskInput = {
 /**
  * Generic create-task input. Discriminated by `type`:
  * - `"TEMPLATE_EVALUATION"` | `"CODE_EVALUATION"` → {@link CreateEvaluationTaskInput}
+ * - `"DECISION_JUDGE_EVALUATION"` → {@link CreateDecisionJudgeEvaluationTaskInput}
  * - `"RUN_EXPERIMENT"` → {@link CreateRunExperimentTaskInput}
  *
- * Prefer the narrow helpers {@link createEvaluationTask} and
+ * Prefer the narrow helpers {@link createEvaluationTask},
+ * {@link createDecisionJudgeEvaluationTask} and
  * {@link createRunExperimentTask} for clearer signatures.
  */
 export type CreateTaskInput =
   | CreateEvaluationTaskInput
+  | CreateDecisionJudgeEvaluationTaskInput
   | CreateRunExperimentTaskInput;
 
 // ---- Shared task types ----

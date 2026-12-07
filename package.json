@@ -1,6 +1,6 @@
 {
   "name": "@arizeai/ax-client",
-  "version": "1.31.1",
+  "version": "1.32.0",
   "description": "A Typescript client for the Arize AX API",
   "license": "Apache-2.0",
   "author": "Arize AI",
@@ -19,6 +19,10 @@
       "import": "./dist/esm/index.js",
       "require": "./dist/src/index.js"
     }
+  },
+  "browser": {
+    "./dist/src/client_cert/clientCertificateFetch.js": "./dist/src/client_cert/clientCertificateFetch.browser.js",
+    "./dist/esm/client_cert/clientCertificateFetch.js": "./dist/esm/client_cert/clientCertificateFetch.browser.js"
   },
   "files": [
     "dist",
@@ -44,10 +48,10 @@
   ],
   "homepage": "https://github.com/Arize-ai/client_js",
   "devDependencies": {
-    "@vitest/coverage-v8": "4.1.11",
+    "@vitest/coverage-v8": "4.1.12",
     "nock": "^14.0.10",
     "openapi-typescript": "^7.10.1",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   },
   "dependencies": {
     "openapi-fetch": "^0.15.0"

@@ -1,7 +1,6 @@
 import { createClient } from "../client";
 import { WithClient } from "../types";
 import { Experiment } from "../types/experiments";
-import { warnPreRelease } from "../utils/warning";
 import { handleApiError } from "../errors";
 import { findDatasetId, findExperimentId, toSpaceRef } from "../utils/resolve";
 import { transformExperiment } from "./utils";
@@ -51,7 +50,6 @@ export async function getExperiment({
   dataset,
   space,
 }: GetExperimentParams): Promise<Experiment> {
-  warnPreRelease({ functionName: "getExperiment", stage: "beta" });
   const client = clientInstance ?? createClient();
   const spaceRef = toSpaceRef(space);
   const datasetId = dataset

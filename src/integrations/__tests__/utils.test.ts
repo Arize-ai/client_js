@@ -42,6 +42,30 @@ describe("transformIntegration (LLM) per-provider config", () => {
     });
   });
 
+  it("maps Azure OpenAI endpoint and deployment names", () => {
+    const result = transformIntegration(
+      makeLlmIntegration({
+        provider: "AZURE_OPEN_AI",
+        has_api_key: false,
+        base_url: "https://team.openai.azure.com",
+        header_names: ["x-gateway-key"],
+        is_default_models_enabled: false,
+        model_names: ["team-gpt"],
+        is_function_calling_enabled: true,
+      }),
+    );
+    if (result.type !== "LLM") throw new Error("expected LLM");
+    expect(result.config).toEqual({
+      provider: "AZURE_OPEN_AI",
+      hasApiKey: false,
+      baseUrl: "https://team.openai.azure.com",
+      headerNames: ["x-gateway-key"],
+      isDefaultModelsEnabled: false,
+      modelNames: ["team-gpt"],
+      isFunctionCallingEnabled: true,
+    });
+  });
+
   it("maps ANTHROPIC", () => {
     const result = transformIntegration(
       makeLlmIntegration(rawLlmConfigs.ANTHROPIC),
@@ -131,6 +155,40 @@ describe("transformIntegration (LLM) per-provider config", () => {
       headerNames: ["x-custom"],
       isDefaultModelsEnabled: false,
       modelNames: ["gpt-oss-20b"],
+      clientCertificate: null,
+    });
+  });
+
+  it("maps a CUSTOM client certificate's metadata", () => {
+    const result = transformIntegration(
+      makeLlmIntegration({
+        ...rawLlmConfigs.CUSTOM,
+        client_certificate: {
+          subject: "CN=arize-client",
+          issuer: "CN=Example CA",
+          serial_number: "0a1b",
+          fingerprint_sha256: "AB:CD",
+          valid_from: "2026-01-01T00:00:00.000Z",
+          expires_at: "2027-01-01T00:00:00.000Z",
+          apply_to_token_endpoint: false,
+          apply_to_model_endpoint: true,
+          has_private_key: true,
+        },
+      }),
+    );
+    if (result.type !== "LLM" || result.config.provider !== "CUSTOM") {
+      throw new Error("expected CUSTOM");
+    }
+    expect(result.config.clientCertificate).toEqual({
+      subject: "CN=arize-client",
+      issuer: "CN=Example CA",
+      serialNumber: "0a1b",
+      fingerprintSha256: "AB:CD",
+      validFrom: new Date("2026-01-01T00:00:00.000Z"),
+      expiresAt: new Date("2027-01-01T00:00:00.000Z"),
+      applyToTokenEndpoint: false,
+      applyToModelEndpoint: true,
+      hasPrivateKey: true,
     });
   });
 
@@ -203,6 +261,43 @@ describe("transformIntegration (LLM) per-provider config", () => {
       isFunctionCallingEnabled: true,
       isDefaultModelsEnabled: false,
       modelNames: ["meta-llama/Llama-4-70B-Instruct-Turbo"],
+    });
+  });
+
+  it("maps DEEP_SEEK without an endpoint or headers", () => {
+    const result = transformIntegration(
+      makeLlmIntegration(rawLlmConfigs.DEEP_SEEK),
+    );
+    if (result.type !== "LLM") throw new Error("expected LLM");
+    expect(result.config).toEqual({
+      provider: "DEEP_SEEK",
+      hasApiKey: true,
+      isFunctionCallingEnabled: true,
+      isDefaultModelsEnabled: false,
+      modelNames: ["deepseek-v4-pro"],
+    });
+  });
+
+  it.each(["TYPE_SAFE_AI", "PERPLEXITY"] as const)(
+    "maps %s to the API key flag only",
+    (provider) => {
+      const result = transformIntegration(
+        makeLlmIntegration(rawLlmConfigs[provider]),
+      );
+      if (result.type !== "LLM") throw new Error("expected LLM");
+      expect(result.config).toEqual({ provider, hasApiKey: true });
+    },
+  );
+
+  it("maps CLOUDFLARE with its account ID", () => {
+    const result = transformIntegration(
+      makeLlmIntegration(rawLlmConfigs.CLOUDFLARE),
+    );
+    if (result.type !== "LLM") throw new Error("expected LLM");
+    expect(result.config).toEqual({
+      provider: "CLOUDFLARE",
+      hasApiKey: true,
+      accountId: "0123456789abcdef0123456789abcdef",
     });
   });
 });
@@ -459,6 +554,33 @@ describe("toRawCreateIntegration (LLM)", () => {
     });
   });
 
+  it("sends a CUSTOM client certificate on create", () => {
+    const body = toRawCreateIntegration({
+      type: "LLM",
+      name: "Custom",
+      config: {
+        provider: "CUSTOM",
+        baseUrl: "https://c.example.com",
+        clientCertificate: {
+          certificatePem: "cert-pem",
+          privateKeyPem: "key-pem",
+          privateKeyPassphrase: "secret",
+          applyToTokenEndpoint: false,
+          applyToModelEndpoint: true,
+        },
+      },
+    });
+    expect(body.config).toMatchObject({
+      client_certificate: {
+        certificate_pem: "cert-pem",
+        private_key_pem: "key-pem",
+        private_key_passphrase: "secret",
+        apply_to_token_endpoint: false,
+        apply_to_model_endpoint: true,
+      },
+    });
+  });
+
   it("builds a VERTEX_AI create body", () => {
     expect(
       toRawCreateIntegration({
@@ -587,6 +709,31 @@ describe("toRawCreateIntegration (LLM)", () => {
       },
     });
   });
+
+  it("builds a DEEP_SEEK create body", () => {
+    expect(
+      toRawCreateIntegration({
+        type: "LLM",
+        name: "DeepSeek",
+        config: {
+          provider: "DEEP_SEEK",
+          apiKey: "sk-x",
+          modelNames: ["deepseek-v4-pro"],
+        },
+      }),
+    ).toEqual({
+      type: "LLM",
+      name: "DeepSeek",
+      scopings: undefined,
+      config: {
+        provider: "DEEP_SEEK",
+        is_function_calling_enabled: undefined,
+        api_key: "sk-x",
+        is_default_models_enabled: undefined,
+        model_names: ["deepseek-v4-pro"],
+      },
+    });
+  });
 });
 
 describe("toRawCreateIntegration (AGENT)", () => {
@@ -673,6 +820,25 @@ describe("toRawCreateIntegration (EVALUATOR)", () => {
 });
 
 describe("toRawUpdateIntegration (LLM)", () => {
+  it("preserves the Azure provider and explicit credential clears", () => {
+    const request = toRawUpdateIntegration({
+      type: "LLM",
+      config: {
+        provider: "AZURE_OPEN_AI",
+        apiKey: null,
+        headers: null,
+        modelNames: ["team-gpt"],
+      },
+    });
+    expect(request.config).toMatchObject({
+      provider: "AZURE_OPEN_AI",
+      api_key: null,
+      headers: null,
+      model_names: ["team-gpt"],
+    });
+    expect(request.config).not.toHaveProperty("client_certificate");
+  });
+
   it("rotates an OPEN_AI api key (provider echoed for server match)", () => {
     expect(
       toRawUpdateIntegration({
@@ -691,20 +857,24 @@ describe("toRawUpdateIntegration (LLM)", () => {
     });
   });
 
-  it("clears an OPEN_AI api key by passing null", () => {
+  it("clears a CUSTOM api key by passing null", () => {
     expect(
       toRawUpdateIntegration({
         type: "LLM",
-        config: { provider: "OPEN_AI", apiKey: null },
+        config: { provider: "CUSTOM", apiKey: null },
       }),
     ).toEqual({
       type: "LLM",
       name: undefined,
       scopings: undefined,
       config: {
-        provider: "OPEN_AI",
+        provider: "CUSTOM",
         api_key: null,
         is_function_calling_enabled: undefined,
+        base_url: undefined,
+        headers: undefined,
+        is_default_models_enabled: undefined,
+        model_names: undefined,
       },
     });
   });
@@ -813,6 +983,34 @@ describe("toRawUpdateIntegration (LLM)", () => {
     });
   });
 
+  it("deletes a CUSTOM client certificate by passing null", () => {
+    const body = toRawUpdateIntegration({
+      type: "LLM",
+      config: { provider: "CUSTOM", clientCertificate: null },
+    });
+    expect(body.config).toHaveProperty("client_certificate", null);
+  });
+
+  it("changes only the CUSTOM client certificate scopes", () => {
+    const body = toRawUpdateIntegration({
+      type: "LLM",
+      config: {
+        provider: "CUSTOM",
+        clientCertificate: {
+          applyToTokenEndpoint: true,
+          applyToModelEndpoint: false,
+        },
+      },
+    });
+    expect(body.config?.client_certificate).toEqual({
+      certificate_pem: undefined,
+      private_key_pem: undefined,
+      private_key_passphrase: undefined,
+      apply_to_token_endpoint: true,
+      apply_to_model_endpoint: false,
+    });
+  });
+
   it("builds a LITELLM update body without a default-catalog flag", () => {
     expect(
       toRawUpdateIntegration({
@@ -870,6 +1068,26 @@ describe("toRawUpdateIntegration (LLM)", () => {
         is_function_calling_enabled: undefined,
         is_default_models_enabled: true,
         model_names: undefined,
+      },
+    });
+  });
+
+  it("builds a DEEP_SEEK update body with no endpoint or header fields", () => {
+    expect(
+      toRawUpdateIntegration({
+        type: "LLM",
+        config: { provider: "DEEP_SEEK", modelNames: ["deepseek-v4-flash"] },
+      }),
+    ).toEqual({
+      type: "LLM",
+      name: undefined,
+      scopings: undefined,
+      config: {
+        provider: "DEEP_SEEK",
+        api_key: undefined,
+        is_function_calling_enabled: undefined,
+        is_default_models_enabled: undefined,
+        model_names: ["deepseek-v4-flash"],
       },
     });
   });
@@ -987,6 +1205,62 @@ describe("toRawUpdateIntegration (EVALUATOR)", () => {
         headers: null,
         input_schema: { type: "object" },
       },
+    });
+  });
+});
+
+describe("Decision-Judge-only providers", () => {
+  const accountId = "0123456789abcdef0123456789abcdef";
+
+  it.each(["TYPE_SAFE_AI", "PERPLEXITY"] as const)(
+    "builds a %s create body with only the API key",
+    (provider) => {
+      expect(
+        toRawCreateIntegration({
+          type: "LLM",
+          name: "judge",
+          config: { provider, apiKey: "key-1" },
+        }).config,
+      ).toEqual({ provider, api_key: "key-1" });
+    },
+  );
+
+  it("builds a CLOUDFLARE create body with the account ID", () => {
+    expect(
+      toRawCreateIntegration({
+        type: "LLM",
+        name: "judge",
+        config: { provider: "CLOUDFLARE", apiKey: "cf-token", accountId },
+      }).config,
+    ).toEqual({
+      provider: "CLOUDFLARE",
+      api_key: "cf-token",
+      account_id: accountId,
+    });
+  });
+
+  it.each(["TYPE_SAFE_AI", "PERPLEXITY"] as const)(
+    "rotates a %s API key",
+    (provider) => {
+      expect(
+        toRawUpdateIntegration({
+          type: "LLM",
+          config: { provider, apiKey: "key-2" },
+        }).config,
+      ).toEqual({ provider, api_key: "key-2" });
+    },
+  );
+
+  it("updates a CLOUDFLARE account ID", () => {
+    expect(
+      toRawUpdateIntegration({
+        type: "LLM",
+        config: { provider: "CLOUDFLARE", accountId },
+      }).config,
+    ).toEqual({
+      provider: "CLOUDFLARE",
+      api_key: undefined,
+      account_id: accountId,
     });
   });
 });

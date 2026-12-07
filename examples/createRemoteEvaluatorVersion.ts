@@ -10,7 +10,7 @@ import { createRemoteEvaluatorVersion } from "../src/evaluators";
  * Prerequisites:
  *   1. A REMOTE evaluator must already exist.
  *   2. An EVALUATOR integration must already exist.
- *   3. The `enableRemoteEvalTasks` feature flag must be enabled on your account.
+ *   3. An Enterprise account is required.
  */
 (async () => {
   try {

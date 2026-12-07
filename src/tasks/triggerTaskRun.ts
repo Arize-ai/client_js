@@ -43,7 +43,7 @@ export type TriggerTaskRunParams = WithClient<
  *
  * // Poll until the run finishes
  * const finalRun = await waitForTaskRun({ runId: run.id });
- * console.log(finalRun.status); // "COMPLETED" | "FAILED" | "CANCELLED"
+ * console.log(finalRun.status); // "COMPLETED" | "FAILED" | "CANCELLED" | "PARTIAL_COMPLETED"
  * ```
  */
 export async function triggerTaskRun({

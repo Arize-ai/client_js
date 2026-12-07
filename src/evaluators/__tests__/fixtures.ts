@@ -1,5 +1,7 @@
+import { DecisionJudgeConfigInput } from "../../types";
 import {
   RawCodeConfig,
+  RawDecisionJudgeConfigInput,
   RawEvaluator,
   RawEvaluatorLlmConfig,
   RawEvaluatorVersion,
@@ -126,6 +128,44 @@ export const mockRawEvaluatorVersionRemote: RawEvaluatorVersion = {
   created_by_user_id: mockUserId,
 };
 
+export const mockRawEvaluatorVersionDecisionJudge: RawEvaluatorVersion = {
+  id: mockVersionId,
+  evaluator_id: mockEvaluatorId,
+  commit_hash: "dj123",
+  commit_message: "Initial Decision Judge version",
+  type: "DECISION_JUDGE",
+  decision_judge_config: {
+    ai_integration_id: mockAiIntegrationId,
+    model_name: "gpt-6-luna",
+    state_template: '{"input": "{input}"}',
+    questions: [
+      {
+        type: "BOOLEAN",
+        name: "resolved",
+        instructions: "Is the issue resolved?",
+        criteria: { true_means: "Resolved", false_means: "Open" },
+        threshold: 0.7,
+      },
+      {
+        type: "CHOICE",
+        name: "tone",
+        instructions: "What is the tone?",
+        criteria: { options: { friendly: "Warm", rude: "Dismissive" } },
+      },
+      {
+        type: "SCORE",
+        name: "helpfulness",
+        instructions: "How helpful is it?",
+        criteria: { levels: ["Low", "High"] },
+        direction: "MAXIMIZE",
+      },
+    ],
+    data_granularity: "SPAN",
+  },
+  created_at: mockDateString,
+  created_by_user_id: mockUserId,
+};
+
 export const mockRawEvaluatorVersionCustomCode: RawEvaluatorVersion = {
   id: mockCodeVersionId,
   evaluator_id: mockCodeEvaluatorId,
@@ -178,4 +218,60 @@ export const mockRawEvaluatorWithVersion: RawEvaluatorWithVersion = {
 export const mockRawCodeEvaluatorWithVersion: RawEvaluatorWithVersion = {
   ...mockRawCodeEvaluator,
   version: mockRawEvaluatorVersionManagedCode,
+};
+
+export const decisionJudgeConfig: DecisionJudgeConfigInput = {
+  aiIntegrationId: mockAiIntegrationId,
+  modelName: "gpt-6-luna",
+  stateTemplate: '{"input": "{input}"}',
+  questions: [
+    {
+      type: "BOOLEAN",
+      name: "resolved",
+      instructions: "Is the issue resolved?",
+      criteria: { trueMeans: "Resolved", falseMeans: "Open" },
+      threshold: 0.7,
+    },
+    {
+      type: "CHOICE",
+      name: "tone",
+      instructions: "What is the tone?",
+      criteria: { options: { friendly: "Warm", rude: "Dismissive" } },
+    },
+    {
+      type: "SCORE",
+      name: "helpfulness",
+      instructions: "How helpful is it?",
+      criteria: { levels: ["Low", "High"] },
+      direction: "MAXIMIZE",
+    },
+  ],
+};
+
+export const rawDecisionJudgeConfig: RawDecisionJudgeConfigInput = {
+  ai_integration_id: mockAiIntegrationId,
+  model_name: "gpt-6-luna",
+  state_template: '{"input": "{input}"}',
+  questions: [
+    {
+      type: "BOOLEAN",
+      name: "resolved",
+      instructions: "Is the issue resolved?",
+      criteria: { true_means: "Resolved", false_means: "Open" },
+      threshold: 0.7,
+    },
+    {
+      type: "CHOICE",
+      name: "tone",
+      instructions: "What is the tone?",
+      criteria: { options: { friendly: "Warm", rude: "Dismissive" } },
+    },
+    {
+      type: "SCORE",
+      name: "helpfulness",
+      instructions: "How helpful is it?",
+      criteria: { levels: ["Low", "High"] },
+      direction: "MAXIMIZE",
+    },
+  ],
 };

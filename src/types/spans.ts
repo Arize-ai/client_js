@@ -24,6 +24,7 @@ export type Evaluation = {
   score?: RawEvaluation["score"];
   label?: RawEvaluation["label"];
   explanation?: RawEvaluation["explanation"];
+  metadata?: RawEvaluation["metadata"];
 };
 
 export type Span = {

@@ -34,6 +34,8 @@ export type ListAuditLogsParams = WithClient<
     userId?: string;
     /** Optional filter by operation type. */
     operationType?: AuditLogOperationType;
+    /** Optional exact, case-sensitive operation names to include. */
+    operationNames?: string[];
   }
 >;
 
@@ -50,6 +52,7 @@ export type ListAuditLogsParams = WithClient<
  * @param userId - Optional base64-encoded user ID to filter results.
  * @param operationType - Optional operation type filter (`"QUERY"`,
  *   `"MUTATION"`, or `"SUBSCRIPTION"`).
+ * @param operationNames - Optional exact, case-sensitive operation names.
  * @param limit - Maximum number of results to return (1-100).
  * @param cursor - Pagination cursor from a previous response.
  * @returns A paginated list of {@link AuditLog} objects.
@@ -72,6 +75,7 @@ export async function listAuditLogs(
     endTime,
     userId,
     operationType,
+    operationNames,
     limit = DEFAULT_LIST_LIMIT,
     cursor,
   } = params;
@@ -84,6 +88,7 @@ export async function listAuditLogs(
         end_time: endTime instanceof Date ? endTime.toISOString() : endTime,
         user_id: userId,
         operation_type: operationType,
+        operation_name: operationNames,
         limit,
         cursor,
       },

@@ -5,7 +5,6 @@ import {
   DEFAULT_LIST_LIMIT,
   transformPaginationMetadata,
 } from "../utils/pagination";
-import { warnPreRelease } from "../utils/warning";
 import { findDatasetId, findSpaceId, toSpaceRef } from "../utils/resolve";
 import { handleApiError } from "../errors";
 import { transformExperiment } from "./utils";
@@ -57,7 +56,6 @@ export type ListExperimentsParams = WithClient<
 export async function listExperiments(
   params: ListExperimentsParams = {},
 ): Promise<PaginatedResponse<Experiment>> {
-  warnPreRelease({ functionName: "listExperiments", stage: "beta" });
   const {
     client: clientInstance,
     dataset,

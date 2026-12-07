@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   codeConfigToRaw,
+  decisionJudgeConfigToRaw,
   templateConfigToRaw,
   transformEvaluator,
   transformEvaluatorLlmConfig,
@@ -10,6 +11,7 @@ import {
 } from "../utils";
 import { CodeConfig, TemplateConfigInput } from "../../types";
 import {
+  decisionJudgeConfig,
   mockAiIntegrationId,
   mockCodeEvaluatorId,
   mockCodeVersionId,
@@ -21,6 +23,7 @@ import {
   mockRawEvaluatorNullableFields,
   mockRawEvaluatorVersion,
   mockRawEvaluatorVersionCustomCode,
+  mockRawEvaluatorVersionDecisionJudge,
   mockRawEvaluatorVersionHarness,
   mockRawEvaluatorVersionManagedCode,
   mockRawEvaluatorVersionNullableFields,
@@ -34,6 +37,7 @@ import {
   mockSpaceId,
   mockUserId,
   mockVersionId,
+  rawDecisionJudgeConfig,
 } from "./fixtures";
 
 describe("transformEvaluatorLlmConfig", () => {
@@ -171,6 +175,51 @@ describe("transformEvaluatorVersion — remote branch", () => {
     expect(result.type).toBe("REMOTE");
     if (result.type !== "REMOTE") return;
     expect(result.remoteConfig.integrationId).toBe(mockRemoteIntegrationId);
+  });
+});
+
+describe("transformEvaluatorVersion — Decision Judge branch", () => {
+  it("returns a Decision Judge version with camelCase config and questions", () => {
+    const result = transformEvaluatorVersion(
+      mockRawEvaluatorVersionDecisionJudge,
+    );
+    expect(result).toEqual({
+      id: mockVersionId,
+      evaluatorId: mockEvaluatorId,
+      commitHash: "dj123",
+      commitMessage: "Initial Decision Judge version",
+      type: "DECISION_JUDGE",
+      decisionJudgeConfig: {
+        aiIntegrationId: mockAiIntegrationId,
+        modelName: "gpt-6-luna",
+        stateTemplate: '{"input": "{input}"}',
+        questions: [
+          {
+            type: "BOOLEAN",
+            name: "resolved",
+            instructions: "Is the issue resolved?",
+            criteria: { trueMeans: "Resolved", falseMeans: "Open" },
+            threshold: 0.7,
+          },
+          {
+            type: "CHOICE",
+            name: "tone",
+            instructions: "What is the tone?",
+            criteria: { options: { friendly: "Warm", rude: "Dismissive" } },
+          },
+          {
+            type: "SCORE",
+            name: "helpfulness",
+            instructions: "How helpful is it?",
+            criteria: { levels: ["Low", "High"] },
+            direction: "MAXIMIZE",
+          },
+        ],
+        dataGranularity: "SPAN",
+      },
+      createdAt: new Date("2024-01-01T00:00:00.000Z"),
+      createdByUserId: mockUserId,
+    });
   });
 });
 
@@ -383,5 +432,35 @@ describe("codeConfigToRaw — custom", () => {
         ? mockRawCustomCodeConfig.code
         : undefined,
     );
+  });
+});
+
+describe("decisionJudgeConfigToRaw", () => {
+  it("sends the boolean question threshold", () => {
+    expect(decisionJudgeConfigToRaw(decisionJudgeConfig)).toEqual(
+      rawDecisionJudgeConfig,
+    );
+  });
+
+  it("leaves the threshold unset when it is not given", () => {
+    const raw = decisionJudgeConfigToRaw({
+      ...decisionJudgeConfig,
+      questions: [{ type: "BOOLEAN", name: "resolved", instructions: "?" }],
+    });
+    expect(JSON.parse(JSON.stringify(raw.questions[0]))).not.toHaveProperty(
+      "threshold",
+    );
+  });
+
+  it("keeps the threshold when a read config is saved as a new version", () => {
+    const transformed = transformEvaluatorVersion(
+      mockRawEvaluatorVersionDecisionJudge,
+    );
+    if (transformed.type !== "DECISION_JUDGE") return;
+    const raw = decisionJudgeConfigToRaw(transformed.decisionJudgeConfig);
+    expect(raw.questions[0]).toMatchObject({
+      type: "BOOLEAN",
+      threshold: 0.7,
+    });
   });
 });

@@ -2,6 +2,7 @@ export * from "./listTasks";
 export * from "./getTask";
 export * from "./createTask";
 export * from "./createEvaluationTask";
+export * from "./createDecisionJudgeEvaluationTask";
 export * from "./createRunExperimentTask";
 export * from "./updateTask";
 export * from "./deleteTask";

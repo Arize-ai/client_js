@@ -1,6 +1,8 @@
 import {
   AgentRequestPreset,
   AwsBedrockAuthConfig,
+  ClientCertificate,
+  CreateClientCertificateInput,
   CreateAgentRequestPresetInput,
   CreateAwsBedrockAuthInput,
   CreateIntegrationInput,
@@ -10,12 +12,15 @@ import {
   IntegrationScoping,
   LlmIntegrationConfig,
   UpdateAgentRequestPresetInput,
+  UpdateClientCertificateInput,
   UpdateIntegrationInput,
   UpdateLlmIntegrationConfigInput,
 } from "../types";
 import {
   RawAgentRequestPreset,
   RawAwsBedrockAuth,
+  RawClientCertificate,
+  RawCreateClientCertificateInput,
   RawCreateAwsBedrockAuth,
   RawCreateIntegrationRequest,
   RawCreateLlmConfig,
@@ -23,6 +28,7 @@ import {
   RawIntegrationScoping,
   RawLlmConfig,
   RawUpdateIntegrationRequest,
+  RawUpdateClientCertificateInput,
   RawUpdateLlmConfig,
 } from "../types/internal";
 import { assertUnreachable } from "../utils/assertUnreachable";
@@ -53,6 +59,46 @@ function transformRequestPreset(
     config: preset.config,
     createdAt: preset.created_at ? new Date(preset.created_at) : undefined,
     updatedAt: preset.updated_at ? new Date(preset.updated_at) : undefined,
+  };
+}
+
+function transformClientCertificate(
+  certificate: RawClientCertificate,
+): ClientCertificate {
+  return {
+    subject: certificate.subject,
+    issuer: certificate.issuer,
+    serialNumber: certificate.serial_number,
+    fingerprintSha256: certificate.fingerprint_sha256,
+    validFrom: new Date(certificate.valid_from),
+    expiresAt: new Date(certificate.expires_at),
+    applyToTokenEndpoint: certificate.apply_to_token_endpoint,
+    applyToModelEndpoint: certificate.apply_to_model_endpoint,
+    hasPrivateKey: certificate.has_private_key,
+  };
+}
+
+function toRawCreateClientCertificateInput(
+  certificate: CreateClientCertificateInput,
+): RawCreateClientCertificateInput {
+  return {
+    certificate_pem: certificate.certificatePem,
+    private_key_pem: certificate.privateKeyPem,
+    private_key_passphrase: certificate.privateKeyPassphrase,
+    apply_to_token_endpoint: certificate.applyToTokenEndpoint,
+    apply_to_model_endpoint: certificate.applyToModelEndpoint,
+  };
+}
+
+function toRawUpdateClientCertificateInput(
+  certificate: UpdateClientCertificateInput,
+): RawUpdateClientCertificateInput {
+  return {
+    certificate_pem: certificate.certificatePem,
+    private_key_pem: certificate.privateKeyPem,
+    private_key_passphrase: certificate.privateKeyPassphrase,
+    apply_to_token_endpoint: certificate.applyToTokenEndpoint,
+    apply_to_model_endpoint: certificate.applyToModelEndpoint,
   };
 }
 
@@ -123,6 +169,9 @@ function transformLlmConfig(config: RawLlmConfig): LlmIntegrationConfig {
         headerNames: config.header_names,
         isDefaultModelsEnabled: config.is_default_models_enabled,
         modelNames: config.model_names,
+        clientCertificate: config.client_certificate
+          ? transformClientCertificate(config.client_certificate)
+          : null,
       };
     case "VERTEX_AI":
       return {
@@ -131,9 +180,10 @@ function transformLlmConfig(config: RawLlmConfig): LlmIntegrationConfig {
         location: config.location,
         projectAccessLabel: config.project_access_label,
       };
+    case "AZURE_OPEN_AI":
     case "NVIDIA_NIM":
       return {
-        provider: "NVIDIA_NIM",
+        provider: config.provider,
         hasApiKey: config.has_api_key,
         isFunctionCallingEnabled: config.is_function_calling_enabled,
         baseUrl: config.base_url,
@@ -165,6 +215,30 @@ function transformLlmConfig(config: RawLlmConfig): LlmIntegrationConfig {
         isFunctionCallingEnabled: config.is_function_calling_enabled,
         isDefaultModelsEnabled: config.is_default_models_enabled,
         modelNames: config.model_names,
+      };
+    case "DEEP_SEEK":
+      return {
+        provider: "DEEP_SEEK",
+        hasApiKey: config.has_api_key,
+        isFunctionCallingEnabled: config.is_function_calling_enabled,
+        isDefaultModelsEnabled: config.is_default_models_enabled,
+        modelNames: config.model_names,
+      };
+    case "TYPE_SAFE_AI":
+      return {
+        provider: "TYPE_SAFE_AI",
+        hasApiKey: config.has_api_key,
+      };
+    case "PERPLEXITY":
+      return {
+        provider: "PERPLEXITY",
+        hasApiKey: config.has_api_key,
+      };
+    case "CLOUDFLARE":
+      return {
+        provider: "CLOUDFLARE",
+        hasApiKey: config.has_api_key,
+        accountId: config.account_id,
       };
     default:
       return assertUnreachable(config);
@@ -268,7 +342,7 @@ function toRawCreateBedrockAuth(
 
 /**
  * Convert a discriminated {@link CreateLlmIntegrationConfigInput} into the raw
- * `CreateLlmConfig` union member for its `provider`. All 7 providers are mapped.
+ * `CreateLlmConfig` union member for its `provider`.
  */
 function toRawCreateLlmConfig(
   config: CreateLlmIntegrationConfigInput,
@@ -278,6 +352,16 @@ function toRawCreateLlmConfig(
       return {
         provider: "OPEN_AI",
         api_key: config.apiKey,
+        is_function_calling_enabled: config.isFunctionCallingEnabled,
+      };
+    case "AZURE_OPEN_AI":
+      return {
+        provider: config.provider,
+        base_url: config.baseUrl,
+        api_key: config.apiKey,
+        headers: config.headers,
+        is_default_models_enabled: config.isDefaultModelsEnabled,
+        model_names: config.modelNames,
         is_function_calling_enabled: config.isFunctionCallingEnabled,
       };
     case "ANTHROPIC":
@@ -308,6 +392,9 @@ function toRawCreateLlmConfig(
         headers: config.headers,
         is_default_models_enabled: config.isDefaultModelsEnabled,
         model_names: config.modelNames,
+        client_certificate: config.clientCertificate
+          ? toRawCreateClientCertificateInput(config.clientCertificate)
+          : undefined,
       };
     case "VERTEX_AI":
       return {
@@ -350,6 +437,23 @@ function toRawCreateLlmConfig(
         api_key: config.apiKey,
         is_default_models_enabled: config.isDefaultModelsEnabled,
         model_names: config.modelNames,
+      };
+    case "DEEP_SEEK":
+      return {
+        provider: "DEEP_SEEK",
+        is_function_calling_enabled: config.isFunctionCallingEnabled,
+        api_key: config.apiKey,
+        is_default_models_enabled: config.isDefaultModelsEnabled,
+        model_names: config.modelNames,
+      };
+    case "TYPE_SAFE_AI":
+    case "PERPLEXITY":
+      return { provider: config.provider, api_key: config.apiKey };
+    case "CLOUDFLARE":
+      return {
+        provider: "CLOUDFLARE",
+        api_key: config.apiKey,
+        account_id: config.accountId,
       };
     default:
       return assertUnreachable(config);
@@ -435,6 +539,20 @@ function toRawUpdateLlmConfig(
         model_names: config.modelNames,
       };
     case "CUSTOM":
+      return {
+        provider: "CUSTOM",
+        api_key: config.apiKey,
+        is_function_calling_enabled: config.isFunctionCallingEnabled,
+        base_url: config.baseUrl,
+        headers: config.headers,
+        is_default_models_enabled: config.isDefaultModelsEnabled,
+        model_names: config.modelNames,
+        client_certificate:
+          config.clientCertificate == null
+            ? config.clientCertificate
+            : toRawUpdateClientCertificateInput(config.clientCertificate),
+      };
+    case "AZURE_OPEN_AI":
     case "NVIDIA_NIM":
       return {
         provider: config.provider,
@@ -470,12 +588,29 @@ function toRawUpdateLlmConfig(
         is_default_models_enabled: config.isDefaultModelsEnabled,
         model_names: config.modelNames,
       };
+    case "DEEP_SEEK":
+      return {
+        provider: "DEEP_SEEK",
+        api_key: config.apiKey,
+        is_function_calling_enabled: config.isFunctionCallingEnabled,
+        is_default_models_enabled: config.isDefaultModelsEnabled,
+        model_names: config.modelNames,
+      };
     case "VERTEX_AI":
       return {
         provider: "VERTEX_AI",
         project_id: config.projectId,
         location: config.location,
         project_access_label: config.projectAccessLabel,
+      };
+    case "TYPE_SAFE_AI":
+    case "PERPLEXITY":
+      return { provider: config.provider, api_key: config.apiKey };
+    case "CLOUDFLARE":
+      return {
+        provider: "CLOUDFLARE",
+        api_key: config.apiKey,
+        account_id: config.accountId,
       };
     default:
       return assertUnreachable(config);

@@ -3,7 +3,12 @@ import { TaskRun, TaskRunStatus, WithClient } from "../types";
 import { warnPreRelease } from "../utils/warning";
 import { fetchTaskRun } from "./internal";
 
-const TERMINAL_STATUSES: TaskRunStatus[] = ["COMPLETED", "FAILED", "CANCELLED"];
+const TERMINAL_STATUSES: TaskRunStatus[] = [
+  "COMPLETED",
+  "FAILED",
+  "CANCELLED",
+  "PARTIAL_COMPLETED",
+];
 
 const DEFAULT_POLL_INTERVAL_MS = 5_000; // 5 seconds
 const DEFAULT_TIMEOUT_MS = 10 * 60 * 1_000; // 10 minutes
@@ -26,7 +31,7 @@ export type WaitForTaskRunParams = WithClient<{
 
 /**
  * Poll a task run until it reaches a terminal status (`COMPLETED`, `FAILED`,
- * or `CANCELLED`), then return the final {@link TaskRun}.
+ * `CANCELLED`, or `PARTIAL_COMPLETED`), then return the final {@link TaskRun}.
  *
  * @param client - An optional ArizeClient instance to use for the request.
  * @param runId - The ID of the task run to wait for.

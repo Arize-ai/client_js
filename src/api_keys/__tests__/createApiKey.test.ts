@@ -127,6 +127,23 @@ describe("createApiKey", () => {
       });
     });
 
+    it("creates an account-only Admin key with no organization bindings", async () => {
+      await createApiKey({
+        client: mockClient,
+        keyType: "SERVICE",
+        name: "account-admin",
+        accountRole: { name: "ADMIN" },
+        organizations: [],
+      });
+      expect(post).toHaveBeenCalledWith("/v2/api-keys", {
+        body: expect.objectContaining({
+          key_type: "SERVICE",
+          account_role: { type: "PREDEFINED", name: "ADMIN" },
+          organizations: [],
+        }),
+      });
+    });
+
     it("rejects a malformed service-key call before sending a request", async () => {
       await expect(
         createApiKey({

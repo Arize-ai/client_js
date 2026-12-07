@@ -54,12 +54,16 @@ export async function updateIntegration(
 ): Promise<Integration> {
   warnPreRelease({ functionName: "updateIntegration", stage: "alpha" });
 
-  // The server rejects type-only PATCHes; reject empty updates locally so
-  // callers get a clear error instead of an opaque 4xx.
+  const hasConfigUpdate =
+    params.type === "LLM"
+      ? Object.entries(params.config ?? {}).some(
+          ([field, value]) => field !== "provider" && value !== undefined,
+        )
+      : params.config !== undefined;
   const hasUpdateFields =
     params.name !== undefined ||
     params.scopings !== undefined ||
-    params.config !== undefined ||
+    hasConfigUpdate ||
     ((params.type === "AGENT" || params.type === "EVALUATOR") &&
       params.description !== undefined);
   if (!hasUpdateFields) {

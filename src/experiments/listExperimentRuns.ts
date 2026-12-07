@@ -86,7 +86,7 @@ export async function listExperimentRuns({
   limit = DEFAULT_LIST_LIMIT,
   cursor,
 }: ListExperimentRunsParams): Promise<PaginatedResponse<ExperimentRun>> {
-  warnPreRelease({ functionName: "listExperimentRuns", stage: "alpha" });
+  warnPreRelease({ functionName: "listExperimentRuns", stage: "beta" });
   const client = clientInstance ?? createClient();
   const spaceRef = toSpaceRef(space);
   const datasetId = dataset

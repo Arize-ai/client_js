@@ -1,6 +1,5 @@
 import { createClient } from "../client";
 import { WithClient } from "../types";
-import { warnPreRelease } from "../utils/warning";
 import { handleApiError } from "../errors";
 import { findDatasetId, findExperimentId, toSpaceRef } from "../utils/resolve";
 
@@ -44,7 +43,6 @@ export async function deleteExperiment({
   dataset,
   space,
 }: DeleteExperimentParams): Promise<void> {
-  warnPreRelease({ functionName: "deleteExperiment", stage: "beta" });
   const client = clientInstance ?? createClient();
   const spaceRef = toSpaceRef(space);
   const datasetId = dataset

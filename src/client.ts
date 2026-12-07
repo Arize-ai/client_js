@@ -1,6 +1,11 @@
 import createOpenApiClient, { ClientOptions } from "openapi-fetch";
 import { paths } from "./__generated__/api/v2";
 import { ARIZE_SDK_VERSION } from "./__generated__/version/version.generated";
+import { createClientCertificateFetch } from "./client_cert/clientCertificateFetch";
+import {
+  assertHttpsForClientCertificate,
+  resolveClientCertificatePaths,
+} from "./client_cert/validate";
 
 const DEFAULT_BASE_URL = "https://api.arize.com";
 
@@ -22,6 +27,21 @@ interface ArizeClientOptions {
    * Default headers to include with every request to the API.
    */
   defaultHeaders?: Record<string, string>;
+
+  /**
+   * @default process.env['ARIZE_CLIENT_CERT']
+   * Path to a PEM file with the client certificate (and optionally its chain)
+   * to present to servers that require mutual TLS. Must be set together with
+   * clientKey. Node.js only: setting it in a browser throws.
+   */
+  clientCert?: string;
+
+  /**
+   * @default process.env['ARIZE_CLIENT_KEY']
+   * Path to the unencrypted PEM private key for clientCert. Encrypted keys are
+   * not supported. Must be set together with clientCert. Node.js only.
+   */
+  clientKey?: string;
 
   /**
    * The function to use to get the environment options. By default, a function that
@@ -51,6 +71,14 @@ const getDefaultEnvironmentOptions = (): ArizeClientOptions => {
 
   if (process.env.ARIZE_BASE_URL) {
     config.baseUrl = process.env.ARIZE_BASE_URL;
+  }
+
+  if (process.env.ARIZE_CLIENT_CERT) {
+    config.clientCert = process.env.ARIZE_CLIENT_CERT;
+  }
+
+  if (process.env.ARIZE_CLIENT_KEY) {
+    config.clientKey = process.env.ARIZE_CLIENT_KEY;
   }
 
   return config;
@@ -91,6 +119,14 @@ const arizeConfigToClientOptions = (
         : {}),
     },
   };
+  const clientCertificate = resolveClientCertificatePaths(
+    mergedOptions.clientCert,
+    mergedOptions.clientKey,
+  );
+  if (clientCertificate) {
+    assertHttpsForClientCertificate(options.baseUrl ?? DEFAULT_BASE_URL);
+    options.fetch = createClientCertificateFetch(clientCertificate);
+  }
   return options;
 };
 

@@ -50,9 +50,16 @@ export class APIError extends Error {
  * Extends {@link APIError}.
  */
 export class BadRequestError extends APIError {
-  constructor(message: string) {
+  /**
+   * The problem's machine-readable reason, when the endpoint sets one (for
+   * example a rejected client certificate's `KEY_DOES_NOT_MATCH`).
+   */
+  public readonly code?: string;
+
+  constructor(message: string, code?: string) {
     super(400, message);
     this.name = "BadRequestError";
+    this.code = code;
   }
 }
 
@@ -109,6 +116,11 @@ export class ResolutionError extends Error {
   }
 }
 
+function problemCode(problem: Problem): string | undefined {
+  const code: unknown = (problem as Record<string, unknown>)["code"];
+  return typeof code === "string" ? code : undefined;
+}
+
 /**
  * Handle API error responses from an openapi-fetch call.
  * Throws {@link AuthenticationError} for 401,
@@ -131,7 +143,7 @@ export function handleApiError(response: { error: Problem }): never {
     throw new AuthorizationError(status, message);
   }
   if (status === 400) {
-    throw new BadRequestError(message);
+    throw new BadRequestError(message, problemCode(error));
   }
   if (status === 404) {
     throw new NotFoundError(message);

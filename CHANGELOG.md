@@ -1,5 +1,16 @@
 # @arizeai/ax-client
 
+## [1.32.0](https://github.com/Arize-ai/arize/compare/arize-js-sdk/v1.31.1...arize-js-sdk/v1.32.0) (2026-12-07)
+
+
+### 🎁 New Features
+
+* **alignment:** add the alignment sub-client to create, get and list alignment tasks, and to create and list alignment runs. ([#97675](https://github.com/Arize-ai/arize/issues/97675)) ([2dc4783](https://github.com/Arize-ai/arize/commit/2dc478343280eda28d8b1a75e16d521af896f68e))
+* **integrations:** add Azure OpenAI provider. ([#97643](https://github.com/Arize-ai/arize/issues/97643)) ([8484f91](https://github.com/Arize-ai/arize/commit/8484f91abc13bc76b7d3eada874f0f279dd818cb))
+* **integrations:** add client certificates (mTLS) on custom LLM integrations. ([#96270](https://github.com/Arize-ai/arize/issues/96270)) ([a5eb81d](https://github.com/Arize-ai/arize/commit/a5eb81d043abc688cc9d96114994c575eb43c7c4))
+* **tasks:** Decision Judge tasks can target dataset experiments: `createDecisionJudgeEvaluationTask` accepts `dataset` with required `experimentIds`. `project` and `dataset` are mutually exclusive. ([#94383](https://github.com/Arize-ai/arize/issues/94383)) ([478a347](https://github.com/Arize-ai/arize/commit/478a34718e99e62d776776c144d31d7fcf9a3b41))
+* **roles:** roles are promoted to stable. ([#96915](https://github.com/Arize-ai/arize/issues/96915)) ([6603e83](https://github.com/Arize-ai/arize/commit/6603e832b7ea2d2b6d6623ebcc1e180eb3ff3a33))
+
 ## [1.31.1](https://github.com/Arize-ai/arize/compare/arize-js-sdk/v1.31.0...arize-js-sdk/v1.31.1) (2026-10-14)
 
 

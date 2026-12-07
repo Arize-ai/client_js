@@ -20,6 +20,8 @@ export type RawCreateDatasetRequestBodyExample =
   components["requestBodies"]["CreateDatasetRequestBody"]["content"]["application/json"]["examples"][number];
 export type RawUpdateDatasetRequestBodyExample =
   components["requestBodies"]["UpdateDatasetExamplesRequestBody"]["content"]["application/json"]["examples"][number];
+export type RawAlignmentTask = components["schemas"]["AlignmentTask"];
+export type RawAlignmentRun = components["schemas"]["AlignmentRun"];
 export type RawAnnotationConfig = components["schemas"]["AnnotationConfig"];
 export type RawSpan = components["schemas"]["Span"];
 export type RawSpanContext = components["schemas"]["SpanContext"];
@@ -41,6 +43,11 @@ export type RawUpdateIntegrationRequest =
   components["schemas"]["UpdateIntegrationRequest"];
 export type RawLlmConfig = components["schemas"]["LlmConfig"];
 export type RawAwsBedrockAuth = components["schemas"]["AwsBedrockAuth"];
+export type RawClientCertificate = components["schemas"]["ClientCertificate"];
+export type RawCreateClientCertificateInput =
+  components["schemas"]["CreateClientCertificateInput"];
+export type RawUpdateClientCertificateInput =
+  components["schemas"]["UpdateClientCertificateInput"];
 export type RawCreateLlmConfig = components["schemas"]["CreateLlmConfig"];
 export type RawCreateAwsBedrockAuth =
   components["schemas"]["CreateAwsBedrockAuth"];
@@ -88,6 +95,7 @@ export type RawTask = components["schemas"]["Task"];
 export type RawTaskEvaluator = components["schemas"]["TaskEvaluator"];
 export type RawTaskRun = components["schemas"]["TaskRun"];
 export type RawEvaluator = components["schemas"]["Evaluator"];
+export type RawEvaluatorTemplate = components["schemas"]["EvaluatorTemplate"];
 export type RawEvaluatorWithVersion =
   components["schemas"]["EvaluatorWithVersion"];
 export type RawEvaluatorVersion = components["schemas"]["EvaluatorVersion"];
@@ -99,6 +107,14 @@ export type RawCodeConfig = components["schemas"]["CodeConfig"];
 export type RawManagedCodeConfig = components["schemas"]["ManagedCodeConfig"];
 export type RawCustomCodeConfig = components["schemas"]["CustomCodeConfig"];
 export type RawStaticParam = components["schemas"]["StaticParam"];
+export type RawDecisionJudgeConfig =
+  components["schemas"]["DecisionJudgeConfig"];
+export type RawDecisionJudgeQuestion =
+  components["schemas"]["DecisionJudgeQuestion"];
+export type RawDecisionJudgeConfigInput =
+  components["schemas"]["DecisionJudgeConfigInput"];
+export type RawDecisionJudgeQuestionInput =
+  components["schemas"]["DecisionJudgeQuestionInput"];
 export type RawAnnotationQueue = components["schemas"]["AnnotationQueue"];
 export type RawAnnotationQueueRecord =
   components["schemas"]["AnnotationQueueRecord"];

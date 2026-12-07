@@ -60,6 +60,19 @@ export interface OpenAiLlmConfig {
   isFunctionCallingEnabled: boolean;
 }
 
+export interface AzureOpenAiLlmConfig {
+  provider: "AZURE_OPEN_AI";
+  /** Azure endpoint URL. Null when an older integration has no endpoint. */
+  baseUrl: string | null;
+  hasApiKey: boolean;
+  /** Configured request header names. Values are write-only. */
+  headerNames: string[];
+  isDefaultModelsEnabled: boolean;
+  /** Azure OpenAI deployment names. */
+  modelNames: string[];
+  isFunctionCallingEnabled: boolean;
+}
+
 /** Read config for an Anthropic LLM integration. */
 export interface AnthropicLlmConfig {
   provider: "ANTHROPIC";
@@ -99,6 +112,29 @@ export interface CustomLlmConfig {
   headerNames: string[];
   isDefaultModelsEnabled: boolean;
   modelNames: string[];
+  /** TLS client certificate presented to the endpoint (mTLS), or null when none is configured. */
+  clientCertificate?: ClientCertificate | null;
+}
+
+/**
+ * Metadata of the TLS client certificate a custom endpoint presents (mTLS).
+ * The certificate, private key and passphrase are never returned. Leaf fields
+ * describe the first certificate of the stored chain.
+ */
+export interface ClientCertificate {
+  subject: string;
+  issuer: string;
+  /** Serial number, in hexadecimal. */
+  serialNumber: string;
+  /** SHA-256 fingerprint, as colon-separated hexadecimal. */
+  fingerprintSha256: string;
+  validFrom: Date;
+  expiresAt: Date;
+  /** Whether the certificate is presented to the OAuth 2.0 token endpoint. */
+  applyToTokenEndpoint: boolean;
+  /** Whether the certificate is presented to the model endpoint at `baseUrl`. */
+  applyToModelEndpoint: boolean;
+  hasPrivateKey: boolean;
 }
 
 /**
@@ -171,11 +207,54 @@ export interface TogetherAiLlmConfig {
 }
 
 /**
+ * Read config for a DeepSeek integration. DeepSeek is a single hosted service,
+ * so there is no endpoint field and no custom request headers. `modelNames`
+ * holds only the model names configured on the integration.
+ */
+export interface DeepSeekLlmConfig {
+  provider: "DEEP_SEEK";
+  hasApiKey: boolean;
+  isFunctionCallingEnabled: boolean;
+  isDefaultModelsEnabled: boolean;
+  modelNames: string[];
+}
+
+/**
+ * Read config for a TypeSafe AI integration. TypeSafe AI integrations are used
+ * only by Decision Judge evaluators.
+ */
+export interface TypeSafeAiLlmConfig {
+  provider: "TYPE_SAFE_AI";
+  hasApiKey: boolean;
+}
+
+/**
+ * Read config for a Perplexity integration. Perplexity integrations are used
+ * only by Decision Judge evaluators.
+ */
+export interface PerplexityLlmConfig {
+  provider: "PERPLEXITY";
+  hasApiKey: boolean;
+}
+
+/**
+ * Read config for a Cloudflare integration. Cloudflare integrations are used
+ * only by Decision Judge evaluators.
+ */
+export interface CloudflareLlmConfig {
+  provider: "CLOUDFLARE";
+  hasApiKey: boolean;
+  /** The 32-character Cloudflare account ID. */
+  accountId: string;
+}
+
+/**
  * Config for an `LLM` integration — a provider-discriminated union covering all
  * supported vendors. Narrow on `provider` to access provider-specific fields.
  */
 export type LlmIntegrationConfig =
   | OpenAiLlmConfig
+  | AzureOpenAiLlmConfig
   | AnthropicLlmConfig
   | GeminiLlmConfig
   | AwsBedrockLlmConfig
@@ -184,7 +263,11 @@ export type LlmIntegrationConfig =
   | NvidiaNimLlmConfig
   | LiteLlmConfig
   | FireworksLlmConfig
-  | TogetherAiLlmConfig;
+  | TogetherAiLlmConfig
+  | DeepSeekLlmConfig
+  | TypeSafeAiLlmConfig
+  | PerplexityLlmConfig
+  | CloudflareLlmConfig;
 
 /** A named, reusable request payload bound to an agent integration. */
 export interface AgentRequestPreset {
@@ -307,6 +390,20 @@ export interface CreateOpenAiLlmConfigInput {
   isFunctionCallingEnabled?: boolean;
 }
 
+export interface CreateAzureOpenAiLlmConfigInput {
+  provider: "AZURE_OPEN_AI";
+  /** Azure OpenAI endpoint URL. */
+  baseUrl: string;
+  /** Write-only API key. */
+  apiKey?: string;
+  /** Additional request headers. Values are write-only. */
+  headers?: Record<string, string>;
+  isDefaultModelsEnabled?: boolean;
+  /** Azure OpenAI deployment names. */
+  modelNames?: string[];
+  isFunctionCallingEnabled?: boolean;
+}
+
 /** Create config for an Anthropic LLM integration. `apiKey` is write-only. */
 export interface CreateAnthropicLlmConfigInput {
   provider: "ANTHROPIC";
@@ -350,6 +447,42 @@ export interface CreateCustomLlmConfigInput {
   headers?: Record<string, string>;
   isDefaultModelsEnabled?: boolean;
   modelNames?: string[];
+  /** TLS client certificate to present to the endpoint (mTLS). Defaults to none. */
+  clientCertificate?: CreateClientCertificateInput;
+}
+
+/**
+ * A TLS client certificate for a new custom endpoint (mTLS), in PEM. At least
+ * one scope flag must be true, and `applyToTokenEndpoint` needs OAuth 2.0
+ * client credentials auth. Rejected material fails with a `BadRequestError`
+ * whose `code` says why.
+ */
+export interface CreateClientCertificateInput {
+  /** Client certificate followed by any intermediates (write-only). At most 64 KiB and 10 certificates. */
+  certificatePem: string;
+  /** Private key: RSA 2048 to 4096 bits, or EC P-256 or P-384, optionally encrypted (write-only). At most 16 KiB. */
+  privateKeyPem: string;
+  /** Passphrase for an encrypted key. Used once to decrypt it and never stored. */
+  privateKeyPassphrase?: string;
+  applyToTokenEndpoint: boolean;
+  applyToModelEndpoint: boolean;
+}
+
+/**
+ * A change to a custom endpoint's TLS client certificate. Send
+ * `certificatePem` and `privateKeyPem` together to replace the material; both
+ * are required when no certificate is stored yet. Omit both to change only the
+ * scope flags.
+ */
+export interface UpdateClientCertificateInput {
+  /** Client certificate followed by any intermediates (write-only). At most 64 KiB and 10 certificates. */
+  certificatePem?: string;
+  /** Private key: RSA 2048 to 4096 bits, or EC P-256 or P-384, optionally encrypted (write-only). At most 16 KiB. */
+  privateKeyPem?: string;
+  /** Passphrase for an encrypted key. Used once to decrypt it and never stored. */
+  privateKeyPassphrase?: string;
+  applyToTokenEndpoint: boolean;
+  applyToModelEndpoint: boolean;
 }
 
 /** Create config for a Google Vertex AI integration. All fields required. */
@@ -424,11 +557,64 @@ export interface CreateTogetherAiLlmConfigInput {
 }
 
 /**
+ * Create config for a DeepSeek integration. `apiKey` is required. Neither
+ * `isDefaultModelsEnabled` nor `modelNames` is required: models are resolved
+ * from the DeepSeek account.
+ */
+export interface CreateDeepSeekLlmConfigInput {
+  provider: "DEEP_SEEK";
+  /** DeepSeek API key (write-only, never returned). */
+  apiKey: string;
+  isFunctionCallingEnabled?: boolean;
+  isDefaultModelsEnabled?: boolean;
+  modelNames?: string[];
+}
+
+/**
+ * Create config for a TypeSafe AI integration, used only by Decision Judge
+ * evaluators. There is no endpoint, custom headers, or model list. Creating
+ * one fails with 400 when this deployment has not enabled the provider,
+ * which is separate from the account's Decision Judge access.
+ */
+export interface CreateTypeSafeAiLlmConfigInput {
+  provider: "TYPE_SAFE_AI";
+  /** TypeSafe AI API key (write-only, never returned). */
+  apiKey: string;
+}
+
+/**
+ * Create config for a Perplexity integration, used only by Decision Judge
+ * evaluators. There is no endpoint, custom headers, or model list. Creating
+ * one fails with 400 when this deployment has not enabled the provider,
+ * which is separate from the account's Decision Judge access.
+ */
+export interface CreatePerplexityLlmConfigInput {
+  provider: "PERPLEXITY";
+  /** Perplexity API key (write-only, never returned). */
+  apiKey: string;
+}
+
+/**
+ * Create config for a Cloudflare integration, used only by Decision Judge
+ * evaluators. There is no endpoint, custom headers, or model list. Creating
+ * one fails with 400 when this deployment has not enabled the provider,
+ * which is separate from the account's Decision Judge access.
+ */
+export interface CreateCloudflareLlmConfigInput {
+  provider: "CLOUDFLARE";
+  /** Cloudflare API token (write-only, never returned). */
+  apiKey: string;
+  /** The 32-character Cloudflare account ID. */
+  accountId: string;
+}
+
+/**
  * Config for creating an `LLM` integration — a provider-discriminated union.
  * Required fields and secrets are per-provider; secrets are write-only.
  */
 export type CreateLlmIntegrationConfigInput =
   | CreateOpenAiLlmConfigInput
+  | CreateAzureOpenAiLlmConfigInput
   | CreateAnthropicLlmConfigInput
   | CreateGeminiLlmConfigInput
   | CreateAwsBedrockLlmConfigInput
@@ -437,7 +623,11 @@ export type CreateLlmIntegrationConfigInput =
   | CreateNvidiaNimLlmConfigInput
   | CreateLiteLlmConfigInput
   | CreateFireworksLlmConfigInput
-  | CreateTogetherAiLlmConfigInput;
+  | CreateTogetherAiLlmConfigInput
+  | CreateDeepSeekLlmConfigInput
+  | CreateTypeSafeAiLlmConfigInput
+  | CreatePerplexityLlmConfigInput
+  | CreateCloudflareLlmConfigInput;
 
 /** Write shape for an agent request preset on create. */
 export interface CreateAgentRequestPresetInput {
@@ -505,22 +695,35 @@ export type CreateIntegrationInput =
 /** Partial update config for an OpenAI LLM integration. */
 export interface UpdateOpenAiLlmConfigInput {
   provider: "OPEN_AI";
-  /** Rotate the API key. Pass null to clear it. Omit to keep unchanged. */
+  /** Rotate the API key with a non-blank value. Omit to keep unchanged. */
+  apiKey?: string;
+  isFunctionCallingEnabled?: boolean;
+}
+
+export interface UpdateAzureOpenAiLlmConfigInput {
+  provider: "AZURE_OPEN_AI";
+  baseUrl?: string;
+  /** Pass null to clear the API key. */
   apiKey?: string | null;
+  /** Replace the request header map or clear it with null. */
+  headers?: Record<string, string> | null;
+  isDefaultModelsEnabled?: boolean;
+  /** Replace the configured Azure OpenAI deployment names. */
+  modelNames?: string[];
   isFunctionCallingEnabled?: boolean;
 }
 
 /** Partial update config for an Anthropic LLM integration. */
 export interface UpdateAnthropicLlmConfigInput {
   provider: "ANTHROPIC";
-  apiKey?: string | null;
+  apiKey?: string;
   isFunctionCallingEnabled?: boolean;
 }
 
 /** Partial update config for a Google Gemini LLM integration. */
 export interface UpdateGeminiLlmConfigInput {
   provider: "GEMINI";
-  apiKey?: string | null;
+  apiKey?: string;
   isFunctionCallingEnabled?: boolean;
 }
 
@@ -540,19 +743,27 @@ export interface UpdateAwsBedrockLlmConfigInput {
 /** Partial update config for a custom OpenAI-compatible endpoint integration. */
 export interface UpdateCustomLlmConfigInput {
   provider: "CUSTOM";
+  /** Replace the API key. Pass null to clear it. */
   apiKey?: string | null;
   isFunctionCallingEnabled?: boolean;
-  /** New endpoint URL. Null is rejected by the server (base_url is required). */
-  baseUrl?: string | null;
+  /** New endpoint URL. Omit to keep unchanged. */
+  baseUrl?: string;
   /** Replaces the full custom-header set. Pass null to clear all headers. */
   headers?: Record<string, string> | null;
   isDefaultModelsEnabled?: boolean;
   modelNames?: string[];
+  /**
+   * Sets the TLS client certificate. Omit to keep the stored one; pass null to
+   * delete it. Without `certificatePem` and `privateKeyPem`, only the scope
+   * flags change.
+   */
+  clientCertificate?: UpdateClientCertificateInput | null;
 }
 
 /** Partial update config for an NVIDIA NIM integration. */
 export interface UpdateNvidiaNimLlmConfigInput {
   provider: "NVIDIA_NIM";
+  /** Replace the API key. Pass null to clear it. */
   apiKey?: string | null;
   isFunctionCallingEnabled?: boolean;
   /** New endpoint URL. Pass null to fall back to the provider default. */
@@ -566,10 +777,10 @@ export interface UpdateNvidiaNimLlmConfigInput {
 /** Partial update config for a LiteLLM integration. */
 export interface UpdateLiteLlmConfigInput {
   provider: "LITELLM";
-  apiKey?: string | null;
+  apiKey?: string;
   isFunctionCallingEnabled?: boolean;
-  /** New endpoint URL. Null is rejected by the server (base_url is required). */
-  baseUrl?: string | null;
+  /** New endpoint URL. Omit to keep unchanged. */
+  baseUrl?: string;
   /** Replaces the full custom-header set. Pass null to clear all headers. */
   headers?: Record<string, string> | null;
   modelNames?: string[];
@@ -578,7 +789,7 @@ export interface UpdateLiteLlmConfigInput {
 /** Partial update config for a Fireworks AI integration. */
 export interface UpdateFireworksLlmConfigInput {
   provider: "FIREWORKS";
-  apiKey?: string | null;
+  apiKey?: string;
   isFunctionCallingEnabled?: boolean;
   isDefaultModelsEnabled?: boolean;
   modelNames?: string[];
@@ -587,10 +798,48 @@ export interface UpdateFireworksLlmConfigInput {
 /** Partial update config for a Together AI integration. */
 export interface UpdateTogetherAiLlmConfigInput {
   provider: "TOGETHER_AI";
-  apiKey?: string | null;
+  apiKey?: string;
   isFunctionCallingEnabled?: boolean;
   isDefaultModelsEnabled?: boolean;
   modelNames?: string[];
+}
+
+/** Partial update config for a DeepSeek integration. */
+export interface UpdateDeepSeekLlmConfigInput {
+  provider: "DEEP_SEEK";
+  apiKey?: string;
+  isFunctionCallingEnabled?: boolean;
+  isDefaultModelsEnabled?: boolean;
+  modelNames?: string[];
+}
+
+/**
+ * Partial update config for a TypeSafe AI integration. The key can be rotated
+ * but not cleared.
+ */
+export interface UpdateTypeSafeAiLlmConfigInput {
+  provider: "TYPE_SAFE_AI";
+  apiKey?: string;
+}
+
+/**
+ * Partial update config for a Perplexity integration. The key can be rotated
+ * but not cleared.
+ */
+export interface UpdatePerplexityLlmConfigInput {
+  provider: "PERPLEXITY";
+  apiKey?: string;
+}
+
+/**
+ * Partial update config for a Cloudflare integration. The token and account
+ * ID can be changed but not cleared.
+ */
+export interface UpdateCloudflareLlmConfigInput {
+  provider: "CLOUDFLARE";
+  apiKey?: string;
+  /** New 32-character Cloudflare account ID. */
+  accountId?: string;
 }
 
 /**
@@ -612,6 +861,7 @@ export interface UpdateVertexAiLlmConfigInput {
  */
 export type UpdateLlmIntegrationConfigInput =
   | UpdateOpenAiLlmConfigInput
+  | UpdateAzureOpenAiLlmConfigInput
   | UpdateAnthropicLlmConfigInput
   | UpdateGeminiLlmConfigInput
   | UpdateAwsBedrockLlmConfigInput
@@ -620,7 +870,11 @@ export type UpdateLlmIntegrationConfigInput =
   | UpdateNvidiaNimLlmConfigInput
   | UpdateLiteLlmConfigInput
   | UpdateFireworksLlmConfigInput
-  | UpdateTogetherAiLlmConfigInput;
+  | UpdateTogetherAiLlmConfigInput
+  | UpdateDeepSeekLlmConfigInput
+  | UpdateTypeSafeAiLlmConfigInput
+  | UpdatePerplexityLlmConfigInput
+  | UpdateCloudflareLlmConfigInput;
 
 /** Write shape for an agent request preset on update. */
 export interface UpdateAgentRequestPresetInput {

@@ -8,7 +8,13 @@ export type AiIntegrationAuthType =
 
 export type AwsProviderMetadata = components["schemas"]["AwsProviderMetadata"];
 export type GcpProviderMetadata = components["schemas"]["GcpProviderMetadata"];
-export type ProviderMetadata = AwsProviderMetadata | GcpProviderMetadata;
+/** Cloudflare provider metadata: `{ kind: "CLOUDFLARE", account_id }`. */
+export type CloudflareProviderMetadata =
+  components["schemas"]["CloudflareProviderMetadata"];
+export type ProviderMetadata =
+  | AwsProviderMetadata
+  | GcpProviderMetadata
+  | CloudflareProviderMetadata;
 
 export interface AiIntegrationScoping {
   organizationId?: string | null;

@@ -1,6 +1,7 @@
 import { createClient } from "../client";
 import {
   AiIntegration,
+  AiIntegrationProvider,
   PaginatedResponse,
   PaginationParams,
   WithClient,
@@ -24,6 +25,13 @@ export type ListAiIntegrationsParams = WithClient<
     space?: string;
     /** Case-insensitive substring filter on the integration name. */
     name?: string;
+    /**
+     * Return only integrations of this provider. When omitted, integrations
+     * of every provider except `TYPE_SAFE_AI`, `PERPLEXITY`, and `CLOUDFLARE`
+     * are returned. Those providers are used only by Decision Judge
+     * evaluators and are listed only when named here.
+     */
+    provider?: AiIntegrationProvider;
   }
 >;
 
@@ -33,6 +41,7 @@ export type ListAiIntegrationsParams = WithClient<
  * @param client - An optional ArizeClient instance to use for the request.
  * @param space - An optional space filter. Pass a space ID (e.g. `"spc_abc123"`) or a space name for substring filtering.
  * @param name - An optional case-insensitive substring filter on the integration name.
+ * @param provider - An optional provider filter. Required to list the Decision-Judge-only `TYPE_SAFE_AI`, `PERPLEXITY`, and `CLOUDFLARE` integrations.
  * @param limit - An optional limit on the number of integrations to return.
  * @param cursor - An optional cursor for pagination.
  * @returns A list of {@link AiIntegration} objects.
@@ -53,6 +62,7 @@ export async function listAiIntegrations(
     client: clientInstance,
     space,
     name,
+    provider,
     limit = DEFAULT_LIST_LIMIT,
     cursor,
   } = params;
@@ -64,6 +74,7 @@ export async function listAiIntegrations(
         space_id: spaceId,
         space_name: spaceName,
         name,
+        provider,
         limit,
         cursor,
       },

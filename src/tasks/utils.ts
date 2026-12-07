@@ -27,6 +27,32 @@ export function toRawQueryFilters(
 }
 
 /**
+ * Converts a SpanEvaluatorInput to the raw span evaluator shape. An untyped
+ * JS caller can still pass `queryMappings`; throw instead of dropping it,
+ * because span-only tasks cannot use the trace/session shape.
+ *
+ * @param evaluator - The SpanEvaluatorInput to convert.
+ * @returns The raw span evaluator payload.
+ */
+export function toRawSpanEvaluator(
+  evaluator: SpanEvaluatorInput,
+): components["schemas"]["SpanEvaluatorInput"] {
+  if (
+    (evaluator as Partial<TraceOrSessionEvaluatorInput>).queryMappings != null
+  ) {
+    throw new Error(
+      "Decision Judge evaluation tasks evaluate single spans; queryMappings is not supported.",
+    );
+  }
+  return {
+    evaluator_id: evaluator.evaluatorId,
+    evaluator_version_id: evaluator.evaluatorVersionId,
+    query_filter: evaluator.queryFilter,
+    column_mappings: evaluator.columnMappings,
+  };
+}
+
+/**
  * Converts a CreateTaskEvaluatorInput to a raw task evaluator input shape.
  * When `queryMappings` is present the evaluator is sent as a
  * TraceOrSessionEvaluatorInput; otherwise it is sent as a SpanEvaluatorInput.

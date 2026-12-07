@@ -40,4 +40,18 @@ describe("listIntegrations", () => {
       "AGENT",
     ]);
   });
+
+  it("sends the provider filter when provided", async () => {
+    await listIntegrations({ client: mockClient, provider: "CLOUDFLARE" });
+
+    const [, options] = get.mock.calls[0];
+    expect(options.params.query.provider).toBe("CLOUDFLARE");
+  });
+
+  it("omits the provider filter by default", async () => {
+    await listIntegrations({ client: mockClient });
+
+    const [, options] = get.mock.calls[0];
+    expect(options.params.query.provider).toBeUndefined();
+  });
 });

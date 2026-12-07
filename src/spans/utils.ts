@@ -47,6 +47,7 @@ export function transformEvaluation(evaluation: RawEvaluation): Evaluation {
     score: evaluation.score,
     label: evaluation.label,
     explanation: evaluation.explanation,
+    metadata: evaluation.metadata,
   };
 }
 

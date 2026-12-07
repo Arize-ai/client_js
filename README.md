@@ -43,6 +43,7 @@ Arize has both Enterprise and OSS products to support this goal:
 - [Key Features](#key-features)
 - [Installation](#installation)
 - [Configuration](#configuration)
+  - [Client certificates (mTLS)](#client-certificates-mtls)
 - [Datasets](#datasets)
   - [Listing datasets](#listing-datasets)
   - [Creating a dataset](#creating-a-dataset)
@@ -72,17 +73,21 @@ Arize has both Enterprise and OSS products to support this goal:
   - [Prompt labels](#prompt-labels)
 - [Evaluators](#evaluators)
   - [Listing evaluators](#listing-evaluators)
+  - [Listing evaluator templates](#listing-evaluator-templates)
   - [Creating a template evaluator](#creating-a-template-evaluator)
   - [Creating a code evaluator](#creating-a-code-evaluator)
   - [Creating a remote evaluator](#creating-a-remote-evaluator)
+  - [Creating a Decision Judge evaluator](#creating-a-decision-judge-evaluator)
   - [Getting an evaluator](#getting-an-evaluator)
   - [Updating an evaluator](#updating-an-evaluator)
   - [Deleting an evaluator](#deleting-an-evaluator)
   - [Evaluator versions](#evaluator-versions)
+  - [Creating a Decision Judge evaluator version](#creating-a-decision-judge-evaluator-version)
   - [Deleting evaluator versions](#deleting-evaluator-versions)
 - [Tasks](#tasks)
   - [Listing tasks](#listing-tasks)
   - [Creating an evaluation task](#creating-an-evaluation-task)
+  - [Creating a Decision Judge evaluation task](#creating-a-decision-judge-evaluation-task)
   - [Creating a run-experiment task](#creating-a-run-experiment-task)
   - [Getting a task](#getting-a-task)
   - [Updating and deleting a task](#updating-and-deleting-a-task)
@@ -94,6 +99,12 @@ Arize has both Enterprise and OSS products to support this goal:
   - [Deleting spans](#deleting-spans)
 - [Traces](#traces)
   - [Listing traces](#listing-traces)
+- [Alignment](#alignment)
+  - [Listing alignment tasks](#listing-alignment-tasks)
+  - [Creating an alignment task](#creating-an-alignment-task)
+  - [Getting an alignment task](#getting-an-alignment-task)
+  - [Creating an alignment run](#creating-an-alignment-run)
+  - [Listing alignment runs](#listing-alignment-runs)
 - [Annotation Configs](#annotation-configs)
   - [Listing annotation configs](#listing-annotation-configs)
   - [Creating an annotation config](#creating-an-annotation-config)
@@ -114,6 +125,7 @@ Arize has both Enterprise and OSS products to support this goal:
 - [Integrations](#integrations)
   - [Listing integrations](#listing-integrations)
   - [Creating an integration](#creating-an-integration)
+  - [Creating a Decision Judge integration](#creating-a-decision-judge-integration)
   - [Getting an integration](#getting-an-integration)
   - [Updating an integration](#updating-an-integration)
   - [Deleting an integration](#deleting-an-integration)
@@ -193,9 +205,34 @@ The following environment variables are used:
 
 - `ARIZE_API_KEY` - The API key to use for authentication.
 - `ARIZE_BASE_URL` - The base URL of the Arize AX API.
+- `ARIZE_CLIENT_CERT` - Path to a PEM client certificate file (Node.js only).
+- `ARIZE_CLIENT_KEY` - Path to the PEM private key file for that certificate (Node.js only).
 
 Alternatively, you can pass configuration options to the client directly,
 and they will be prioritized over environment variables and default values.
+
+## Client certificates (mTLS)
+
+If your Arize endpoint sits behind an ingress that requires mutual TLS, give the client a PEM certificate file and its PEM private key file. Set both options, or both environment variables. Setting only one throws an error.
+
+```typescript
+import { createClient } from "@arizeai/ax-client";
+
+const client = createClient({
+  apiKey: process.env.ARIZE_API_KEY,
+  baseUrl: "https://api.arize.example.com",
+  clientCert: "/etc/arize/client.crt", // or ARIZE_CLIENT_CERT
+  clientKey: "/etc/arize/client.key", // or ARIZE_CLIENT_KEY
+});
+```
+
+- Both values are **file paths**, not PEM content. The certificate file may include the intermediate chain.
+- The private key must be unencrypted. Encrypted keys throw an error.
+- The client emits a Node.js warning if the key file is accessible by group or others. Use `chmod 600`.
+- Node.js only. In a browser build, setting a client certificate throws, because browsers manage client certificates themselves. Bun and Deno are not supported.
+- To trust a private CA for the server certificate, set `NODE_EXTRA_CA_CERTS`.
+- Requests that present a client certificate do not use `HTTPS_PROXY`, `HTTP_PROXY` or `NO_PROXY`.
+- The base URL must be `https://`. With an `http://` base URL, `createClient` throws.
 
 # Datasets
 
@@ -607,7 +644,7 @@ await deletePromptVersionLabel({
 
 # Evaluators
 
-The `@arizeai/ax-client` package allows you to create and manage LLM-as-a-judge (template), code, and remote evaluators, along with their versions.
+The `@arizeai/ax-client` package allows you to create and manage LLM-as-a-judge (template), code, remote, and Decision Judge evaluators, along with their versions.
 
 ## Listing evaluators
 
@@ -617,6 +654,26 @@ import { listEvaluators } from "@arizeai/ax-client";
 const evaluators = await listEvaluators({ space: "my-space" });
 console.log(evaluators);
 ```
+
+Decision Judge evaluators are listed only when you pass `type: "DECISION_JUDGE"`; without `type`, every other type is returned.
+
+```typescript
+const judges = await listEvaluators({
+  space: "my-space",
+  type: "DECISION_JUDGE",
+});
+```
+
+## Listing evaluator templates
+
+```typescript
+import { listEvaluatorTemplates } from "@arizeai/ax-client";
+
+const templates = await listEvaluatorTemplates();
+console.log(templates.map((t) => t.columnName));
+```
+
+Returns the built-in LLM-as-a-judge catalog. It is not paginated. To create an evaluator from one, map its `columnName` to `templateConfig.name`, and its `template`, `classificationChoices`, `direction`, and `dataGranularity` onto the same-named `templateConfig` fields of `createTemplateEvaluator`. When the template's `dataGranularity` is `null`, pass `"SPAN"` or omit it.
 
 ## Creating a template evaluator
 
@@ -666,7 +723,7 @@ const evaluator = await createCodeEvaluator({
 ## Creating a remote evaluator
 
 A remote evaluator calls a customer-hosted HTTP endpoint via an EVALUATOR integration.
-Requires the `enableRemoteEvalTasks` feature flag on the account.
+Requires an Enterprise account.
 
 ```typescript
 import { createRemoteEvaluator } from "@arizeai/ax-client";
@@ -677,6 +734,72 @@ const evaluator = await createRemoteEvaluator({
   commitMessage: "Initial version",
   integrationId: "<evaluator-integration-id>",
 });
+```
+
+## Creating a Decision Judge evaluator
+
+A Decision Judge evaluator asks a set of typed questions about each span and writes one result per question, named `eval.<evaluator name> <question name>.label` and `.score`. It runs on spans only, and Decision Judge must be enabled for the account. `aiIntegrationId` must point at an integration whose provider supports Decision Judge (for example OpenAI with `gpt-6-luna`, or a [Decision Judge integration](#creating-a-decision-judge-integration)).
+
+Each question's `type` selects the shape of its `criteria`:
+
+| Type      | `criteria`                                                 | Notes                                                                                                                                                                      |
+| --------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BOOLEAN` | Optional `trueMeans` and `falseMeans`                      | A yes or no answer. Optional `threshold` between 0 and 1, exclusive: the answer is `true` when the model's probability of `true` is at least this value. Defaults to `0.5` |
+| `CHOICE`  | `options`: 2 to 255 labels, each mapped to when it applies | One option from a fixed set                                                                                                                                                |
+| `SCORE`   | `levels`: 2 to 10 descriptions, lowest to highest          | Optional `direction`, defaults to `MAXIMIZE`                                                                                                                               |
+
+```typescript
+import { createDecisionJudgeEvaluator } from "@arizeai/ax-client";
+
+const evaluator = await createDecisionJudgeEvaluator({
+  name: "support reply",
+  space: "my-space",
+  commitMessage: "Initial version",
+  description: "Checks support replies",
+  decisionJudgeConfig: {
+    aiIntegrationId: "<ai-integration-id>",
+    modelName: "gpt-6-luna",
+    stateTemplate: '{"input": "{input}", "output": "{output}"}',
+    questions: [
+      {
+        type: "BOOLEAN",
+        name: "resolved",
+        instructions: "Does the reply resolve the customer's issue?",
+        criteria: {
+          trueMeans: "The reply fully resolves the issue",
+          falseMeans: "The issue is still open after the reply",
+        },
+      },
+      {
+        type: "CHOICE",
+        name: "tone",
+        instructions: "What is the tone of the reply?",
+        criteria: {
+          options: {
+            friendly: "Warm and polite",
+            neutral: "Factual with no particular warmth",
+            rude: "Dismissive or impolite",
+          },
+        },
+      },
+      {
+        type: "SCORE",
+        name: "helpfulness",
+        instructions: "How helpful is the reply?",
+        criteria: {
+          levels: ["Not helpful", "Somewhat helpful", "Very helpful"],
+        },
+        direction: "MAXIMIZE",
+      },
+    ],
+  },
+});
+
+if (evaluator.version.type === "DECISION_JUDGE") {
+  for (const question of evaluator.version.decisionJudgeConfig.questions) {
+    console.log(question.type, question.name);
+  }
+}
 ```
 
 ## Getting an evaluator
@@ -764,6 +887,40 @@ const remoteVersion = await createRemoteEvaluatorVersion({
 });
 ```
 
+## Creating a Decision Judge evaluator version
+
+A new Decision Judge version replaces the whole configuration, so pass every question the version should ask. A name is looked up among Decision Judge evaluators.
+
+```typescript
+import { createDecisionJudgeEvaluatorVersion } from "@arizeai/ax-client";
+
+const version = await createDecisionJudgeEvaluatorVersion({
+  evaluator: "support reply",
+  space: "my-space",
+  commitMessage: "Drop the tone question",
+  decisionJudgeConfig: {
+    aiIntegrationId: "<ai-integration-id>",
+    modelName: "gpt-6-luna",
+    stateTemplate: '{"input": "{input}", "output": "{output}"}',
+    questions: [
+      {
+        type: "BOOLEAN",
+        name: "resolved",
+        instructions: "Does the reply resolve the customer's issue?",
+      },
+      {
+        type: "SCORE",
+        name: "helpfulness",
+        instructions: "How helpful is the reply?",
+        criteria: {
+          levels: ["Not helpful", "Somewhat helpful", "Very helpful"],
+        },
+      },
+    ],
+  },
+});
+```
+
 ## Deleting evaluator versions
 
 ```typescript
@@ -780,7 +937,7 @@ await deleteEvaluatorVersions({
 
 The `@arizeai/ax-client` package allows you to create and manage scheduled or on-demand tasks (server-side evaluations and experiments) and monitor their runs.
 
-> **Tip:** Prefer the narrowly-typed `createEvaluationTask` and `createRunExperimentTask` helpers shown below. A lower-level `createTask` is also exported if you need to construct a request payload directly.
+> **Tip:** Prefer the narrowly-typed `createEvaluationTask`, `createDecisionJudgeEvaluationTask` and `createRunExperimentTask` helpers shown below. A lower-level `createTask` is also exported if you need to construct a request payload directly.
 
 ## Listing tasks
 
@@ -790,6 +947,8 @@ import { listTasks } from "@arizeai/ax-client";
 const tasks = await listTasks({ space: "my-space", name: "prod" });
 console.log(tasks);
 ```
+
+Without `type`, the list leaves out `RUN_EXPERIMENT` and `DECISION_JUDGE_EVALUATION` tasks. Pass `type: "DECISION_JUDGE_EVALUATION"` to list Decision Judge evaluation tasks. Name lookups in the other task helpers find them either way.
 
 ## Creating an evaluation task
 
@@ -854,6 +1013,51 @@ const task = await createEvaluationTask({
   ],
 });
 ```
+
+## Creating a Decision Judge evaluation task
+
+A Decision Judge evaluation task runs [Decision Judge evaluators](#creating-a-decision-judge-evaluator) on the spans of a project or on the experiments of a dataset. Provide exactly one of `project` or `dataset`. A dataset task requires `experimentIds`, and does not accept `isContinuous` or `samplingRate`. Every evaluator must be a Decision Judge evaluator with the span shape, so `queryFilters` is not supported. The server returns 403 when Decision Judge evaluators are not enabled for the account.
+
+```typescript
+import {
+  createDecisionJudgeEvaluationTask,
+  triggerTaskRun,
+  waitForTaskRun,
+} from "@arizeai/ax-client";
+
+const task = await createDecisionJudgeEvaluationTask({
+  name: "Support Reply Judge",
+  space: "my-space",
+  project: "my-project",
+  isContinuous: true,
+  samplingRate: 0.5,
+  queryFilter: "span_kind = 'LLM'",
+  evaluators: [
+    {
+      evaluatorId: "your_decision_judge_evaluator_id",
+      columnMappings: { input: "attributes.input.value" },
+    },
+  ],
+});
+
+const run = await triggerTaskRun({
+  task: task.id,
+  dataStartTime: new Date("2026-10-01T00:00:00Z"),
+  dataEndTime: new Date("2026-10-02T00:00:00Z"),
+});
+const finalRun = await waitForTaskRun({ runId: run.id });
+
+// Dataset target: evaluate the runs of one or more experiments.
+const datasetTask = await createDecisionJudgeEvaluationTask({
+  name: "Support Reply Judge (experiments)",
+  space: "my-space",
+  dataset: "my-dataset",
+  experimentIds: ["your_experiment_id"],
+  evaluators: [{ evaluatorId: "your_decision_judge_evaluator_id" }],
+});
+```
+
+`updateTask`, `triggerTaskRun` and the run helpers work on these tasks as on other evaluation tasks. `triggerTaskRun` accepts `experimentIds` only for a dataset task.
 
 ## Creating a run-experiment task
 
@@ -943,7 +1147,7 @@ const finalRun = await waitForTaskRun({
   pollInterval: 3_000, // poll every 3 seconds
   timeout: 5 * 60_000, // give up after 5 minutes
 });
-console.log(finalRun.status); // "COMPLETED" | "FAILED" | "CANCELLED"
+console.log(finalRun.status); // "COMPLETED" | "FAILED" | "CANCELLED" | "PARTIAL_COMPLETED"
 
 // List, inspect, or cancel runs
 const { data: runs } = await listTaskRuns({
@@ -1086,6 +1290,91 @@ filter (the matching span is usually a child, not the root).
 Each response page also has an overall span limit, so a trace's span list can
 be incomplete even when `spansTruncated` is `false`. Narrow the time window or
 call `listSpans` with a `trace_id` filter to retrieve the trace's spans directly.
+
+# Alignment
+
+The `@arizeai/ax-client` package allows you to measure how closely an evaluator's labels match human annotations on a dataset. An alignment task names the dataset, the judge label column, the annotation column and the alignment function. An alignment run is one score computed with that task for one evaluator version over one dataset version. These functions are in alpha and emit a one-time pre-release warning.
+
+## Listing alignment tasks
+
+```typescript
+import { listAlignmentTasks } from "@arizeai/ax-client";
+
+const { data: tasks } = await listAlignmentTasks({
+  datasetId: "your_dataset_id",
+});
+```
+
+## Creating an alignment task
+
+Creating a task is an upsert on the (dataset, judge label column, annotation column, alignment function) tuple; the name does not affect identity. Passing a new name for an existing tuple returns the existing task with its original name rather than renaming it.
+
+```typescript
+import { createAlignmentTask } from "@arizeai/ax-client";
+
+const task = await createAlignmentTask({
+  datasetId: "your_dataset_id",
+  name: "Hallucination judge alignment",
+  judgeLabelColumn: "eval.hallucination.label",
+  annotationColumn: "annotation.hallucination.label",
+  alignmentFunction: "EXACT_MATCH", // optional, defaults to EXACT_MATCH
+});
+```
+
+## Getting an alignment task
+
+```typescript
+import { getAlignmentTask } from "@arizeai/ax-client";
+
+const task = await getAlignmentTask({ alignmentTaskId: "your_task_id" });
+```
+
+## Creating an alignment run
+
+Scoring is synchronous, so the returned run already carries its `score`.
+
+- A null `score` means no row had both a judge label and a human annotation, so nothing was measured. A null `score` is not the same as 0: 0 means rows were compared and none agreed. Never treat a null `score` as 0.
+- Read `score` together with `comparableRowCount`: a high `score` over a small `comparableRowCount` is not meaningful.
+- A `FAILED` run always has a null `score`, a null `comparableRowCount` and a `failedReason`. It is still a successfully created run, not a request error, so check `status` on every run.
+- Runs are immutable; scoring again creates a new run.
+- Scores are comparable only within one alignment task; a different column pair is a different scale.
+
+```typescript
+import { createAlignmentRun } from "@arizeai/ax-client";
+
+const run = await createAlignmentRun({
+  alignmentTaskId: task.id,
+  evaluatorVersionId: "your_evaluator_version_id",
+  datasetVersionId: "your_dataset_version_id",
+  predictedEntity: {
+    id: "your_dataset_version_id",
+    entityType: "DATASET_VERSION",
+  },
+});
+
+if (run.status === "FAILED") {
+  console.error(run.failedReason);
+} else if (run.score === null) {
+  console.log(
+    "Nothing to compare: no row had both a judge label and an annotation",
+  );
+} else {
+  console.log(`${run.score} agreement over ${run.comparableRowCount} rows`);
+}
+```
+
+## Listing alignment runs
+
+Keep `evaluatorId` identical across a pagination sequence: a cursor records only a position, so changing the filter mid-sequence silently returns the new filter's results.
+
+```typescript
+import { listAlignmentRuns } from "@arizeai/ax-client";
+
+const { data: runs } = await listAlignmentRuns({
+  alignmentTaskId: "your_task_id",
+  evaluatorId: "your_evaluator_id", // optional
+});
+```
 
 # Annotation Configs
 
@@ -1308,6 +1597,12 @@ const integrations = await listAiIntegrations({ space: "my-space" });
 console.log(integrations);
 ```
 
+`TYPE_SAFE_AI`, `PERPLEXITY`, and `CLOUDFLARE` integrations are used only by Decision Judge evaluators. They are listed only when `provider` names them.
+
+```typescript
+const cloudflare = await listAiIntegrations({ provider: "CLOUDFLARE" });
+```
+
 ## Creating an AI integration
 
 ```typescript
@@ -1319,6 +1614,17 @@ const integration = await createAiIntegration({
   apiKey: "sk-...",
   modelNames: ["gpt-4o", "gpt-4o-mini"],
   enableDefaultModels: true,
+});
+
+// Cloudflare (Decision Judge only): an API token plus the account ID
+const cloudflare = await createAiIntegration({
+  name: "Cloudflare",
+  provider: "CLOUDFLARE",
+  apiKey: "<cloudflare-api-token>",
+  providerMetadata: {
+    kind: "CLOUDFLARE",
+    account_id: "<32-character-account-id>",
+  },
 });
 ```
 
@@ -1369,7 +1675,7 @@ The `@arizeai/ax-client` package allows you to create and manage integrations on
 
 ## Listing integrations
 
-`type` is an optional filter. Omit it to list integrations of every type in one call; each item carries its `type` discriminator.
+`type` is an optional filter. Omit it to list LLM and AGENT integrations. Each item carries its `type` discriminator.
 
 ```typescript
 import { listIntegrations } from "@arizeai/ax-client";
@@ -1377,8 +1683,12 @@ import { listIntegrations } from "@arizeai/ax-client";
 // Only agent integrations
 const agents = await listIntegrations({ type: "AGENT", space: "my-space" });
 
-// Every type, discriminated by `integration.type`
+// LLM and AGENT integrations, discriminated by `integration.type`
 const all = await listIntegrations({});
+
+// Azure OpenAI and Decision Judge providers require an explicit provider filter
+const azureOpenAi = await listIntegrations({ provider: "AZURE_OPEN_AI" });
+const cloudflare = await listIntegrations({ provider: "CLOUDFLARE" });
 ```
 
 ## Creating an integration
@@ -1409,15 +1719,35 @@ const agent = await createIntegration({
 
 `config.provider` selects the LLM config shape. Secrets are write-only and never returned.
 
-| Provider                         | Required fields                               | Optional fields                                                                                    |
-| -------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `OPEN_AI`, `ANTHROPIC`, `GEMINI` | `apiKey`                                      | `isFunctionCallingEnabled`                                                                         |
-| `AWS_BEDROCK`                    | `auth`                                        | `modelNames`, `isDefaultModelsEnabled`                                                             |
-| `VERTEX_AI`                      | `projectId`, `location`, `projectAccessLabel` |                                                                                                    |
-| `CUSTOM`                         | `baseUrl`                                     | `apiKey`, `headers`, `modelNames`, `isDefaultModelsEnabled`, `isFunctionCallingEnabled`            |
-| `NVIDIA_NIM`                     | none                                          | `baseUrl`, `apiKey`, `headers`, `modelNames`, `isDefaultModelsEnabled`, `isFunctionCallingEnabled` |
-| `LITELLM`                        | `baseUrl`, `apiKey`                           | `headers`, `modelNames`, `isFunctionCallingEnabled`                                                |
-| `FIREWORKS`, `TOGETHER_AI`       | `apiKey`                                      | `modelNames`, `isDefaultModelsEnabled`, `isFunctionCallingEnabled`                                 |
+| Provider                                | Required fields                               | Optional fields                                                                                              |
+| --------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `OPEN_AI`, `ANTHROPIC`, `GEMINI`        | `apiKey`                                      | `isFunctionCallingEnabled`                                                                                   |
+| `AZURE_OPEN_AI`                         | `baseUrl` and at least one model source       | `apiKey`, `headers`, `modelNames`, `isDefaultModelsEnabled`, `isFunctionCallingEnabled`                      |
+| `AWS_BEDROCK`                           | `auth`                                        | `modelNames`, `isDefaultModelsEnabled`                                                                       |
+| `VERTEX_AI`                             | `projectId`, `location`, `projectAccessLabel` |                                                                                                              |
+| `CUSTOM`                                | `baseUrl`                                     | `apiKey`, `headers`, `modelNames`, `isDefaultModelsEnabled`, `isFunctionCallingEnabled`, `clientCertificate` |
+| `NVIDIA_NIM`                            | none                                          | `baseUrl`, `apiKey`, `headers`, `modelNames`, `isDefaultModelsEnabled`, `isFunctionCallingEnabled`           |
+| `LITELLM`                               | `baseUrl`, `apiKey`                           | `headers`, `modelNames`, `isFunctionCallingEnabled`                                                          |
+| `FIREWORKS`, `TOGETHER_AI`, `DEEP_SEEK` | `apiKey`                                      | `modelNames`, `isDefaultModelsEnabled`, `isFunctionCallingEnabled`                                           |
+| `TYPE_SAFE_AI`, `PERPLEXITY`            | `apiKey`                                      |                                                                                                              |
+| `CLOUDFLARE`                            | `apiKey`, `accountId`                         |                                                                                                              |
+
+For Azure OpenAI, set `baseUrl` to the Azure OpenAI resource endpoint. Provide your Azure deployment names in `modelNames`, or set `isDefaultModelsEnabled: true` to use Arize's default model catalog.
+
+```typescript
+import { createIntegration } from "@arizeai/ax-client";
+
+const azure = await createIntegration({
+  type: "LLM",
+  name: "Production Azure OpenAI",
+  config: {
+    provider: "AZURE_OPEN_AI",
+    baseUrl: "https://my-resource.openai.azure.com",
+    apiKey: "<azure-openai-api-key>",
+    modelNames: ["support-gpt-4o"],
+  },
+});
+```
 
 ```typescript
 // Self-hosted LiteLLM proxy: the endpoint and virtual key are both required.
@@ -1431,13 +1761,33 @@ const litellm = await createIntegration({
   },
 });
 
-// Hosted providers such as Fireworks AI and Together AI need only the API key.
+// Hosted providers such as Fireworks AI, Together AI, and DeepSeek need only
+// the API key.
 // Arize resolves the models the key can reach; list `modelNames` for
 // fine-tunes or dedicated deployments that cannot be discovered.
 const together = await createIntegration({
   type: "LLM",
   name: "Together AI",
   config: { provider: "TOGETHER_AI", apiKey: "..." },
+});
+
+// A custom endpoint that requires mTLS takes a client certificate and its
+// private key in PEM. Reads return only the certificate's metadata. Rejected
+// material throws a BadRequestError whose `code` says why.
+const mtls = await createIntegration({
+  type: "LLM",
+  name: "Internal endpoint",
+  config: {
+    provider: "CUSTOM",
+    baseUrl: "https://llm.internal.example.com/v1",
+    apiKey: "...",
+    clientCertificate: {
+      certificatePem: certPem,
+      privateKeyPem: keyPem,
+      applyToTokenEndpoint: false,
+      applyToModelEndpoint: true,
+    },
+  },
 });
 ```
 
@@ -1458,6 +1808,47 @@ const byName = await getIntegration({
 });
 ```
 
+## Creating a Decision Judge integration
+
+TypeSafe AI, Perplexity, and Cloudflare integrations are used only by [Decision Judge evaluators](#creating-a-decision-judge-evaluator). They take an API key (and the 32-character `accountId` for Cloudflare), with no base URL, headers, or model list. Creating one fails with 400 when this deployment has not enabled that provider. That is a deployment setting, separate from the account's Decision Judge access, which the evaluator and task calls report as 403.
+
+```typescript
+import { createIntegration, updateIntegration } from "@arizeai/ax-client";
+
+const typeSafeAi = await createIntegration({
+  type: "LLM",
+  name: "TypeSafe AI",
+  config: { provider: "TYPE_SAFE_AI", apiKey: "<api-key>" },
+});
+
+const perplexity = await createIntegration({
+  type: "LLM",
+  name: "Perplexity",
+  config: { provider: "PERPLEXITY", apiKey: "<api-key>" },
+});
+
+const cloudflare = await createIntegration({
+  type: "LLM",
+  name: "Cloudflare",
+  config: {
+    provider: "CLOUDFLARE",
+    apiKey: "<cloudflare-api-token>",
+    accountId: "<32-character-account-id>",
+  },
+});
+
+// Rotate the token or move to another account. These keys cannot be cleared.
+await updateIntegration({
+  integration: cloudflare.id,
+  type: "LLM",
+  config: {
+    provider: "CLOUDFLARE",
+    apiKey: "<new-api-token>",
+    accountId: "<new-32-character-account-id>",
+  },
+});
+```
+
 ## Updating an integration
 
 `type` is required (it selects the update shape) and is immutable server-side. Provide at least one updatable field; omitted fields are preserved.
@@ -1469,6 +1860,32 @@ const integration = await updateIntegration({
   integration: "Production OpenAI",
   type: "LLM",
   config: { provider: "OPEN_AI", apiKey: "sk-new-key" },
+});
+
+// Remove a custom endpoint's client certificate. Send a certificate without
+// `certificatePem` and `privateKeyPem` to change only its scopes.
+await updateIntegration({
+  integration: "Internal endpoint",
+  type: "LLM",
+  config: { provider: "CUSTOM", clientCertificate: null },
+});
+```
+
+When you change an Azure OpenAI endpoint, resupply any stored API key and request headers or pass `null` for each credential you want to clear. An older integration without an endpoint needs `baseUrl` on its next update.
+
+```typescript
+import { updateIntegration } from "@arizeai/ax-client";
+
+await updateIntegration({
+  integration: "Production Azure OpenAI",
+  type: "LLM",
+  config: {
+    provider: "AZURE_OPEN_AI",
+    baseUrl: "https://new-resource.openai.azure.com",
+    apiKey: "<azure-openai-api-key-for-new-resource>",
+    headers: null, // Or resupply the header map.
+    modelNames: ["support-gpt-4o"],
+  },
 });
 ```
 
@@ -1555,7 +1972,20 @@ const apiKey = await createApiKey({ keyType: "USER", name: "CI pipeline key" });
 console.log(apiKey.key);
 ```
 
-Service keys are backed by a dedicated bot user scoped to one or more organizations and spaces:
+Service keys are backed by a dedicated bot user.
+
+Account Admin keys can instead pass an empty `organizations` list and inherit access to all organizations and spaces:
+
+```typescript
+const accountKey = await createApiKey({
+  keyType: "SERVICE",
+  name: "account-admin",
+  accountRole: { name: "ADMIN" },
+  organizations: [],
+});
+```
+
+For a key with organization and space bindings:
 
 ```typescript
 const apiKey = await createApiKey({
@@ -2178,3 +2608,37 @@ const client = createClient();
 // Get all datasets
 const response = await client.GET("/v2/datasets");
 ```
+
+## SAML identity providers
+
+Unmanaged mappings return `project_roles: null` (`projectRoles: null` in TypeScript). Arrays, including empty arrays, enable project-role management for the whole identity provider. With role sync enabled, login replaces all project bindings, including manual grants, using the user's matched mappings. Manual grants are preserved only when all mappings are unmanaged.
+
+> **Warning:** The SAML API is alpha and can change without notice.
+
+List returns summary fields. Use get to read metadata, default roles and role mappings. Non-empty space or project assignments require an organization.
+
+Requires Enterprise account-admin access. All operations use the authenticated account.
+
+```typescript
+import {
+  listSamlIdentityProviders,
+  getSamlIdentityProvider,
+  updateSamlIdentityProvider,
+} from "@arizeai/ax-client";
+const page = await listSamlIdentityProviders({ limit: 100 });
+const idp = await getSamlIdentityProvider({ idpId: page.data[0].id });
+await updateSamlIdentityProvider({
+  idpId: idp.id,
+  syncUserRoles: false,
+});
+```
+
+Use `createSamlIdentityProvider({...})` and `deleteSamlIdentityProvider({idpId})` for creation and removal. Supply one metadata source. Disable enforcement before deletion. File-managed configurations are read-only. Updates forward only supplied fields, including explicit false and null.
+
+### SAML role mappings
+
+Use `listSamlRoleMappings({ idpId })`, `addSamlRoleMapping({ idpId, attributes, isAccountAdmin })`, `updateSamlRoleMapping({ idpId, mappingId, ...fields })`, and `removeSamlRoleMapping({ idpId, mappingId })`. Responses use camelCase fields. Mapping IDs remain stable on update. Omit `projectRoles` to preserve the configuration, pass `[]` to manage and clear roles, or `null` to leave this mapping unmanaged. Manual project roles are preserved only when every mapping is unmanaged.
+
+Mapping priority follows configuration order. For custom space roles and project roles, the first matching rule for each resource wins. Built-in space roles use the most permissive matching built-in role. Adding a mapping places it last; updating it preserves its position. Removing and re-adding it moves it to the end and can change effective roles for users who match multiple rules.
+
+For existing users, changes to stored role assignments apply at their next successful SAML login only when `syncUserRoles` is true. Mapping changes do not revoke current sessions or API keys.

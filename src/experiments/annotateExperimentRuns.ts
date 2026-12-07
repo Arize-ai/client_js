@@ -1,7 +1,6 @@
 import { createClient } from "../client";
 import { WithClient } from "../types";
 import { AnnotateRecordInput } from "../types/annotations";
-import { warnPreRelease } from "../utils/warning";
 import { handleApiError } from "../errors";
 import { findDatasetId, findExperimentId, toSpaceRef } from "../utils/resolve";
 
@@ -75,7 +74,6 @@ export async function annotateExperimentRuns({
   space,
   annotations,
 }: AnnotateExperimentRunsParams): Promise<void> {
-  warnPreRelease({ functionName: "annotateExperimentRuns", stage: "beta" });
   const client = clientInstance ?? createClient();
   const spaceRef = toSpaceRef(space);
   const datasetId = dataset

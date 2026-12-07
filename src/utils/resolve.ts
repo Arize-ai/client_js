@@ -1,5 +1,11 @@
 import type { createClient } from "../client";
-import type { IntegrationType } from "../types";
+import type {
+  AiIntegrationProvider,
+  EvaluatorType,
+  IntegrationType,
+  LlmIntegrationProvider,
+  TaskType,
+} from "../types";
 import { AmbiguousNameError, handleApiError, ResolutionError } from "../errors";
 
 /**
@@ -356,16 +362,45 @@ export async function findPromptId(
 }
 
 /**
+ * Providers that list endpoints leave out unless a `provider` filter names
+ * them, so a name lookup that misses the default list retries once for each.
+ */
+const DECISION_JUDGE_ONLY_PROVIDERS = [
+  "TYPE_SAFE_AI",
+  "PERPLEXITY",
+  "CLOUDFLARE",
+] as const satisfies readonly (AiIntegrationProvider &
+  LlmIntegrationProvider)[];
+
+/**
+ * Servers that predate an opt-in `type` or `provider` value answer 400 or 422
+ * instead of an empty page, which for a name lookup means not found.
+ */
+function isUnsupportedFilter(error: { status?: number }): boolean {
+  return error.status === 400 || error.status === 422;
+}
+
+function pushUnique(names: string[], name: string): void {
+  if (!names.includes(name)) {
+    names.push(name);
+  }
+}
+
+/**
  * Resolve an evaluator ID or name to an evaluator ID.
  *
  * If the value is a base64 ID, it is returned as-is.
  * Otherwise, the list evaluators endpoint is called with whichever of
- * `space_id` / `space_name` is available.
+ * `space_id` / `space_name` is available. When `type` is given, only
+ * evaluators of that type are searched. Otherwise the default list is
+ * searched first and, because it leaves out Decision Judge evaluators, a miss
+ * is retried with `type=DECISION_JUDGE`.
  */
 export async function findEvaluatorId(
   client: Client,
   evaluator: string,
   space?: SpaceRef | string,
+  type?: EvaluatorType,
 ): Promise<string> {
   if (isResourceId(evaluator)) {
     return evaluator;
@@ -375,31 +410,40 @@ export async function findEvaluatorId(
   requireSpace("evaluator", evaluator, ref);
 
   const available: string[] = [];
-  let cursor: string | undefined;
+  const types: (EvaluatorType | undefined)[] = type
+    ? [type]
+    : [undefined, "DECISION_JUDGE"];
 
-  do {
-    const response = await client.GET("/v2/evaluators", {
-      params: {
-        query: {
-          space_id: ref.spaceId,
-          space_name: ref.spaceName,
-          name: evaluator,
-          limit: 100,
-          cursor,
+  for (const [index, typeFilter] of types.entries()) {
+    let cursor: string | undefined;
+    do {
+      const response = await client.GET("/v2/evaluators", {
+        params: {
+          query: {
+            space_id: ref.spaceId,
+            space_name: ref.spaceName,
+            name: evaluator,
+            type: typeFilter,
+            limit: 100,
+            cursor,
+          },
         },
-      },
-    });
-    if (response.error) {
-      return handleApiError(response);
-    }
-    for (const ev of response.data.evaluators) {
-      if (ev.name === evaluator) {
-        return ev.id;
+      });
+      if (response.error) {
+        if (index > 0 && isUnsupportedFilter(response.error)) {
+          break;
+        }
+        return handleApiError(response);
       }
-      available.push(ev.name);
-    }
-    cursor = response.data.pagination.next_cursor ?? undefined;
-  } while (cursor);
+      for (const ev of response.data.evaluators) {
+        if (ev.name === evaluator) {
+          return ev.id;
+        }
+        pushUnique(available, ev.name);
+      }
+      cursor = response.data.pagination.next_cursor ?? undefined;
+    } while (cursor);
+  }
 
   throw new ResolutionError("evaluator", evaluator, available);
 }
@@ -458,7 +502,8 @@ export async function findAnnotationConfigId(
  *
  * If the value is a base64 ID, it is returned as-is.
  * Otherwise, the list AI integrations endpoint is called with whichever of
- * `space_id` / `space_name` is available.
+ * `space_id` / `space_name` is available. The default list leaves out the
+ * Decision-Judge-only providers, so a miss is retried once per provider.
  */
 export async function findAiIntegrationId(
   client: Client,
@@ -473,31 +518,41 @@ export async function findAiIntegrationId(
   requireSpace("AI integration", integration, ref);
 
   const available: string[] = [];
-  let cursor: string | undefined;
+  const providers: (AiIntegrationProvider | undefined)[] = [
+    undefined,
+    ...DECISION_JUDGE_ONLY_PROVIDERS,
+  ];
 
-  do {
-    const response = await client.GET("/v2/ai-integrations", {
-      params: {
-        query: {
-          space_id: ref.spaceId,
-          space_name: ref.spaceName,
-          name: integration,
-          limit: 100,
-          cursor,
+  for (const [index, provider] of providers.entries()) {
+    let cursor: string | undefined;
+    do {
+      const response = await client.GET("/v2/ai-integrations", {
+        params: {
+          query: {
+            space_id: ref.spaceId,
+            space_name: ref.spaceName,
+            name: integration,
+            provider,
+            limit: 100,
+            cursor,
+          },
         },
-      },
-    });
-    if (response.error) {
-      return handleApiError(response);
-    }
-    for (const ai of response.data.ai_integrations) {
-      if (ai.name === integration) {
-        return ai.id;
+      });
+      if (response.error) {
+        if (index > 0 && isUnsupportedFilter(response.error)) {
+          break;
+        }
+        return handleApiError(response);
       }
-      available.push(ai.name);
-    }
-    cursor = response.data.pagination.next_cursor ?? undefined;
-  } while (cursor);
+      for (const ai of response.data.ai_integrations) {
+        if (ai.name === integration) {
+          return ai.id;
+        }
+        pushUnique(available, ai.name);
+      }
+      cursor = response.data.pagination.next_cursor ?? undefined;
+    } while (cursor);
+  }
 
   throw new ResolutionError("AI integration", integration, available);
 }
@@ -509,6 +564,9 @@ export async function findAiIntegrationId(
  * integrations endpoint is called filtered by `type` (required, since names
  * are unique only per account and type) plus whichever of `space_id` /
  * `space_name` is available.
+ *
+ * A miss on the default `LLM` list is retried with explicit filters for
+ * Azure OpenAI and the Decision Judge providers.
  *
  * Unlike the other name resolvers, this one does NOT call `requireSpace`:
  * integration names are unique per (account, type), so `type` alone is enough
@@ -540,32 +598,42 @@ export async function findIntegrationId(
   const ref = typeof space === "string" ? toSpaceRef(space) : (space ?? {});
 
   const available: string[] = [];
-  let cursor: string | undefined;
+  const providers: (LlmIntegrationProvider | undefined)[] =
+    type === "LLM"
+      ? [undefined, ...DECISION_JUDGE_ONLY_PROVIDERS, "AZURE_OPEN_AI"]
+      : [undefined];
 
-  do {
-    const response = await client.GET("/v2/integrations", {
-      params: {
-        query: {
-          type,
-          space_id: ref.spaceId,
-          space_name: ref.spaceName,
-          name: integration,
-          limit: 100,
-          cursor,
+  for (const [index, provider] of providers.entries()) {
+    let cursor: string | undefined;
+    do {
+      const response = await client.GET("/v2/integrations", {
+        params: {
+          query: {
+            type,
+            provider,
+            space_id: ref.spaceId,
+            space_name: ref.spaceName,
+            name: integration,
+            limit: 100,
+            cursor,
+          },
         },
-      },
-    });
-    if (response.error) {
-      return handleApiError(response);
-    }
-    for (const i of response.data.integrations) {
-      if (i.name === integration) {
-        return i.id;
+      });
+      if (response.error) {
+        if (index > 0 && isUnsupportedFilter(response.error)) {
+          break;
+        }
+        return handleApiError(response);
       }
-      available.push(i.name);
-    }
-    cursor = response.data.pagination.next_cursor ?? undefined;
-  } while (cursor);
+      for (const i of response.data.integrations) {
+        if (i.name === integration) {
+          return i.id;
+        }
+        pushUnique(available, i.name);
+      }
+      cursor = response.data.pagination.next_cursor ?? undefined;
+    } while (cursor);
+  }
 
   throw new ResolutionError("integration", integration, available);
 }
@@ -624,7 +692,9 @@ export async function findAnnotationQueueId(
  *
  * If the value is a base64 ID, it is returned as-is.
  * Otherwise, the list tasks endpoint is called with whichever of
- * `space_id` / `space_name` is available.
+ * `space_id` / `space_name` is available. The default list leaves out
+ * Decision Judge evaluation tasks, so a miss is retried with
+ * `type=DECISION_JUDGE_EVALUATION`.
  */
 export async function findTaskId(
   client: Client,
@@ -639,31 +709,41 @@ export async function findTaskId(
   requireSpace("task", task, ref);
 
   const available: string[] = [];
-  let cursor: string | undefined;
+  const types: (TaskType | undefined)[] = [
+    undefined,
+    "DECISION_JUDGE_EVALUATION",
+  ];
 
-  do {
-    const response = await client.GET("/v2/tasks", {
-      params: {
-        query: {
-          space_id: ref.spaceId,
-          space_name: ref.spaceName,
-          name: task,
-          limit: 100,
-          cursor,
+  for (const [index, typeFilter] of types.entries()) {
+    let cursor: string | undefined;
+    do {
+      const response = await client.GET("/v2/tasks", {
+        params: {
+          query: {
+            space_id: ref.spaceId,
+            space_name: ref.spaceName,
+            name: task,
+            type: typeFilter,
+            limit: 100,
+            cursor,
+          },
         },
-      },
-    });
-    if (response.error) {
-      return handleApiError(response);
-    }
-    for (const t of response.data.tasks) {
-      if (t.name === task) {
-        return t.id;
+      });
+      if (response.error) {
+        if (index > 0 && isUnsupportedFilter(response.error)) {
+          break;
+        }
+        return handleApiError(response);
       }
-      available.push(t.name);
-    }
-    cursor = response.data.pagination.next_cursor ?? undefined;
-  } while (cursor);
+      for (const t of response.data.tasks) {
+        if (t.name === task) {
+          return t.id;
+        }
+        pushUnique(available, t.name);
+      }
+      cursor = response.data.pagination.next_cursor ?? undefined;
+    } while (cursor);
+  }
 
   throw new ResolutionError("task", task, available);
 }

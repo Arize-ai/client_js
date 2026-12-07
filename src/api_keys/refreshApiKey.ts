@@ -46,7 +46,7 @@ export async function refreshApiKey({
   expiresAt,
   gracePeriodSeconds,
 }: RefreshApiKeyParams): Promise<ApiKeyRefreshed> {
-  warnPreRelease({ functionName: "refreshApiKey", stage: "alpha" });
+  warnPreRelease({ functionName: "refreshApiKey", stage: "beta" });
   const client = clientInstance ?? createClient();
   const response = await client.POST("/v2/api-keys/{api_key_id}/refresh", {
     params: { path: { api_key_id: apiKeyId } },

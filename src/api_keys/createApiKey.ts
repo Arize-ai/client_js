@@ -45,7 +45,7 @@ export type CreateUserApiKeyParams = WithClient<{
   expiresAt?: Date | string;
 }>;
 
-export type CreateServiceApiKeyParams = WithClient<{
+type BoundServiceApiKeyParams = WithClient<{
   /** The required key type discriminator. */
   keyType: "SERVICE";
   name: string;
@@ -80,6 +80,13 @@ export type CreateServiceApiKeyParams = WithClient<{
   expiresAt?: Date | string;
 }>;
 
+export type CreateServiceApiKeyParams =
+  | BoundServiceApiKeyParams
+  | (Omit<BoundServiceApiKeyParams, "accountRole" | "organizations"> & {
+      accountRole: { name: "ADMIN" };
+      organizations: [];
+    });
+
 export type CreateApiKeyParams =
   | CreateUserApiKeyParams
   | CreateServiceApiKeyParams;
@@ -92,7 +99,7 @@ export type CreateApiKeyParams =
  * @param name - The name of the API key.
  * @param description - An optional description for the API key.
  * @param expiresAt - Optional expiration date. If omitted, the key never expires.
- * @param organizations - Required for service keys. List of organization bindings, each containing an optional org-level role and space bindings.
+ * @param organizations - Required for service keys. May be empty for an ADMIN account role, which inherits access to all organizations and spaces.
  * @param accountRole - Optional account-level role for the bot user. When omitted, the server applies the default predefined `member` role.
  * @returns A {@link CreatedApiKey} containing the full key value. **Store the `key` field securely — it is only returned once.**
  * @throws Error if the API key cannot be created or the response is invalid.
@@ -132,7 +139,7 @@ export type CreateApiKeyParams =
 export async function createApiKey(
   params: CreateApiKeyParams,
 ): Promise<CreatedApiKey> {
-  warnPreRelease({ functionName: "createApiKey", stage: "alpha" });
+  warnPreRelease({ functionName: "createApiKey", stage: "beta" });
   const { client: clientInstance, name, description, expiresAt } = params;
   const client = clientInstance ?? createClient();
   const expiresAtStr =

@@ -57,6 +57,21 @@ describe("waitForTaskRun", () => {
     expect(result.status).toBe("CANCELLED");
   });
 
+  it("returns when the run is partially completed", async () => {
+    const spy = vi
+      .spyOn(internalModule, "fetchTaskRun")
+      .mockResolvedValueOnce(makeRun({ status: "RUNNING" }))
+      .mockResolvedValue(makeRun({ status: "PARTIAL_COMPLETED" }));
+
+    const result = await waitForTaskRun({
+      client: fakeClient,
+      runId: "run-1",
+      pollInterval: 1,
+    });
+    expect(result.status).toBe("PARTIAL_COMPLETED");
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
   it("polls until the run reaches a terminal status", async () => {
     vi.useFakeTimers();
     const core = vi

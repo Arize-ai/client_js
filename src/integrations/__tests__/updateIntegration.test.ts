@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { UpdateLlmIntegrationConfigInput } from "../../types";
 import * as resolveModule from "../../utils/resolve";
 import { mockLlmIntegration } from "./fixtures";
 import { updateIntegration } from "../updateIntegration";
@@ -56,6 +57,55 @@ describe("updateIntegration", () => {
     ).rejects.toThrow(/At least one update field must be provided/);
 
     expect(patch).not.toHaveBeenCalled();
+  });
+
+  it.each<UpdateLlmIntegrationConfigInput>([
+    { provider: "OPEN_AI" },
+    { provider: "OPEN_AI", apiKey: undefined },
+  ])("rejects an LLM config without an updatable value: %j", async (config) => {
+    await expect(
+      updateIntegration({
+        client: mockClient,
+        integration: "Production LLM",
+        type: "LLM",
+        config,
+      }),
+    ).rejects.toThrow(/At least one update field must be provided/);
+
+    expect(resolveModule.findIntegrationId).not.toHaveBeenCalled();
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it("rejects an empty LLM config from an untyped caller", async () => {
+    await expect(
+      updateIntegration({
+        client: mockClient,
+        integration: "Production LLM",
+        type: "LLM",
+        config: {} as UpdateLlmIntegrationConfigInput,
+      }),
+    ).rejects.toThrow(/At least one update field must be provided/);
+
+    expect(resolveModule.findIntegrationId).not.toHaveBeenCalled();
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it("accepts an explicit LLM credential clear on an optional key", async () => {
+    await updateIntegration({
+      client: mockClient,
+      integration: "Production LLM",
+      type: "LLM",
+      config: { provider: "NVIDIA_NIM", apiKey: null },
+    });
+
+    expect(patch).toHaveBeenCalledWith(
+      "/v2/integrations/{integration_id}",
+      expect.objectContaining({
+        body: expect.objectContaining({
+          config: expect.objectContaining({ api_key: null }),
+        }),
+      }),
+    );
   });
 
   it("throws and skips the API call when no AGENT update fields are provided", async () => {
