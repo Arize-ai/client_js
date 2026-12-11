@@ -1,6 +1,5 @@
 import { createClient } from "../client";
 import { ResourceRestriction, WithClient } from "../types";
-import { warnPreRelease } from "../utils/warning";
 import { handleApiError } from "../errors";
 import { transformResourceRestriction } from "./utils";
 
@@ -33,7 +32,6 @@ export async function restrictResource({
   client: clientInstance,
   resourceId,
 }: RestrictResourceParams): Promise<ResourceRestriction> {
-  warnPreRelease({ functionName: "restrictResource", stage: "beta" });
   const client = clientInstance ?? createClient();
   const response = await client.POST("/v2/resource-restrictions", {
     body: {

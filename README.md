@@ -116,12 +116,6 @@ Arize has both Enterprise and OSS products to support this goal:
   - [Creating an annotation queue](#creating-an-annotation-queue)
   - [Getting, updating, and deleting a queue](#getting-updating-and-deleting-a-queue)
   - [Managing queue records](#managing-queue-records)
-- [AI Integrations](#ai-integrations)
-  - [Listing AI integrations](#listing-ai-integrations)
-  - [Creating an AI integration](#creating-an-ai-integration)
-  - [Getting an AI integration](#getting-an-ai-integration)
-  - [Updating an AI integration](#updating-an-ai-integration)
-  - [Deleting an AI integration](#deleting-an-ai-integration)
 - [Integrations](#integrations)
   - [Listing integrations](#listing-integrations)
   - [Creating an integration](#creating-an-integration)
@@ -1293,7 +1287,7 @@ call `listSpans` with a `trace_id` filter to retrieve the trace's spans directly
 
 # Alignment
 
-The `@arizeai/ax-client` package allows you to measure how closely an evaluator's labels match human annotations on a dataset. An alignment task names the dataset, the judge label column, the annotation column and the alignment function. An alignment run is one score computed with that task for one evaluator version over one dataset version. These functions are in alpha and emit a one-time pre-release warning.
+The `@arizeai/ax-client` package allows you to measure how closely an evaluator's labels match human annotations on a dataset. An alignment task names the dataset, the judge label column, the annotation column and the alignment function. An alignment run is one score computed with that task for one evaluator version over one dataset version. These functions are in beta and emit a one-time pre-release warning.
 
 ## Listing alignment tasks
 
@@ -1584,94 +1578,11 @@ await deleteAnnotationQueueRecords({
 });
 ```
 
-# AI Integrations
-
-The `@arizeai/ax-client` package allows you to create and manage AI integrations (LLM provider credentials used by evaluators, tasks, and the playground).
-
-## Listing AI integrations
-
-```typescript
-import { listAiIntegrations } from "@arizeai/ax-client";
-
-const integrations = await listAiIntegrations({ space: "my-space" });
-console.log(integrations);
-```
-
-`TYPE_SAFE_AI`, `PERPLEXITY`, and `CLOUDFLARE` integrations are used only by Decision Judge evaluators. They are listed only when `provider` names them.
-
-```typescript
-const cloudflare = await listAiIntegrations({ provider: "CLOUDFLARE" });
-```
-
-## Creating an AI integration
-
-```typescript
-import { createAiIntegration } from "@arizeai/ax-client";
-
-const integration = await createAiIntegration({
-  name: "Production OpenAI",
-  provider: "OPEN_AI",
-  apiKey: "sk-...",
-  modelNames: ["gpt-4o", "gpt-4o-mini"],
-  enableDefaultModels: true,
-});
-
-// Cloudflare (Decision Judge only): an API token plus the account ID
-const cloudflare = await createAiIntegration({
-  name: "Cloudflare",
-  provider: "CLOUDFLARE",
-  apiKey: "<cloudflare-api-token>",
-  providerMetadata: {
-    kind: "CLOUDFLARE",
-    account_id: "<32-character-account-id>",
-  },
-});
-```
-
-## Getting an AI integration
-
-```typescript
-import { getAiIntegration } from "@arizeai/ax-client";
-
-// By ID
-const integration = await getAiIntegration({
-  integration: "your_integration_id",
-});
-
-// By name (requires space)
-const byName = await getAiIntegration({
-  integration: "Production OpenAI",
-  space: "my-space",
-});
-```
-
-## Updating an AI integration
-
-```typescript
-import { updateAiIntegration } from "@arizeai/ax-client";
-
-const integration = await updateAiIntegration({
-  integration: "Production OpenAI",
-  space: "my-space",
-  name: "Updated OpenAI",
-  modelNames: ["gpt-4o"],
-});
-```
-
-## Deleting an AI integration
-
-```typescript
-import { deleteAiIntegration } from "@arizeai/ax-client";
-
-await deleteAiIntegration({
-  integration: "Production OpenAI",
-  space: "my-space",
-});
-```
-
 # Integrations
 
-The `@arizeai/ax-client` package allows you to create and manage integrations on the polymorphic `/v2/integrations` surface, covering both LLM (model-provider) and AGENT (customer-hosted endpoint) integrations. Integration names are unique per account and type, so `type` is required when resolving a name; an ID always works on its own. These functions are in alpha and emit a one-time pre-release warning.
+The `@arizeai/ax-client` package allows you to create and manage integrations on the polymorphic `/v2/integrations` surface, covering both LLM (model-provider) and AGENT (customer-hosted endpoint) integrations. Integration names are unique per account and type, so `type` is required when resolving a name; an ID always works on its own. These functions are in beta and emit a one-time pre-release warning.
+
+> **Note:** `listIntegrations`, `createIntegration`, `getIntegration`, `updateIntegration` and `deleteIntegration` replace the removed `listAiIntegrations`, `createAiIntegration`, `getAiIntegration`, `updateAiIntegration` and `deleteAiIntegration`.
 
 ## Listing integrations
 
@@ -1933,8 +1844,11 @@ console.log(project);
 ```typescript
 import { listProjects } from "@arizeai/ax-client";
 
-const { projects } = await listProjects({ space: "my-space" });
-console.log(projects);
+const { data, pagination } = await listProjects({
+  space: "my-space",
+  projectType: "HARNESS", // Optional, omit to include all types
+});
+console.log(data, pagination);
 ```
 
 ## Updating a project
@@ -2131,7 +2045,7 @@ await deleteRole({ roleId: "your-role-id" });
 
 # Role bindings
 
-The `@arizeai/ax-client` package allows you to bind a role to a user on a specific resource (e.g. a project or space).
+The `@arizeai/ax-client` package allows you to bind a role to a user on a project, space, or prompt.
 
 ## Creating a role binding
 
@@ -2145,6 +2059,17 @@ const binding = await createRoleBinding({
   resourceId: "UHJvamVjdDphYmMxMjM=",
 });
 console.log(binding);
+```
+
+To bind a role to a prompt, use its prompt ID:
+
+```typescript
+const promptBinding = await createRoleBinding({
+  userId: "VXNlcjoxMjM0NQ==",
+  roleId: "Um9sZTphYmMxMjM=",
+  resourceType: "PROMPT",
+  resourceId: "UHJvbXB0OmFiYzEyMw==",
+});
 ```
 
 `userId` is the ID of the user to bind the role to. To bind a **service key**, pass its bot
@@ -2476,6 +2401,18 @@ const membership = await addSpaceUser({
 console.log(membership);
 ```
 
+## Listing users in a space
+
+```typescript
+import { listSpaceUsers } from "@arizeai/ax-client";
+
+const page = await listSpaceUsers({ spaceId: "spc_abc123" });
+```
+
+Pages can be shorter than the requested limit; follow `pagination.hasMore` and
+`pagination.nextCursor` to fetch all results.
+Results are ordered by creation time, oldest first, with user ID as a tiebreaker.
+
 ## Removing a user from a space
 
 ```typescript
@@ -2489,7 +2426,7 @@ await removeSpaceUser({
 
 # Webhooks
 
-Webhooks are alpha: every call logs a one-time warning and the API may change. A webhook is an organization-owned HTTPS destination. Pass a webhook ID, or a name together with `organization`.
+Webhooks are beta: every call logs a one-time warning and the API may change. A webhook is an organization-owned HTTPS destination. Pass a webhook ID, or a name together with `organization`.
 
 ## Listing webhooks
 

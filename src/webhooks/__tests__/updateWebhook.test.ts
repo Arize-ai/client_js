@@ -9,7 +9,7 @@ import {
   WEBHOOK_ID,
   mockRawWebhook,
 } from "./fixtures";
-import { captureAlphaWarning } from "./helpers";
+import { captureBetaWarning } from "./helpers";
 
 describe("updateWebhook", () => {
   beforeEach(() => {
@@ -21,7 +21,7 @@ describe("updateWebhook", () => {
   });
 
   it("PATCHes only the provided fields under their wire names", async () => {
-    const checkWarning = captureAlphaWarning("updateWebhook");
+    const checkWarning = captureBetaWarning("updateWebhook");
     let capturedBody: Record<string, unknown> = {};
     nock(BASE_URL)
       .patch(`/v2/webhooks/${WEBHOOK_ID}`, (body) => {

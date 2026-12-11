@@ -51,7 +51,7 @@ export async function createWebhook({
   timeoutMs,
   headers,
 }: CreateWebhookParams): Promise<CreatedWebhook> {
-  warnPreRelease({ functionName: "createWebhook", stage: "alpha" });
+  warnPreRelease({ functionName: "createWebhook", stage: "beta" });
   if (!organization) {
     throw new Error("organization is required");
   }

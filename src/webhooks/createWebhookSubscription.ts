@@ -46,7 +46,7 @@ export async function createWebhookSubscription({
   sourceId,
   event,
 }: CreateWebhookSubscriptionParams): Promise<WebhookSubscription> {
-  warnPreRelease({ functionName: "createWebhookSubscription", stage: "alpha" });
+  warnPreRelease({ functionName: "createWebhookSubscription", stage: "beta" });
   const client = clientInstance ?? createClient();
   const webhookId = await findWebhookId(client, webhook, organization);
   const response = await client.POST("/v2/webhook-subscriptions", {

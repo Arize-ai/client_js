@@ -50,7 +50,7 @@ export async function getIntegration({
   type,
   space,
 }: GetIntegrationParams): Promise<Integration> {
-  warnPreRelease({ functionName: "getIntegration", stage: "alpha" });
+  warnPreRelease({ functionName: "getIntegration", stage: "beta" });
   const client = clientInstance ?? createClient();
   const spaceRef = toSpaceRef(space);
   const integrationId = await findIntegrationId(

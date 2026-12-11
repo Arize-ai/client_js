@@ -48,7 +48,7 @@ export async function deleteIntegration({
   type,
   space,
 }: DeleteIntegrationParams): Promise<void> {
-  warnPreRelease({ functionName: "deleteIntegration", stage: "alpha" });
+  warnPreRelease({ functionName: "deleteIntegration", stage: "beta" });
   const client = clientInstance ?? createClient();
   const spaceRef = toSpaceRef(space);
   const integrationId = await findIntegrationId(

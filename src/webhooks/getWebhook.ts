@@ -33,7 +33,7 @@ export async function getWebhook({
   webhook,
   organization,
 }: GetWebhookParams): Promise<Webhook> {
-  warnPreRelease({ functionName: "getWebhook", stage: "alpha" });
+  warnPreRelease({ functionName: "getWebhook", stage: "beta" });
   const client = clientInstance ?? createClient();
   const webhookId = await findWebhookId(client, webhook, organization);
   const response = await client.GET("/v2/webhooks/{webhook_id}", {

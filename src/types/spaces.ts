@@ -45,3 +45,34 @@ export type SpaceMembership = {
   spaceId: string;
   role: SpaceRoleAssignment;
 };
+
+export type RoleResourceType = components["schemas"]["RoleResourceType"];
+export type UserType = components["schemas"]["UserType"];
+
+export type PredefinedRoleLineageEntry = {
+  type: "PREDEFINED";
+  name: components["schemas"]["PredefinedRoleLineageEntry"]["name"];
+  resourceType: RoleResourceType;
+};
+
+export type CustomRoleLineageEntry = {
+  type: "CUSTOM";
+  id: string;
+  name: string;
+  resourceType: RoleResourceType;
+};
+
+/** A role in the hierarchy lineage chain (space → organization → account). */
+export type RoleLineageEntry =
+  | PredefinedRoleLineageEntry
+  | CustomRoleLineageEntry;
+
+export type SpaceUser = {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: Date;
+  roles: RoleLineageEntry[];
+  userType: UserType;
+  status: components["schemas"]["UserStatus"];
+};

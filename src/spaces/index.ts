@@ -5,3 +5,4 @@ export * from "./updateSpace";
 export * from "./deleteSpace";
 export * from "./addSpaceUser";
 export * from "./removeSpaceUser";
+export * from "./listSpaceUsers";

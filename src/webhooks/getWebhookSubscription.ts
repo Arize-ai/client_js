@@ -29,7 +29,7 @@ export async function getWebhookSubscription({
   client: clientInstance,
   subscriptionId,
 }: GetWebhookSubscriptionParams): Promise<WebhookSubscription> {
-  warnPreRelease({ functionName: "getWebhookSubscription", stage: "alpha" });
+  warnPreRelease({ functionName: "getWebhookSubscription", stage: "beta" });
   const client = clientInstance ?? createClient();
   const response = await client.GET(
     "/v2/webhook-subscriptions/{subscription_id}",

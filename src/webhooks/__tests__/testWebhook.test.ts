@@ -10,7 +10,7 @@ import {
   mockRawTestWebhookResponse,
   mockRawWebhook,
 } from "./fixtures";
-import { captureAlphaWarning } from "./helpers";
+import { captureBetaWarning } from "./helpers";
 
 describe("testWebhook", () => {
   beforeEach(() => {
@@ -22,7 +22,7 @@ describe("testWebhook", () => {
   });
 
   it("POSTs /v2/webhooks/{webhook_id}/test with no body and maps the outcome", async () => {
-    const checkWarning = captureAlphaWarning("testWebhook");
+    const checkWarning = captureBetaWarning("testWebhook");
     let capturedBody: unknown = "unset";
     nock(BASE_URL)
       .post(`/v2/webhooks/${WEBHOOK_ID}/test`, (body) => {

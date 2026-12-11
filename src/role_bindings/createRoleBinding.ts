@@ -27,8 +27,8 @@ export type CreateRoleBindingParams = WithClient<{
  *   person who created the key. It is returned as `botUser.id` from
  *   `createApiKey`.
  * @param roleId - The global ID of the role to assign.
- * @param resourceType - The type of resource (`"SPACE"` or `"PROJECT"`).
- * @param resourceId - The global ID of the resource. Must encode the same type as `resourceType`.
+ * @param resourceType - The type of resource (`"SPACE"`, `"PROJECT"`, or `"PROMPT"`).
+ * @param resourceId - The global ID of the resource, including a prompt global ID for `"PROMPT"`.
  * @returns A {@link RoleBinding}.
  * @throws Error if the binding cannot be created or the response is invalid.
  * @example

@@ -10,7 +10,6 @@ import {
   DEFAULT_LIST_LIMIT,
   transformPaginationMetadata,
 } from "../utils/pagination";
-import { warnPreRelease } from "../utils/warning";
 import { handleApiError } from "../errors";
 import { transformResourceRestriction } from "./utils";
 
@@ -49,7 +48,6 @@ export type ListResourceRestrictionsParams = WithClient<
 export async function listResourceRestrictions(
   params: ListResourceRestrictionsParams = {},
 ): Promise<PaginatedResponse<ResourceRestriction>> {
-  warnPreRelease({ functionName: "listResourceRestrictions", stage: "beta" });
   const {
     client: clientInstance,
     resourceType,

@@ -48,7 +48,7 @@ export type ListWebhooksParams = WithClient<
 export async function listWebhooks(
   params: ListWebhooksParams = {},
 ): Promise<PaginatedResponse<Webhook>> {
-  warnPreRelease({ functionName: "listWebhooks", stage: "alpha" });
+  warnPreRelease({ functionName: "listWebhooks", stage: "beta" });
   const {
     client: clientInstance,
     organization,

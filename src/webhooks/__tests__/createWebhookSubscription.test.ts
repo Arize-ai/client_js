@@ -11,7 +11,7 @@ import {
   mockRawSubscription,
   mockRawWebhook,
 } from "./fixtures";
-import { captureAlphaWarning } from "./helpers";
+import { captureBetaWarning } from "./helpers";
 
 describe("createWebhookSubscription", () => {
   beforeEach(() => {
@@ -23,7 +23,7 @@ describe("createWebhookSubscription", () => {
   });
 
   it("POSTs snake_case fields to /v2/webhook-subscriptions and maps the response", async () => {
-    const checkWarning = captureAlphaWarning("createWebhookSubscription");
+    const checkWarning = captureBetaWarning("createWebhookSubscription");
     let capturedBody: Record<string, unknown> = {};
     nock(BASE_URL)
       .post("/v2/webhook-subscriptions", (body) => {

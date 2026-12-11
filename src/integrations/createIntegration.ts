@@ -47,7 +47,7 @@ export type CreateIntegrationParams = WithClient<CreateIntegrationInput>;
 export async function createIntegration(
   params: CreateIntegrationParams,
 ): Promise<Integration> {
-  warnPreRelease({ functionName: "createIntegration", stage: "alpha" });
+  warnPreRelease({ functionName: "createIntegration", stage: "beta" });
   const client = params.client ?? createClient();
   const response = await client.POST("/v2/integrations", {
     body: toRawCreateIntegration(params),

@@ -32,7 +32,7 @@ export type ListAlignmentRunsParams = WithClient<
  * created first. A task with no runs returns an empty list. See
  * {@link AlignmentRun} for how to read `score` and `comparableRowCount`.
  *
- * This endpoint is alpha and may change without notice.
+ * This endpoint is beta and may change without notice.
  *
  * @param client - An optional ArizeClient instance to use for the request.
  * @param alignmentTaskId - The ID of the alignment task whose runs to list.
@@ -58,7 +58,7 @@ export async function listAlignmentRuns({
   limit = DEFAULT_LIST_LIMIT,
   cursor,
 }: ListAlignmentRunsParams): Promise<PaginatedResponse<AlignmentRun>> {
-  warnPreRelease({ functionName: "listAlignmentRuns", stage: "alpha" });
+  warnPreRelease({ functionName: "listAlignmentRuns", stage: "beta" });
   const client = clientInstance ?? createClient();
   const response = await client.GET(
     "/v2/alignment-tasks/{alignment_task_id}/runs",

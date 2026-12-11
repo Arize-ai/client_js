@@ -23,7 +23,7 @@ export type ListEvaluatorTemplatesParams = WithClient<object>;
 export async function listEvaluatorTemplates(
   params: ListEvaluatorTemplatesParams = {},
 ): Promise<EvaluatorTemplate[]> {
-  warnPreRelease({ functionName: "listEvaluatorTemplates", stage: "alpha" });
+  warnPreRelease({ functionName: "listEvaluatorTemplates", stage: "beta" });
   const client = params.client ?? createClient();
   const response = await client.GET("/v2/evaluator-templates");
   if (response.error) {

@@ -33,7 +33,7 @@ export async function deleteWebhook({
   webhook,
   organization,
 }: DeleteWebhookParams): Promise<void> {
-  warnPreRelease({ functionName: "deleteWebhook", stage: "alpha" });
+  warnPreRelease({ functionName: "deleteWebhook", stage: "beta" });
   const client = clientInstance ?? createClient();
   const webhookId = await findWebhookId(client, webhook, organization);
   const response = await client.DELETE("/v2/webhooks/{webhook_id}", {

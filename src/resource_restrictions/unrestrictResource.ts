@@ -1,6 +1,5 @@
 import { createClient } from "../client";
 import { WithClient } from "../types";
-import { warnPreRelease } from "../utils/warning";
 import { handleApiError } from "../errors";
 
 export type UnrestrictResourceParams = WithClient<{
@@ -28,7 +27,6 @@ export async function unrestrictResource({
   client: clientInstance,
   resourceId,
 }: UnrestrictResourceParams): Promise<void> {
-  warnPreRelease({ functionName: "unrestrictResource", stage: "beta" });
   const client = clientInstance ?? createClient();
   const response = await client.DELETE(
     "/v2/resource-restrictions/{resource_id}",

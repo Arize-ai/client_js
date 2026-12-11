@@ -157,7 +157,7 @@ export interface paths {
          *     means the dataset does not exist or is not visible to the caller -- the two
          *     are deliberately indistinguishable.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_alignment_tasks"];
         put?: never;
@@ -222,7 +222,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["create_alignment_task"];
         delete?: never;
@@ -243,7 +243,7 @@ export interface paths {
          * @description Returns one alignment task by its ID, including the column pair and
          *     comparison function it compares with.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["get_alignment_task"];
         put?: never;
@@ -288,7 +288,7 @@ export interface paths {
          *     task does not exist or is not visible to the caller -- the two are
          *     deliberately indistinguishable.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_alignment_runs"];
         put?: never;
@@ -362,7 +362,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["create_alignment_run"];
         delete?: never;
@@ -502,7 +502,7 @@ export interface paths {
          *     Also requires permission to read tags on the annotation config. A caller who can read the
          *     annotation config but lacks that permission receives `403`.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_annotation_config_tags"];
         put?: never;
@@ -512,6 +512,7 @@ export interface paths {
          *
          *     **Payload Requirements**
          *     - `tag_ids` is required and must contain between 1 and 100 tag IDs.
+         *     - Invalid tag IDs, including IDs with invalid signatures, return `422`.
          *     - Every tag must already exist and belong to the same space as the
          *       annotation config. A tag from another space returns `422`.
          *     - Attaching a tag that is already attached is idempotent, so the same
@@ -548,7 +549,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["add_annotation_config_tags"];
         delete?: never;
@@ -932,7 +933,7 @@ export interface paths {
          *     Also requires permission to read tags on the annotation queue. A caller who can read the
          *     annotation queue but lacks that permission receives `403`.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_annotation_queue_tags"];
         put?: never;
@@ -942,6 +943,7 @@ export interface paths {
          *
          *     **Payload Requirements**
          *     - `tag_ids` is required and must contain between 1 and 100 tag IDs.
+         *     - Invalid tag IDs, including IDs with invalid signatures, return `422`.
          *     - Every tag must already exist and belong to the same space as the
          *       annotation queue. A tag from another space returns `422`.
          *     - Attaching a tag that is already attached is idempotent, so the same
@@ -978,7 +980,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["add_annotation_queue_tags"];
         delete?: never;
@@ -1259,7 +1261,7 @@ export interface paths {
          *
          *     To remove a dashboard, use the delete operation instead.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         patch: operations["update_dashboard"];
         trace?: never;
@@ -1285,11 +1287,43 @@ export interface paths {
          *     Also requires permission to read tags on the dashboard. A caller who can read the
          *     dashboard but lacks that permission receives `403`.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_dashboard_tags"];
         put?: never;
-        post?: never;
+        /**
+         * Attach tags to a dashboard
+         * @description Attach existing tags to a dashboard and return its complete tag list.
+         *     Attaching a tag that is already on the dashboard leaves the association unchanged.
+         *
+         *     Requires permission to update the dashboard and to read its tags. A
+         *     missing or inaccessible dashboard returns `404`. A caller who can read
+         *     the dashboard but lacks the required permissions receives `403`.
+         *
+         *     **Payload Requirements**
+         *     - `tag_ids` is required and must contain between 1 and 100 tag IDs.
+         *     - Invalid tag IDs, including IDs with invalid signatures, return `422`.
+         *     - Use tag IDs returned by the list tags or create tag API. Malformed IDs,
+         *       missing tags, and tags from another space return `422`.
+         *     - Unrecognized fields return `422`.
+         *
+         *     **Valid example**
+         *     ```json
+         *     {
+         *       "tag_ids": ["<tag_id_returned_by_the_api>"]
+         *     }
+         *     ```
+         *
+         *     **Invalid example** (an empty list returns `422`)
+         *     ```json
+         *     {
+         *       "tag_ids": []
+         *     }
+         *     ```
+         *
+         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         */
+        post: operations["add_dashboard_tags"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1798,7 +1832,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["search_dataset_examples"];
         delete?: never;
@@ -1828,7 +1862,7 @@ export interface paths {
          *     Also requires permission to read tags on the dataset. A caller who can read the
          *     dataset but lacks that permission receives `403`.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_dataset_tags"];
         put?: never;
@@ -1838,6 +1872,7 @@ export interface paths {
          *
          *     **Payload Requirements**
          *     - `tag_ids` is required and must contain between 1 and 100 tag IDs.
+         *     - Invalid tag IDs, including IDs with invalid signatures, return `422`.
          *     - Every tag must already exist and belong to the same space as the
          *       dataset. A tag from another space returns `422`.
          *     - Attaching a tag that is already attached is idempotent, so the same
@@ -1874,7 +1909,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["add_dataset_tags"];
         /**
@@ -1913,7 +1948,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         delete: operations["remove_dataset_tags"];
         options?: never;
@@ -1995,7 +2030,7 @@ export interface paths {
          *     templates, roughly 32 KB of JSON) and the full set is always returned, so
          *     there is no `cursor` or `limit`.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_evaluator_templates"];
         put?: never;
@@ -2212,7 +2247,7 @@ export interface paths {
          *     Also requires permission to read tags on the evaluator. A caller who can read the
          *     evaluator but lacks that permission receives `403`.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_evaluator_tags"];
         put?: never;
@@ -2222,6 +2257,7 @@ export interface paths {
          *
          *     **Payload Requirements**
          *     - `tag_ids` is required and must contain between 1 and 100 tag IDs.
+         *     - Invalid tag IDs, including IDs with invalid signatures, return `422`.
          *     - Every tag must already exist and belong to the same space as the
          *       evaluator. A tag from another space returns `422`.
          *     - Attaching a tag that is already attached is idempotent, so the same
@@ -2258,7 +2294,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["add_evaluator_tags"];
         /**
@@ -2297,7 +2333,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         delete: operations["remove_evaluator_tags"];
         options?: never;
@@ -2809,7 +2845,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["search_experiment_runs"];
         delete?: never;
@@ -2839,7 +2875,7 @@ export interface paths {
          *     Also requires permission to read tags on the experiment. A caller who can read the
          *     experiment but lacks that permission receives `403`.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_experiment_tags"];
         put?: never;
@@ -2849,6 +2885,7 @@ export interface paths {
          *
          *     **Payload Requirements**
          *     - `tag_ids` is required and must contain between 1 and 100 tag IDs.
+         *     - Invalid tag IDs, including IDs with invalid signatures, return `422`.
          *     - Every tag must already exist and belong to the same space as the
          *       experiment. A tag from another space returns `422`.
          *     - Attaching a tag that is already attached is idempotent, so the same
@@ -2885,7 +2922,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["add_experiment_tags"];
         delete?: never;
@@ -2929,7 +2966,7 @@ export interface paths {
          *     readable the request fails with `403` — or `404` when a `space_id`
          *     filter references a space outside the caller's visibility.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_integrations"];
         put?: never;
@@ -2993,7 +3030,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["create_integration"];
         delete?: never;
@@ -3013,7 +3050,7 @@ export interface paths {
          * Get an integration
          * @description Get a specific integration by its ID.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["get_integration"];
         put?: never;
@@ -3026,7 +3063,7 @@ export interface paths {
          *     active remote evaluators returns `409`. Delete or repoint those evaluators
          *     first.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         delete: operations["delete_integration"];
         options?: never;
@@ -3071,7 +3108,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         patch: operations["update_integration"];
         trace?: never;
@@ -3123,7 +3160,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["test_integration"];
         delete?: never;
@@ -3171,7 +3208,7 @@ export interface paths {
          *     A caller whose credentials grant monitor read access in no space at
          *     all receives a `403`.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_monitors"];
         put?: never;
@@ -3269,7 +3306,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["create_monitor"];
         delete?: never;
@@ -3292,7 +3329,7 @@ export interface paths {
          *     The response shape varies by `type` (`data_quality`, `performance`,
          *     `drift`, `custom_metric`, `tracing`)
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["get_monitor"];
         put?: never;
@@ -3308,7 +3345,7 @@ export interface paths {
          *     caller cannot read returns `404`, so deleting the same monitor twice
          *     returns `404` the second time.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         delete: operations["delete_monitor"];
         options?: never;
@@ -3401,7 +3438,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         patch: operations["update_monitor"];
         trace?: never;
@@ -3427,7 +3464,7 @@ export interface paths {
          *     Also requires permission to read tags on the monitor. A caller who can read the
          *     monitor but lacks that permission receives `403`.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_monitor_tags"];
         put?: never;
@@ -3437,6 +3474,7 @@ export interface paths {
          *
          *     **Payload Requirements**
          *     - `tag_ids` is required and must contain between 1 and 100 tag IDs.
+         *     - Invalid tag IDs, including IDs with invalid signatures, return `422`.
          *     - Every tag must already exist and belong to the same space as the
          *       monitor. A tag from another space returns `422`.
          *     - Attaching a tag that is already attached is idempotent, so the same
@@ -3473,7 +3511,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["add_monitor_tags"];
         /**
@@ -3512,7 +3550,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         delete: operations["remove_monitor_tags"];
         options?: never;
@@ -3635,7 +3673,22 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List organization users
+         * @description List active users with a direct organization role or access inherited from the account
+         *     admin role, and users with outstanding invitations to the organization, including
+         *     invitations that have expired.
+         *     Each role entry's `resource_type` identifies its scope. The account admin role is the
+         *     only account-level entry. Results are ordered by creation time, oldest first.
+         *
+         *     **Authorization**
+         *     Requires organization read access and permission to read users (`USER_READ`).
+         *     Returns 404 if the organization is missing or inaccessible, and 403 if the caller
+         *     can read the organization but lacks `USER_READ`.
+         *
+         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         */
+        get: operations["list_organization_users"];
         put?: never;
         /**
          * Add a user to an organization
@@ -3808,7 +3861,7 @@ export interface paths {
          *     Also requires permission to read tags on the project. A caller who can read the
          *     project but lacks that permission receives `403`.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_project_tags"];
         put?: never;
@@ -3818,6 +3871,7 @@ export interface paths {
          *
          *     **Payload Requirements**
          *     - `tag_ids` is required and must contain between 1 and 100 tag IDs.
+         *     - Invalid tag IDs, including IDs with invalid signatures, return `422`.
          *     - Every tag must already exist and belong to the same space as the
          *       project. A tag from another space returns `422`.
          *     - Attaching a tag that is already attached is idempotent, so the same
@@ -3854,7 +3908,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["add_project_tags"];
         /**
@@ -3893,7 +3947,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         delete: operations["remove_project_tags"];
         options?: never;
@@ -4019,7 +4073,7 @@ export interface paths {
          *     Also requires permission to read tags on the prompt. A caller who can read the
          *     prompt but lacks that permission receives `403`.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_prompt_tags"];
         put?: never;
@@ -4029,6 +4083,7 @@ export interface paths {
          *
          *     **Payload Requirements**
          *     - `tag_ids` is required and must contain between 1 and 100 tag IDs.
+         *     - Invalid tag IDs, including IDs with invalid signatures, return `422`.
          *     - Every tag must already exist and belong to the same space as the
          *       prompt. A tag from another space returns `422`.
          *     - Attaching a tag that is already attached is idempotent, so the same
@@ -4065,7 +4120,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["add_prompt_tags"];
         /**
@@ -4104,7 +4159,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         delete: operations["remove_prompt_tags"];
         options?: never;
@@ -4263,8 +4318,9 @@ export interface paths {
          * List resource restrictions the caller is permitted to manage.
          * @description List active resource restrictions the authenticated user is permitted to manage.
          *     A restriction is returned only if the caller can manage it — i.e. an account/org admin
-         *     (via admin escalation), a holder of the correct permissions in the parent resource
-         *     or a holder of the correct permissions granted directly on the resource.
+         *     (via admin escalation), or a holder of the restrict permission for the resource's type
+         *     (`PROJECT_RESTRICT`, `DASHBOARD_RESTRICT`, or `PROMPT_RESTRICT`) on the resource's
+         *     space or directly on the resource.
          *     Restrictions the caller cannot manage are left out of the list, not reported as `403`.
          *     A `403` means the caller cannot use the API at all: developer access is disabled for the
          *     account, or the caller lacks developer permission and is not an account admin.
@@ -4274,29 +4330,42 @@ export interface paths {
          *
          *     Use the optional `resource_type` query param to filter to a single resource type.
          *     When omitted, restrictions of all supported types are returned in one merged list.
-         *
-         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_resource_restrictions"];
         put?: never;
         /**
          * Restrict a resource
-         * @description Mark a resource as restricted. Only space admins or users with the
-         *     the correct permissions can perform this action. Idempotent.
+         * @description Mark a resource as restricted. Idempotent.
+         *
+         *     Requires the restrict permission for the resource's type (`PROJECT_RESTRICT`,
+         *     `DASHBOARD_RESTRICT`, or `PROMPT_RESTRICT`), granted on the resource's space or
+         *     directly on the resource. Account and organization admins can restrict any
+         *     resource in their scope. A caller who can read the resource but lacks the
+         *     restrict permission gets `403`; a caller who cannot read it gets `404`.
          *
          *     Returns `201` when the resource is newly restricted, or `200` with the
          *     existing restriction when the resource is already restricted. Restricting
          *     again does not change `created_at`.
          *
          *     **Payload Requirements**
-         *     - `resource_id`: The global ID for the resource.
+         *     - `resource_id`: The global ID of the project, dashboard, or prompt, as returned
+         *       by that resource's API. Project IDs decode to a `Model:` prefix; this is
+         *       expected, and there is no separate `Project:` ID. Projects must be LLM tracing
+         *       projects.
          *
          *     **Valid examples**
+         *
+         *     A project:
          *     ```json
          *     { "resource_id": "TW9kZWw6MTIxOmFCY0Q=" }
          *     ```
+         *     A dashboard:
          *     ```json
          *     { "resource_id": "RGFzaGJvYXJkOjQ1NjphQmNE" }
+         *     ```
+         *     A prompt:
+         *     ```json
+         *     { "resource_id": "UHJvbXB0Ojc4OTphQmNE" }
          *     ```
          *
          *     **Invalid example**
@@ -4304,8 +4373,6 @@ export interface paths {
          *     { "resource_id": "Not a valid global ID" }
          *     ```
          *     Returns 400 — `resource_id` is not a valid ID
-         *
-         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["create_resource_restriction"];
         delete?: never;
@@ -4328,7 +4395,7 @@ export interface paths {
          * Unrestrict a resource
          * @description Remove restriction from a resource. Removing a restriction from a resource means that roles bound at other levels of the hierarchy (space, org, account) can grant access to the resource. Returns 404 if the resource is not restricted.
          *
-         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
+         *     Requires the same permissions as restricting the resource: `PROJECT_RESTRICT`, `DASHBOARD_RESTRICT`, or `PROMPT_RESTRICT` on the resource's space or directly on the resource, or account or organization admin. A caller who can read the resource but lacks the restrict permission gets `403`; a caller who cannot read it gets `404`.
          */
         delete: operations["delete_resource_restriction"];
         options?: never;
@@ -4347,19 +4414,23 @@ export interface paths {
          * List role bindings
          * @description List role bindings for the authenticated user's account, filtered by
          *     resource type. Results are paginated; use `limit` and `cursor` for
-         *     subsequent pages.
+         *     subsequent pages. A page may contain fewer results than `limit`, including
+         *     no results, even when `has_more` is true; continue with `next_cursor`
+         *     until `has_more` is false.
          *
-         *     The `resource_type` query parameter is **required** and must be one of
-         *     `SPACE` or `PROJECT`. Results include only bindings for spaces where the
-         *     caller has the `ROLE_BINDING_READ` permission. If the caller has no
-         *     authorized spaces, the response contains an empty list. Use `user_id` to
-         *     narrow to a specific user — including a service key's bot user, whose ID
+         *     The `resource_type` query parameter is **required** and must be
+         *     `SPACE`, `PROJECT`, `PROMPT`, or `DATASET`. Use `user_id` to narrow the results to
+         *     a specific user, including a service key's bot user. The bot user's ID
          *     is returned as `bot_user.id` from `POST /v2/api-keys` or `GET /v2/api-keys`.
          *
          *     **Authorization**
-         *     Results are limited to bindings on spaces where the caller has
-         *     `ROLE_BINDING_READ`. If the caller has no authorized spaces, this
-         *     endpoint returns `200` with an empty list rather than `403`.
+         *     For `SPACE` and `PROJECT`, results are limited to spaces where the
+         *     caller has `ROLE_BINDING_READ`. For restricted projects, the caller
+         *     must also have `ROLE_BINDING_READ` on the project. For `PROMPT` and
+         *     `DATASET`, results are limited to resources where the caller has
+         *     `ROLE_BINDING_READ`, including through a direct role binding. If the
+         *     caller has no authorized resources, the endpoint returns `200` with an
+         *     empty list.
          *
          *     Returns `404` if `user_id` is supplied and does not correspond to a
          *     user in the account.
@@ -4372,8 +4443,10 @@ export interface paths {
          *
          *     **Payload Requirements**
          *     - `role_id`, `user_id`, `resource_type`, and `resource_id` are required.
-         *     - `resource_type` must be `SPACE` or `PROJECT`.
-         *     - `resource_id` must be a unique identifier for the selected `resource_type`.
+         *     - `resource_type` must be `SPACE`, `PROJECT`, `PROMPT`, or `DATASET`.
+         *     - `resource_id` must be the global ID for the selected `resource_type`.
+         *       For `PROMPT`, use the prompt's `id` returned by `GET /v2/prompts`.
+         *       For `DATASET`, use the dataset's `id` returned by `GET /v2/datasets`.
          *     - `user_id` is the ID of the user to bind the role to. For a **service
          *       key**, this is the ID of the key's bot user — not the ID of the person
          *       who created the key. Read it from `bot_user.id` on the
@@ -4392,6 +4465,16 @@ export interface paths {
          *       "user_id": "VXNlcjoxOmxQZzI=",
          *       "resource_type": "PROJECT",
          *       "resource_id": "TW9kZWw6MTpGdmxM"
+         *     }
+         *     ```
+         *
+         *     **Valid example — binding a role on a dataset**
+         *     ```json
+         *     {
+         *       "role_id": "Um9sZToxOlY0S2E=",
+         *       "user_id": "VXNlcjoxOmxQZzI=",
+         *       "resource_type": "DATASET",
+         *       "resource_id": "RGF0YXNldDo1NjpxUndY"
          *     }
          *     ```
          *
@@ -4420,12 +4503,15 @@ export interface paths {
          *     `resource_type` is `PROJECT`.
          *
          *     **Authorization**
-         *     Requires `ROLE_BINDING_CREATE` permission on the resource. This grants
-         *     administrator-level authority on the resource, including the ability
-         *     to assign any role visible in the account. If authorization fails, the
-         *     endpoint returns `403`, including when the resource is nonexistent or
-         *     outside the caller's account. If the target user or role is outside the
-         *     caller's account, the endpoint returns `404` after store validation.
+         *     For spaces, projects, and datasets, requires `ROLE_BINDING_CREATE` permission
+         *     on the resource. For prompts, requires both `ROLE_BINDING_CREATE` and
+         *     `ROLE_BINDING_DELETE` on the prompt. Prompt role assignments are
+         *     subject to the account plan.
+         *
+         *     Returns `403` if authorization fails, including when the resource does
+         *     not exist or belongs to another account. Returns `403` if the account
+         *     plan does not allow the prompt role assignment. Returns `404` if the
+         *     target user or role does not exist or belongs to another account.
          *
          *     Use `PATCH /v2/role-bindings/{binding_id}` to change the assigned role
          *     for an existing binding.
@@ -4461,9 +4547,11 @@ export interface paths {
          * @description Delete a role binding by its ID.
          *
          *     **Authorization**
-         *     Requires `ROLE_BINDING_DELETE` permission on the binding's resource. If
-         *     the binding does not exist, belongs to another account, or the caller
-         *     lacks this permission, the endpoint returns `404`.
+         *     For spaces, projects, and datasets, requires `ROLE_BINDING_DELETE` permission
+         *     on the binding's resource. For prompts, requires both
+         *     `ROLE_BINDING_CREATE` and `ROLE_BINDING_DELETE` on the prompt.
+         *     If the binding does not exist, belongs to another account, or the caller
+         *     lacks the required permissions, the endpoint returns `404`.
          */
         delete: operations["delete_role_binding"];
         options?: never;
@@ -4501,7 +4589,9 @@ export interface paths {
          *     on the binding's resource. Together, these permissions grant
          *     administrator-level authority on the resource. If the binding does not
          *     exist, belongs to another account, or the caller lacks either permission,
-         *     the endpoint returns `404`.
+         *     the endpoint returns `404`. Prompt role assignments are subject to
+         *     the account plan. If the plan does not allow the assignment, the
+         *     endpoint returns `403`.
          */
         patch: operations["update_role_binding"];
         trace?: never;
@@ -4798,7 +4888,38 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List users in a space
+         * @description List users with direct or inherited access to the space. Unverified users
+         *     with existing role assignments have status `EXPIRED`. A managed-agent
+         *     role bound to the space appears as a custom role for a bot.
+         *
+         *     Each user's `roles` array contains the assignments that grant access
+         *     to this space. Direct assignments include custom roles and the predefined
+         *     Space Admin, Space Member, Space Read-Only, and Space Annotator roles.
+         *     Inherited assignments include account and organization admin roles and,
+         *     for public spaces, predefined roles from the parent organization. Each
+         *     entry's `resource_type` identifies the source of access.
+         *
+         *     Results are ordered by creation time, oldest first, with user ID as a
+         *     tiebreaker, and the opaque cursor tracks both values. A page can contain
+         *     fewer users than the requested limit even when more pages are available.
+         *
+         *     **Pagination**:
+         *     - Uses cursor-based pagination with opaque cursor tokens.
+         *     - Results are limited to `limit` (default 50, max 100).
+         *     - When more results are available, `pagination.has_more` is `true` and
+         *       `pagination.next_cursor` contains an opaque token to pass as the
+         *       `cursor` parameter on the next request.
+         *
+         *     **Authorization**
+         *     Requires space read access and permission to read users (`USER_READ`).
+         *     A space that does not exist or that the caller cannot read returns `404`.
+         *     A caller who can read the space but lacks `USER_READ` receives `403`.
+         *
+         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         */
+        get: operations["list_space_users"];
         put?: never;
         /**
          * Add a user to a space
@@ -5107,7 +5228,7 @@ export interface paths {
          *     }
          *     ```
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["create_tag"];
         delete?: never;
@@ -5133,7 +5254,7 @@ export interface paths {
          *     The tag is detached from every resource it was attached to. The resources
          *     themselves are not affected.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         delete: operations["delete_tag"];
         options?: never;
@@ -5184,7 +5305,7 @@ export interface paths {
          *     Unrecognized fields are rejected with `400` rather than ignored, so a
          *     misspelled field name fails loudly instead of silently doing nothing.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         patch: operations["update_tag"];
         trace?: never;
@@ -5640,8 +5761,9 @@ export interface paths {
          *       link to complete the invitation flow. The response
          *       has `INVITED` status, an opaque invitation ID, and the email address as its name.
          *       This response does not identify whether the recipient has another account.
-         *     - `TEMPORARY_PASSWORD` — create an `INVITED` invitation with a temporary password
-         *       (returned once in the response). The user must reset it on first login.
+         *     - `TEMPORARY_PASSWORD` — provision a user with a temporary password. The response
+         *       returns the password once and reports `EXPIRED` for the unverified user. The
+         *       user must reset the password on first login.
          *
          *     Arize SaaS screens the normalized email domain for direct provisioning and new
          *     or replacement invitations. A disposable domain returns 422. If the check is
@@ -5661,11 +5783,14 @@ export interface paths {
          *
          *     | Existing state | Behavior | Response |
          *     | --- | --- | --- |
-         *     | No prior invitation | Create an `INVITED` user with a temporary password | `201 Created` |
-         *     | `INVITED` (not yet accepted) | Return the existing invitation without a password | `200 OK` |
+         *     | New recipient with no live email invitation | Provision a user with a temporary password | `201 Created` |
+         *     | Live email invitation | Revoke the invitation before provisioning with a temporary password | `409 Conflict` |
          *     | `ACTIVE` | Email belongs to an existing member | `409 Conflict` |
-         *     | `EXPIRED` | Create a new invitation with a temporary password | `201 Created` |
+         *     | Expired email invitation or eligible unverified user | Provision or re-provision the user with a temporary password | `201 Created` |
          *     | `inactive` | User has been deactivated and cannot be re-invited | `409 Conflict` |
+         *
+         *     Callers without permission to read users receive a generic `400 Bad Request`
+         *     for these existing-user and live-invitation conflicts.
          *
          *     When `invite_mode` is `NONE` and the email already belongs to an active account member,
          *     the request returns `409 Conflict`.
@@ -5795,15 +5920,17 @@ export interface paths {
         put?: never;
         /**
          * Resend a user invitation
-         * @description Resend a pending user's invitation email. If it includes a link, reuse it while
-         *     valid. Arize SaaS checks the domain before replacing an expired link
+         * @description Resend a pending email invitation to the recipient's address. An unexpired
+         *     invitation keeps its link. An expired invitation receives a new link.
+         *     Arize SaaS checks the domain before replacing an expired link
          *     (422 if disposable).
          *
-         *     The target user must have a pending email invitation (`INVITED` or `EXPIRED`).
-         *     Returns 400 if the user has already verified their account.
-         *     Table invitations support accounts that require SAML. New recipients receive
-         *     a SAML sign-in link; existing recipients follow the account-move flow.
-         *     Legacy email invitations return 400 when SAML/IdP login is enforced.
+         *     The target must have a stored pending invitation (`INVITED` or `EXPIRED`).
+         *     Returns 400 if the user has already verified their account or has no
+         *     pending invitation.
+         *     Accounts that require SAML are supported. New recipients receive a SAML
+         *     sign-in link. Recipients who already belong to another account are
+         *     offered the account-move flow.
          *     Returns 400 if the recipient's email domain can no longer be invited to this
          *     account.
          *
@@ -5876,7 +6003,7 @@ export interface paths {
          *     When filtering by source, a 404 is returned when the source does not
          *     exist or is not readable.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_webhook_subscriptions"];
         put?: never;
@@ -5917,7 +6044,7 @@ export interface paths {
          *     (422), webhook lookup (404), then duplicate subscription (409) and the
          *     per-source webhook limit (422).
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["create_webhook_subscription"];
         delete?: never;
@@ -5939,7 +6066,7 @@ export interface paths {
          *     the subscription does not exist, its source is not readable, or its
          *     webhook has since been deleted.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["get_webhook_subscription"];
         put?: never;
@@ -5960,7 +6087,7 @@ export interface paths {
          *     `EXPERIMENT_EVAL_TASK_READ`) but lack the required permission receive
          *     a 403; sources the caller cannot read yield a 404.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         delete: operations["delete_webhook_subscription"];
         options?: never;
@@ -5986,7 +6113,7 @@ export interface paths {
          *     webhook is an organization-level destination regardless of what it is
          *     attached to.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_webhooks"];
         put?: never;
@@ -6014,7 +6141,7 @@ export interface paths {
          *     securely: only a redacted hint is readable afterwards, and losing the
          *     secret means deleting and recreating the webhook.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["create_webhook"];
         delete?: never;
@@ -6034,7 +6161,7 @@ export interface paths {
          * Get a webhook
          * @description Get a specific webhook by its ID.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["get_webhook"];
         put?: never;
@@ -6045,7 +6172,7 @@ export interface paths {
          *     detached from every prompt, evaluator, and monitor it was subscribed
          *     to. This operation is irreversible.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         delete: operations["delete_webhook"];
         options?: never;
@@ -6067,7 +6194,7 @@ export interface paths {
          *     - System-managed fields (`id`, `created_at`, `updated_at`) cannot be
          *       modified.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         patch: operations["update_webhook"];
         trace?: never;
@@ -6084,7 +6211,7 @@ export interface paths {
          * @description List the webhook's delivery attempts, most recent first. Each event
          *     may have several attempts, since failed deliveries are retried.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_webhook_delivery_attempts"];
         put?: never;
@@ -6118,7 +6245,7 @@ export interface paths {
          *     Test deliveries are not supported for `HMAC_SHA256` webhooks; those
          *     requests fail with a 400.
          *
-         *     <Warning>This endpoint is in alpha, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Warning>
+         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["test_webhook"];
         delete?: never;
@@ -10237,6 +10364,11 @@ export interface components {
             /** @description A brief description of the organization's purpose. Defaults to an empty string if omitted. */
             description?: string;
         };
+        ListOrganizationUsersResponse: {
+            /** @description Users with access to the organization or invitations to join it. */
+            users: components["schemas"]["OrganizationUser"][];
+            pagination: components["schemas"]["PaginationMetadata"];
+        };
         ListOrganizationsResponse: {
             /** @description A list of organizations */
             organizations: components["schemas"]["Organization"][];
@@ -10261,6 +10393,22 @@ export interface components {
              */
             created_at: string;
         };
+        /** @description A user with access to the organization or an invitation to join it. */
+        OrganizationUser: {
+            id: components["schemas"]["Id"];
+            /** @description Display name of the user. */
+            name: string;
+            email: components["schemas"]["Email"];
+            /**
+             * Format: date-time
+             * @description Timestamp when the user was created.
+             */
+            created_at: string;
+            user_type: components["schemas"]["UserType"];
+            status: components["schemas"]["UserStatus"];
+            /** @description Assigned or invited roles, ordered from organization to account. */
+            roles: components["schemas"]["RoleLineageEntry"][];
+        };
         UpdateOrganizationRequest: {
             /** @description Updated name for the organization (must be unique within the account) */
             name?: string;
@@ -10272,7 +10420,7 @@ export interface components {
          *     Auto-generated from proto/auth/protocol/permissions.proto.
          * @enum {string}
          */
-        Permission: "AGENT_ROLE_CREATE" | "AGENT_ROLE_DELETE" | "AGENT_ROLE_READ" | "AGENT_ROLE_UPDATE" | "AI_PROVIDER_READ" | "ALYX_RUN" | "ANNOTATION_CONFIG_CREATE" | "ANNOTATION_CONFIG_DELETE" | "ANNOTATION_CONFIG_READ" | "ANNOTATION_CONFIG_UPDATE" | "COST_CONFIG_CREATE" | "COST_CONFIG_DELETE" | "COST_CONFIG_READ" | "COST_CONFIG_UPDATE" | "CUSTOM_METRIC_CREATE" | "CUSTOM_METRIC_DELETE" | "CUSTOM_METRIC_READ" | "CUSTOM_METRIC_UPDATE" | "DASHBOARD_CREATE" | "DASHBOARD_DELETE" | "DASHBOARD_READ" | "DASHBOARD_RESTRICT" | "DASHBOARD_TEMPLATE_CREATE" | "DASHBOARD_TEMPLATE_DELETE" | "DASHBOARD_TEMPLATE_READ" | "DASHBOARD_TEMPLATE_UPDATE" | "DASHBOARD_UPDATE" | "DATASET_CREATE" | "DATASET_DELETE" | "DATASET_EXAMPLE_ANNOTATE" | "DATASET_EXAMPLE_CREATE" | "DATASET_EXAMPLE_DELETE" | "DATASET_EXAMPLE_READ" | "DATASET_EXAMPLE_UPDATE" | "DATASET_READ" | "DATASET_UPDATE" | "DATASET_VIEW_CREATE" | "DATASET_VIEW_DELETE" | "DATASET_VIEW_READ" | "DATASET_VIEW_UPDATE" | "DATA_FABRIC_CONNECTOR_CREATE" | "DATA_FABRIC_CONNECTOR_DELETE" | "DATA_FABRIC_CONNECTOR_READ" | "DATA_FABRIC_CONNECTOR_UPDATE" | "EVALUATOR_CREATE" | "EVALUATOR_DELETE" | "EVALUATOR_READ" | "EVALUATOR_UPDATE" | "EXPERIMENT_CREATE" | "EXPERIMENT_DELETE" | "EXPERIMENT_EVAL_TASK_CREATE" | "EXPERIMENT_EVAL_TASK_DELETE" | "EXPERIMENT_EVAL_TASK_READ" | "EXPERIMENT_EVAL_TASK_UPDATE" | "EXPERIMENT_READ" | "EXPERIMENT_RUN_ANNOTATE" | "EXPERIMENT_RUN_READ" | "EXPERIMENT_UPDATE" | "FILE_IMPORT_CREATE" | "FILE_IMPORT_DELETE" | "FILE_IMPORT_READ" | "FILE_IMPORT_UPDATE" | "LLM_INTEGRATION_CREATE" | "LLM_INTEGRATION_DELETE" | "LLM_INTEGRATION_UPDATE" | "MANAGED_AGENT_CREATE" | "MANAGED_AGENT_DELETE" | "MANAGED_AGENT_READ" | "MANAGED_AGENT_UPDATE" | "ML_MODEL_CREATE" | "ML_MODEL_DELETE" | "ML_MODEL_READ" | "ML_MODEL_UPDATE" | "MONITOR_CREATE" | "MONITOR_DELETE" | "MONITOR_READ" | "MONITOR_TRIGGER" | "MONITOR_UPDATE" | "ORGANIZATION_CREATE" | "ORGANIZATION_DELETE" | "ORGANIZATION_READ" | "ORGANIZATION_UPDATE" | "PLAYGROUND_RUN" | "PLAYGROUND_VIEW_CREATE" | "PLAYGROUND_VIEW_DELETE" | "PLAYGROUND_VIEW_READ" | "PLAYGROUND_VIEW_UPDATE" | "PROJECT_CREATE" | "PROJECT_DELETE" | "PROJECT_EVAL_TASK_CREATE" | "PROJECT_EVAL_TASK_DELETE" | "PROJECT_EVAL_TASK_READ" | "PROJECT_EVAL_TASK_UPDATE" | "PROJECT_READ" | "PROJECT_RESTRICT" | "PROJECT_SPAN_ANNOTATE" | "PROJECT_SPAN_CREATE" | "PROJECT_SPAN_DELETE" | "PROJECT_SPAN_EVAL_FEEDBACK_UPDATE" | "PROJECT_SPAN_READ" | "PROJECT_SPAN_UPDATE" | "PROJECT_UPDATE" | "PROMPT_CREATE" | "PROMPT_DELETE" | "PROMPT_OPTIMIZE_TASK_CREATE" | "PROMPT_OPTIMIZE_TASK_DELETE" | "PROMPT_OPTIMIZE_TASK_READ" | "PROMPT_OPTIMIZE_TASK_UPDATE" | "PROMPT_READ" | "PROMPT_RESTRICT" | "PROMPT_UPDATE" | "QUEUE_CREATE" | "QUEUE_DELETE" | "QUEUE_READ" | "QUEUE_RECORD_ANNOTATE" | "QUEUE_RECORD_CREATE" | "QUEUE_RECORD_DELETE" | "QUEUE_RECORD_READ" | "QUEUE_RECORD_UPDATE" | "QUEUE_UPDATE" | "REMOTE_ENDPOINT_INTEGRATION_CREATE" | "REMOTE_ENDPOINT_INTEGRATION_DELETE" | "REMOTE_ENDPOINT_INTEGRATION_READ" | "REMOTE_ENDPOINT_INTEGRATION_UPDATE" | "ROLE_BINDING_CREATE" | "ROLE_BINDING_DELETE" | "ROLE_BINDING_READ" | "ROLE_CREATE" | "ROLE_DELETE" | "ROLE_READ" | "ROLE_UPDATE" | "SERVICE_KEY_CREATE" | "SERVICE_KEY_READ" | "SERVICE_KEY_REVOKE" | "SPACE_CREATE" | "SPACE_DELETE" | "SPACE_READ" | "SPACE_UPDATE" | "TAG_CREATE" | "TAG_DELETE" | "TAG_READ" | "TAG_UPDATE" | "TRACE_VIEW_CREATE" | "TRACE_VIEW_DELETE" | "TRACE_VIEW_READ" | "TRACE_VIEW_UPDATE" | "USER_CREATE" | "USER_DELETE" | "USER_PERMISSION_UPDATE" | "USER_READ" | "USER_UPDATE";
+        Permission: "AGENT_ROLE_CREATE" | "AGENT_ROLE_DELETE" | "AGENT_ROLE_READ" | "AGENT_ROLE_UPDATE" | "AI_PROVIDER_READ" | "ALYX_RUN" | "ANNOTATION_CONFIG_CREATE" | "ANNOTATION_CONFIG_DELETE" | "ANNOTATION_CONFIG_READ" | "ANNOTATION_CONFIG_UPDATE" | "COST_CONFIG_CREATE" | "COST_CONFIG_DELETE" | "COST_CONFIG_READ" | "COST_CONFIG_UPDATE" | "CUSTOM_METRIC_CREATE" | "CUSTOM_METRIC_DELETE" | "CUSTOM_METRIC_READ" | "CUSTOM_METRIC_UPDATE" | "DASHBOARD_CREATE" | "DASHBOARD_DELETE" | "DASHBOARD_READ" | "DASHBOARD_RESTRICT" | "DASHBOARD_TEMPLATE_CREATE" | "DASHBOARD_TEMPLATE_DELETE" | "DASHBOARD_TEMPLATE_READ" | "DASHBOARD_TEMPLATE_UPDATE" | "DASHBOARD_UPDATE" | "DATASET_CREATE" | "DATASET_DELETE" | "DATASET_EXAMPLE_ANNOTATE" | "DATASET_EXAMPLE_CREATE" | "DATASET_EXAMPLE_DELETE" | "DATASET_EXAMPLE_READ" | "DATASET_EXAMPLE_UPDATE" | "DATASET_READ" | "DATASET_RESTRICT" | "DATASET_UPDATE" | "DATASET_VIEW_CREATE" | "DATASET_VIEW_DELETE" | "DATASET_VIEW_READ" | "DATASET_VIEW_UPDATE" | "DATA_FABRIC_CONNECTOR_CREATE" | "DATA_FABRIC_CONNECTOR_DELETE" | "DATA_FABRIC_CONNECTOR_READ" | "DATA_FABRIC_CONNECTOR_UPDATE" | "EVALUATOR_CREATE" | "EVALUATOR_DELETE" | "EVALUATOR_READ" | "EVALUATOR_UPDATE" | "EXPERIMENT_CREATE" | "EXPERIMENT_DELETE" | "EXPERIMENT_EVAL_TASK_CREATE" | "EXPERIMENT_EVAL_TASK_DELETE" | "EXPERIMENT_EVAL_TASK_READ" | "EXPERIMENT_EVAL_TASK_UPDATE" | "EXPERIMENT_READ" | "EXPERIMENT_RUN_ANNOTATE" | "EXPERIMENT_RUN_READ" | "EXPERIMENT_UPDATE" | "FILE_IMPORT_CREATE" | "FILE_IMPORT_DELETE" | "FILE_IMPORT_READ" | "FILE_IMPORT_UPDATE" | "LLM_INTEGRATION_CREATE" | "LLM_INTEGRATION_DELETE" | "LLM_INTEGRATION_UPDATE" | "MANAGED_AGENT_CREATE" | "MANAGED_AGENT_DELETE" | "MANAGED_AGENT_READ" | "MANAGED_AGENT_UPDATE" | "ML_MODEL_CREATE" | "ML_MODEL_DELETE" | "ML_MODEL_READ" | "ML_MODEL_UPDATE" | "MONITOR_CREATE" | "MONITOR_DELETE" | "MONITOR_READ" | "MONITOR_TRIGGER" | "MONITOR_UPDATE" | "ORGANIZATION_CREATE" | "ORGANIZATION_DELETE" | "ORGANIZATION_READ" | "ORGANIZATION_UPDATE" | "PLAYGROUND_RUN" | "PLAYGROUND_VIEW_CREATE" | "PLAYGROUND_VIEW_DELETE" | "PLAYGROUND_VIEW_READ" | "PLAYGROUND_VIEW_UPDATE" | "PROJECT_CREATE" | "PROJECT_DELETE" | "PROJECT_EVAL_TASK_CREATE" | "PROJECT_EVAL_TASK_DELETE" | "PROJECT_EVAL_TASK_READ" | "PROJECT_EVAL_TASK_UPDATE" | "PROJECT_READ" | "PROJECT_RESTRICT" | "PROJECT_SPAN_ANNOTATE" | "PROJECT_SPAN_CREATE" | "PROJECT_SPAN_DELETE" | "PROJECT_SPAN_EVAL_FEEDBACK_UPDATE" | "PROJECT_SPAN_READ" | "PROJECT_SPAN_UPDATE" | "PROJECT_UPDATE" | "PROMPT_CREATE" | "PROMPT_DELETE" | "PROMPT_OPTIMIZE_TASK_CREATE" | "PROMPT_OPTIMIZE_TASK_DELETE" | "PROMPT_OPTIMIZE_TASK_READ" | "PROMPT_OPTIMIZE_TASK_UPDATE" | "PROMPT_READ" | "PROMPT_RESTRICT" | "PROMPT_UPDATE" | "QUEUE_CREATE" | "QUEUE_DELETE" | "QUEUE_READ" | "QUEUE_RECORD_ANNOTATE" | "QUEUE_RECORD_CREATE" | "QUEUE_RECORD_DELETE" | "QUEUE_RECORD_READ" | "QUEUE_RECORD_UPDATE" | "QUEUE_UPDATE" | "REMOTE_ENDPOINT_INTEGRATION_CREATE" | "REMOTE_ENDPOINT_INTEGRATION_DELETE" | "REMOTE_ENDPOINT_INTEGRATION_READ" | "REMOTE_ENDPOINT_INTEGRATION_UPDATE" | "ROLE_BINDING_CREATE" | "ROLE_BINDING_DELETE" | "ROLE_BINDING_READ" | "ROLE_CREATE" | "ROLE_DELETE" | "ROLE_READ" | "ROLE_UPDATE" | "SERVICE_KEY_CREATE" | "SERVICE_KEY_READ" | "SERVICE_KEY_REVOKE" | "SPACE_CREATE" | "SPACE_DELETE" | "SPACE_READ" | "SPACE_UPDATE" | "TAG_CREATE" | "TAG_DELETE" | "TAG_READ" | "TAG_UPDATE" | "TRACE_VIEW_CREATE" | "TRACE_VIEW_DELETE" | "TRACE_VIEW_READ" | "TRACE_VIEW_UPDATE" | "USER_CREATE" | "USER_DELETE" | "USER_PERMISSION_UPDATE" | "USER_READ" | "USER_UPDATE";
         /**
          * @description A project represents an LLM application and serves as the primary container for observability data. Each project collects traces and spans that capture the execution flow of your application, enabling you to debug issues, monitor latency, and analyze token usage.
          *     Projects belong to a space and provide a centralized view of your application's performance. Use projects to organize related traces, run experiments against datasets, and track improvements over time.
@@ -10728,13 +10876,14 @@ export interface components {
         };
         /**
          * @description Type of the restricted resource.
-         *     - PROJECT - A project within a space.
+         *     - PROJECT - An LLM tracing project within a space.
          *     - DASHBOARD - A dashboard within a space.
          *     - PROMPT - A prompt within a space.
+         *     - DATASET - A dataset within a space.
          * @example PROJECT
          * @enum {string}
          */
-        ResourceRestrictionType: "PROJECT" | "DASHBOARD" | "PROMPT";
+        ResourceRestrictionType: "PROJECT" | "DASHBOARD" | "PROMPT" | "DATASET";
         CreateRoleBindingRequest: {
             role_id: components["schemas"]["Id"];
             /**
@@ -10747,6 +10896,10 @@ export interface components {
              */
             user_id: components["schemas"]["Id"];
             resource_type: components["schemas"]["RoleBindingResourceType"];
+            /**
+             * @description Global ID of the space, project, or prompt selected by `resource_type`.
+             *     For `PROMPT`, pass the prompt's `id` returned by `GET /v2/prompts`.
+             */
             resource_id: components["schemas"]["Id"];
         };
         RoleBinding: {
@@ -10776,11 +10929,10 @@ export interface components {
             updated_at: string;
         };
         /**
-         * @description Resource type for the binding. Only `SPACE` and `PROJECT` are supported for
-         *     single-binding CRUD. `resource_id` must encode the same resource type.
+         * @description Resource type for the binding. `resource_id` must encode the same resource type.
          * @enum {string}
          */
-        RoleBindingResourceType: "SPACE" | "PROJECT";
+        RoleBindingResourceType: "SPACE" | "PROJECT" | "PROMPT" | "DATASET";
         UpdateRoleBindingRequest: {
             role_id: components["schemas"]["Id"];
         };
@@ -11103,6 +11255,12 @@ export interface components {
             /** @description Pagination metadata for cursor-based navigation */
             pagination: components["schemas"]["PaginationMetadata"];
         };
+        ListSpaceUsersResponse: {
+            /** @description A list of space users */
+            users: components["schemas"]["SpaceUser"][];
+            /** @description Pagination metadata for cursor-based navigation */
+            pagination: components["schemas"]["PaginationMetadata"];
+        };
         /**
          * @description A space is a container within an organization for grouping related projects,
          *     datasets, and experiments. Spaces enable team collaboration or isolated
@@ -11150,6 +11308,29 @@ export interface components {
             /** @description The unique identifier of the space */
             space_id: components["schemas"]["Id"];
             role: components["schemas"]["SpaceRoleAssignment"];
+        };
+        /** @description A user with access to a space and the roles that grant that access. */
+        SpaceUser: {
+            /** @description The unique identifier of the user */
+            id: components["schemas"]["Id"];
+            /** @description Display name of the user */
+            name: string;
+            email: components["schemas"]["Email"];
+            /**
+             * Format: date-time
+             * @description Timestamp for when the user was created
+             */
+            created_at: string;
+            /**
+             * @description Role assignments that grant access to this space, ordered by scope
+             *     from space to organization to account. The resource type identifies
+             *     the scope of each assignment. Access can be inherited from roles
+             *     assigned at the organization or account level.
+             */
+            roles: components["schemas"]["RoleLineageEntry"][];
+            /** @description Whether this is a human user or a bot (service account) user. */
+            user_type: components["schemas"]["UserType"];
+            status: components["schemas"]["UserStatus"];
         };
         /**
          * @description Fields to update on a space. Omitted fields keep their current value, `null`
@@ -13818,6 +13999,19 @@ export interface components {
          * @enum {string}
          */
         WidgetType: "LINE_CHART" | "BAR_CHART" | "STATISTIC" | "TEXT" | "PIVOT_TABLE" | "EXPERIMENT_CHART";
+        /** @description A custom RBAC role at a specific level of the resource hierarchy. */
+        CustomRoleLineageEntry: {
+            /**
+             * @description Discriminator identifying this as a custom role entry. Always `CUSTOM`. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "CUSTOM";
+            /** @description The unique identifier of the custom RBAC role. */
+            id: components["schemas"]["Id"];
+            /** @description Human-readable name of the custom role. */
+            name: string;
+            resource_type: components["schemas"]["RoleResourceType"];
+        };
         /**
          * @description RFC 9457 Problem Details for a 403. When the account's plan doesn't include the capability,
          *     `entitlement` names it and `required_plan` says which plan unlocks it. When the account has
@@ -13868,6 +14062,21 @@ export interface components {
             /** @description True if another page of results is available. */
             has_more: boolean;
         };
+        /** @description A predefined role at a specific level of the resource hierarchy. */
+        PredefinedRoleLineageEntry: {
+            /**
+             * @description Discriminator identifying this as a predefined role entry. Always `PREDEFINED`. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            type: "PREDEFINED";
+            name: components["schemas"]["PredefinedRoleLineageEntryName"];
+            resource_type: components["schemas"]["RoleResourceType"];
+        };
+        /**
+         * @description The predefined role name at the entry's resource scope.
+         * @enum {string}
+         */
+        PredefinedRoleLineageEntryName: "ADMIN" | "MEMBER" | "MEMBER_UI_ONLY" | "READ_ONLY" | "ANNOTATOR";
         /** @description RFC 9457 Problem Details */
         Problem: {
             /** @description A short, human-readable summary of the problem type */
@@ -13888,10 +14097,27 @@ export interface components {
             instance?: string;
         };
         /**
+         * @description A single role in a user's access lineage chain. Discriminated by `type`:
+         *     - `PREDEFINED`: a built-in role (`ADMIN`, `MEMBER`, `MEMBER_UI_ONLY`, `READ_ONLY`, `ANNOTATOR`)
+         *     - `CUSTOM`: a custom RBAC role identified by ID
+         *     The `resource_type` field indicates at which hierarchy level the role is assigned.
+         */
+        RoleLineageEntry: components["schemas"]["PredefinedRoleLineageEntry"] | components["schemas"]["CustomRoleLineageEntry"];
+        /**
+         * @description Resource level where a role in the lineage applies. Space user lineage includes `ACCOUNT`, `ORGANIZATION`, and `SPACE`. The `PROJECT` value is reserved for project-level lineage.
+         * @enum {string}
+         */
+        RoleResourceType: "ACCOUNT" | "ORGANIZATION" | "SPACE" | "PROJECT";
+        /**
          * @description The lowest plan that includes the capability. `PRO` can be purchased in the product; `ENTERPRISE` requires contacting Arize sales.
          * @enum {string}
          */
         UpgradePlan: "PRO" | "ENTERPRISE";
+        /**
+         * @description Whether this is a human user or a bot (service account) user.
+         * @enum {string}
+         */
+        UserType: "HUMAN" | "BOT";
         /**
          * @description Discriminator value identifying AWS Bedrock provider metadata.
          * @enum {string}
@@ -14220,7 +14446,10 @@ export interface components {
          *     Note: `CUSTOM` role assignments are not yet supported and are reserved for future use.
          */
         UserRoleAssignment: components["schemas"]["PredefinedUserRoleAssignment"] | components["schemas"]["CustomUserRoleAssignment"];
-        /** @enum {string} */
+        /**
+         * @description Whether the assigned organization role is predefined or custom.
+         * @enum {string}
+         */
         OrganizationRoleAssignmentType: "PREDEFINED" | "CUSTOM";
         /**
          * @description Organization-level role for the user.
@@ -17428,6 +17657,81 @@ export interface components {
             };
             content?: never;
         };
+        /** @description A page of users with access to the organization or invitations to join it. */
+        ListOrganizationUsersResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "users": [
+                 *         {
+                 *           "id": "VXNlcjoxMjM0NQ==",
+                 *           "name": "Alice Chen",
+                 *           "email": "alice.chen@example.com",
+                 *           "created_at": "2025-03-12T09:30:00Z",
+                 *           "user_type": "HUMAN",
+                 *           "status": "ACTIVE",
+                 *           "roles": [
+                 *             {
+                 *               "type": "PREDEFINED",
+                 *               "name": "MEMBER",
+                 *               "resource_type": "ORGANIZATION"
+                 *             },
+                 *             {
+                 *               "type": "PREDEFINED",
+                 *               "name": "ADMIN",
+                 *               "resource_type": "ACCOUNT"
+                 *             }
+                 *           ]
+                 *         },
+                 *         {
+                 *           "id": "VXNlcjoxMjM0Ng==",
+                 *           "name": "Evaluation Automation",
+                 *           "email": "evaluation-automation@example.com",
+                 *           "created_at": "2025-04-02T14:15:00Z",
+                 *           "user_type": "BOT",
+                 *           "status": "ACTIVE",
+                 *           "roles": [
+                 *             {
+                 *               "type": "PREDEFINED",
+                 *               "name": "MEMBER",
+                 *               "resource_type": "ORGANIZATION"
+                 *             },
+                 *             {
+                 *               "type": "CUSTOM",
+                 *               "id": "Um9sZToxMjM0Nw==",
+                 *               "name": "Evaluation Operator",
+                 *               "resource_type": "ORGANIZATION"
+                 *             }
+                 *           ]
+                 *         },
+                 *         {
+                 *           "id": "VXNlcjoxMjM0Nw==",
+                 *           "name": "Maya Patel",
+                 *           "email": "maya.patel@example.com",
+                 *           "created_at": "2025-04-06T11:00:00Z",
+                 *           "user_type": "HUMAN",
+                 *           "status": "INVITED",
+                 *           "roles": [
+                 *             {
+                 *               "type": "PREDEFINED",
+                 *               "name": "READ_ONLY",
+                 *               "resource_type": "ORGANIZATION"
+                 *             }
+                 *           ]
+                 *         }
+                 *       ],
+                 *       "pagination": {
+                 *         "has_more": true,
+                 *         "next_cursor": "eyJjcmVhdGVkX2F0IjoiMjAyNS0wNC0wNlQxMTowMDowMC4wMDAwMDBaIiwiaWQiOjEyMzQ3fQ=="
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ListOrganizationUsersResponse"];
+            };
+        };
         /** @description Returns a list of organization objects */
         ListOrganizationsResponse: {
             headers: {
@@ -17976,6 +18280,15 @@ export interface components {
                  *     }
                  */
                 "application/json": components["schemas"]["ListSpacesResponse"];
+            };
+        };
+        /** @description Returns a list of space user objects */
+        ListSpaceUsersResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ListSpaceUsersResponse"];
             };
         };
         /** @description User successfully removed from the space */
@@ -19439,6 +19752,7 @@ export interface components {
          * @description Filter role bindings by resource type.
          *     - `SPACE` — Return only space-level bindings.
          *     - `PROJECT` — Return only project-level bindings.
+         *     - `PROMPT` — Return only prompt-level bindings.
          */
         RoleBindingsResourceTypeQueryParam: components["schemas"]["RoleBindingResourceType"];
     };
@@ -20334,8 +20648,7 @@ export interface components {
                 /**
                  * @example {
                  *       "tag_ids": [
-                 *         "VGFnOjEyMzQ1",
-                 *         "VGFnOjEyMzQ2"
+                 *         "<tag-id-from-list-or-create>"
                  *       ]
                  *     }
                  */
@@ -21746,6 +22059,30 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    add_dashboard_tags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The Relay global ID of the dashboard.
+                 * @example RGFzaGJvYXJkOjEyMzQ1
+                 */
+                dashboard_id: components["parameters"]["DashboardIdPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["AddTagsRequestBody"];
+        responses: {
+            200: components["responses"]["ListTagsResponse"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["RateLimitExceeded"];
         };
     };
@@ -23472,6 +23809,40 @@ export interface operations {
             429: components["responses"]["RateLimitExceeded"];
         };
     };
+    list_organization_users: {
+        parameters: {
+            query?: {
+                /** @description Maximum items to return. Defaults to 50 if omitted; maximum is 100. */
+                limit?: components["parameters"]["LimitQueryParam"];
+                /**
+                 * @description Opaque pagination cursor returned from a previous response
+                 *     (`pagination.next_cursor`). Treat it as an unreadable token; do not
+                 *     attempt to parse or construct it.
+                 */
+                cursor?: components["parameters"]["CursorQueryParam"];
+                /** @description Filter by human or bot user type. When omitted, users of both types are returned. */
+                user_type?: components["schemas"]["UserType"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The unique organization identifier (base64)
+                 * @example T3JnYW5pemF0aW9uOjEyMzQ1
+                 */
+                org_id: components["parameters"]["OrgIdPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListOrganizationUsersResponse"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
     add_organization_user: {
         parameters: {
             query?: never;
@@ -23589,6 +23960,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["RateLimitExceeded"];
@@ -23612,6 +23984,7 @@ export interface operations {
             200: components["responses"]["Project"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimitExceeded"];
         };
@@ -24203,6 +24576,7 @@ export interface operations {
                  * @description Filter role bindings by resource type.
                  *     - `SPACE` — Return only space-level bindings.
                  *     - `PROJECT` — Return only project-level bindings.
+                 *     - `PROMPT` — Return only prompt-level bindings.
                  */
                 resource_type: components["parameters"]["RoleBindingsResourceTypeQueryParam"];
             };
@@ -24300,6 +24674,7 @@ export interface operations {
             200: components["responses"]["RoleBinding"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["UnprocessableEntity"];
@@ -25070,6 +25445,40 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["UnprocessableEntity"];
+            429: components["responses"]["RateLimitExceeded"];
+        };
+    };
+    list_space_users: {
+        parameters: {
+            query?: {
+                /** @description Maximum items to return. Defaults to 50 if omitted; maximum is 100. */
+                limit?: components["parameters"]["LimitQueryParam"];
+                /**
+                 * @description Opaque pagination cursor returned from a previous response
+                 *     (`pagination.next_cursor`). Treat it as an unreadable token; do not
+                 *     attempt to parse or construct it.
+                 */
+                cursor?: components["parameters"]["CursorQueryParam"];
+                /** @description Filter by human or bot user type. */
+                user_type?: components["schemas"]["UserType"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The unique space identifier (base64)
+                 * @example U3BhY2U6MTIzNDU=
+                 */
+                space_id: components["parameters"]["SpaceIdPathParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ListSpaceUsersResponse"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimitExceeded"];
         };
     };

@@ -1,11 +1,11 @@
 import type { createClient } from "../client";
 import type {
-  AiIntegrationProvider,
   EvaluatorType,
   IntegrationType,
   LlmIntegrationProvider,
   TaskType,
 } from "../types";
+import type { AiIntegrationProvider } from "../types/internal";
 import { AmbiguousNameError, handleApiError, ResolutionError } from "../errors";
 
 /**

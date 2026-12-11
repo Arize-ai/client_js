@@ -10,7 +10,7 @@ import {
   WEBHOOK_ID,
   mockRawSubscription,
 } from "./fixtures";
-import { captureAlphaWarning } from "./helpers";
+import { captureBetaWarning } from "./helpers";
 
 describe("getWebhookSubscription", () => {
   beforeEach(() => {
@@ -22,7 +22,7 @@ describe("getWebhookSubscription", () => {
   });
 
   it("GETs /v2/webhook-subscriptions/{subscription_id} and maps the response", async () => {
-    const checkWarning = captureAlphaWarning("getWebhookSubscription");
+    const checkWarning = captureBetaWarning("getWebhookSubscription");
     nock(BASE_URL)
       .get(`/v2/webhook-subscriptions/${SUBSCRIPTION_ID}`)
       .reply(200, mockRawSubscription);

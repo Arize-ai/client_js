@@ -52,7 +52,7 @@ export type UpdateIntegrationParams = WithClient<
 export async function updateIntegration(
   params: UpdateIntegrationParams,
 ): Promise<Integration> {
-  warnPreRelease({ functionName: "updateIntegration", stage: "alpha" });
+  warnPreRelease({ functionName: "updateIntegration", stage: "beta" });
 
   const hasConfigUpdate =
     params.type === "LLM"

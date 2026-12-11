@@ -53,7 +53,7 @@ export async function updateWebhook({
   timeoutMs,
   headers,
 }: UpdateWebhookParams): Promise<Webhook> {
-  warnPreRelease({ functionName: "updateWebhook", stage: "alpha" });
+  warnPreRelease({ functionName: "updateWebhook", stage: "beta" });
   const body = buildUpdateWebhookBody({
     name,
     description,

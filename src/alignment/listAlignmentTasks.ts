@@ -24,7 +24,7 @@ export type ListAlignmentTasksParams = WithClient<
  * List the alignment tasks defined on one dataset, most recently created
  * first. A dataset with no alignment tasks returns an empty list.
  *
- * This endpoint is alpha and may change without notice.
+ * This endpoint is beta and may change without notice.
  *
  * @param client - An optional ArizeClient instance to use for the request.
  * @param datasetId - The ID of the dataset whose alignment tasks to list.
@@ -45,7 +45,7 @@ export async function listAlignmentTasks({
   limit = DEFAULT_LIST_LIMIT,
   cursor,
 }: ListAlignmentTasksParams): Promise<PaginatedResponse<AlignmentTask>> {
-  warnPreRelease({ functionName: "listAlignmentTasks", stage: "alpha" });
+  warnPreRelease({ functionName: "listAlignmentTasks", stage: "beta" });
   const client = clientInstance ?? createClient();
   const response = await client.GET("/v2/alignment-tasks", {
     params: {

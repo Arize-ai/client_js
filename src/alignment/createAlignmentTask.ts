@@ -32,7 +32,7 @@ export type CreateAlignmentTaskParams = WithClient<{
  * Columns are checked when a run is scored, not when the task is created, so
  * a column can be populated after task creation.
  *
- * This endpoint is alpha and may change without notice.
+ * This endpoint is beta and may change without notice.
  *
  * @param client - An optional ArizeClient instance to use for the request.
  * @param datasetId - The ID of the dataset that contains the labels and annotations.
@@ -62,7 +62,7 @@ export async function createAlignmentTask({
   annotationColumn,
   alignmentFunction,
 }: CreateAlignmentTaskParams): Promise<AlignmentTask> {
-  warnPreRelease({ functionName: "createAlignmentTask", stage: "alpha" });
+  warnPreRelease({ functionName: "createAlignmentTask", stage: "beta" });
   const client = clientInstance ?? createClient();
   const response = await client.POST("/v2/alignment-tasks", {
     body: {

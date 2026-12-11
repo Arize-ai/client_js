@@ -4,7 +4,7 @@ import { createClient } from "../../client";
 import { AuthorizationError, NotFoundError } from "../../errors";
 import { deleteWebhookSubscription } from "../deleteWebhookSubscription";
 import { BASE_URL, SUBSCRIPTION_ID } from "./fixtures";
-import { captureAlphaWarning } from "./helpers";
+import { captureBetaWarning } from "./helpers";
 
 describe("deleteWebhookSubscription", () => {
   beforeEach(() => {
@@ -16,7 +16,7 @@ describe("deleteWebhookSubscription", () => {
   });
 
   it("DELETEs /v2/webhook-subscriptions/{subscription_id} and resolves to undefined on 204", async () => {
-    const checkWarning = captureAlphaWarning("deleteWebhookSubscription");
+    const checkWarning = captureBetaWarning("deleteWebhookSubscription");
     const scope = nock(BASE_URL)
       .delete(`/v2/webhook-subscriptions/${SUBSCRIPTION_ID}`)
       .reply(204);

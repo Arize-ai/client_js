@@ -1,5 +1,32 @@
 # @arizeai/ax-client
 
+## [1.33.0](https://github.com/Arize-ai/arize/compare/arize-js-sdk/v1.32.0...arize-js-sdk/v1.33.0) (2026-12-11)
+
+
+### ⚠️ BREAKING CHANGES
+
+* **integrations:** `listAiIntegrations`, `createAiIntegration`, `getAiIntegration`, `updateAiIntegration` and `deleteAiIntegration` are removed. Use `listIntegrations`, `createIntegration`, `getIntegration`, `updateIntegration` and `deleteIntegration`, which manage both LLM and agent integrations. See the [Integrations docs](https://arize.com/docs/api-clients/typescript/version-1/client-resources/integrations) for how to switch. ([#98637](https://github.com/Arize-ai/arize/pull/98637)) ([9418035](https://github.com/Arize-ai/arize/commit/9418035273ebdd492530a3468ed673dacb7918a2))
+
+  ```typescript
+  import { createIntegration, listIntegrations } from "@arizeai/ax-client";
+
+  const llm = await createIntegration({
+    type: "LLM",
+    name: "Production OpenAI",
+    config: { provider: "OPEN_AI", apiKey: "sk-..." },
+  });
+
+  const llms = await listIntegrations({ type: "LLM" });
+  ```
+
+
+### 🎁 New Features
+
+* **resource restrictions:** `restrictResource` and `unrestrictResource` are now stable, along with listing restrictions. ([#98689](https://github.com/Arize-ai/arize/pull/98689)) ([756684a](https://github.com/Arize-ai/arize/commit/756684af0608b22303d8131b61c733aeebd07309))
+* **status:** Alignment, Dashboards, Datasets, Entity tags, Evaluator templates, Experiments, Integrations, Monitors, Tags, and Webhooks operations move from alpha to beta. ([#98389](https://github.com/Arize-ai/arize/pull/98389)) ([4eadecb](https://github.com/Arize-ai/arize/commit/4eadecbcee3c2706f9bf145a2be57f944b4a3ac8))
+* **projects:** `listProjects` takes `projectType` to filter by `APPLICATION`, `HARNESS`, or `EXPERIMENT`. ([#98353](https://github.com/Arize-ai/arize/pull/98353)) ([cd5002a](https://github.com/Arize-ai/arize/commit/cd5002a20eb92067939d7f33e000ada7d4d851bb))
+* **spaces:** new `listSpaceUsers` lists a space's users and the roles that give them access. ([#73418](https://github.com/Arize-ai/arize/pull/73418)) ([fcd0fbf](https://github.com/Arize-ai/arize/commit/fcd0fbf28bf4e8558bb49a89c81f36fa388fb6b9))
+
 ## [1.32.0](https://github.com/Arize-ai/arize/compare/arize-js-sdk/v1.31.1...arize-js-sdk/v1.32.0) (2026-12-07)
 
 

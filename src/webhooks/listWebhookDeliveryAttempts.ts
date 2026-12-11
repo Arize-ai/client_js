@@ -56,7 +56,7 @@ export async function listWebhookDeliveryAttempts({
 > {
   warnPreRelease({
     functionName: "listWebhookDeliveryAttempts",
-    stage: "alpha",
+    stage: "beta",
   });
   const client = clientInstance ?? createClient();
   const webhookId = await findWebhookId(client, webhook, organization);

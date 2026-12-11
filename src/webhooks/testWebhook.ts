@@ -38,7 +38,7 @@ export async function testWebhook({
   webhook,
   organization,
 }: TestWebhookParams): Promise<TestWebhookResponse> {
-  warnPreRelease({ functionName: "testWebhook", stage: "alpha" });
+  warnPreRelease({ functionName: "testWebhook", stage: "beta" });
   const client = clientInstance ?? createClient();
   const webhookId = await findWebhookId(client, webhook, organization);
   const response = await client.POST("/v2/webhooks/{webhook_id}/test", {

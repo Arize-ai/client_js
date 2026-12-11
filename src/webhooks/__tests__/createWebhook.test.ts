@@ -9,7 +9,7 @@ import {
   mockRawCreateWebhookResponse,
   mockRawWebhook,
 } from "./fixtures";
-import { captureAlphaWarning } from "./helpers";
+import { captureBetaWarning } from "./helpers";
 
 describe("createWebhook", () => {
   beforeEach(() => {
@@ -21,7 +21,7 @@ describe("createWebhook", () => {
   });
 
   it("POSTs snake_case fields and maps signing_secret to signingSecret", async () => {
-    const checkWarning = captureAlphaWarning("createWebhook");
+    const checkWarning = captureBetaWarning("createWebhook");
     let capturedBody: Record<string, unknown> = {};
     nock(BASE_URL)
       .post("/v2/webhooks", (body) => {

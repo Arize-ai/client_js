@@ -4,7 +4,7 @@ import { createClient } from "../../client";
 import { AuthorizationError } from "../../errors";
 import { listWebhookSubscriptions } from "../listWebhookSubscriptions";
 import { BASE_URL, PROMPT_ID, mockRawSubscription } from "./fixtures";
-import { captureAlphaWarning } from "./helpers";
+import { captureBetaWarning } from "./helpers";
 
 describe("listWebhookSubscriptions", () => {
   beforeEach(() => {
@@ -16,7 +16,7 @@ describe("listWebhookSubscriptions", () => {
   });
 
   it("GETs /v2/webhook-subscriptions with source_type, source_id, limit, and cursor and maps the page", async () => {
-    const checkWarning = captureAlphaWarning("listWebhookSubscriptions");
+    const checkWarning = captureBetaWarning("listWebhookSubscriptions");
     let capturedQuery: Record<string, string> = {};
     nock(BASE_URL)
       .get("/v2/webhook-subscriptions")

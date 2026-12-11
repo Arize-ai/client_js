@@ -25,7 +25,7 @@ export type CreateAlignmentRunParams = WithClient<{
  * error, so this function resolves with it; check `status` on every returned
  * run.
  *
- * This endpoint is alpha and may change without notice.
+ * This endpoint is beta and may change without notice.
  *
  * @param client - An optional ArizeClient instance to use for the request.
  * @param alignmentTaskId - The ID of the alignment task.
@@ -60,7 +60,7 @@ export async function createAlignmentRun({
   datasetVersionId,
   predictedEntity,
 }: CreateAlignmentRunParams): Promise<AlignmentRun> {
-  warnPreRelease({ functionName: "createAlignmentRun", stage: "alpha" });
+  warnPreRelease({ functionName: "createAlignmentRun", stage: "beta" });
   const client = clientInstance ?? createClient();
   const response = await client.POST(
     "/v2/alignment-tasks/{alignment_task_id}/runs",

@@ -27,7 +27,7 @@ export async function deleteWebhookSubscription({
   client: clientInstance,
   subscriptionId,
 }: DeleteWebhookSubscriptionParams): Promise<void> {
-  warnPreRelease({ functionName: "deleteWebhookSubscription", stage: "alpha" });
+  warnPreRelease({ functionName: "deleteWebhookSubscription", stage: "beta" });
   const client = clientInstance ?? createClient();
   const response = await client.DELETE(
     "/v2/webhook-subscriptions/{subscription_id}",

@@ -13,7 +13,7 @@ export type GetAlignmentTaskParams = WithClient<{
  * Get an alignment task by ID, including the column pair and alignment
  * function it compares with.
  *
- * This endpoint is alpha and may change without notice.
+ * This endpoint is beta and may change without notice.
  *
  * @param client - An optional ArizeClient instance to use for the request.
  * @param alignmentTaskId - The ID of the alignment task.
@@ -30,7 +30,7 @@ export async function getAlignmentTask({
   client: clientInstance,
   alignmentTaskId,
 }: GetAlignmentTaskParams): Promise<AlignmentTask> {
-  warnPreRelease({ functionName: "getAlignmentTask", stage: "alpha" });
+  warnPreRelease({ functionName: "getAlignmentTask", stage: "beta" });
   const client = clientInstance ?? createClient();
   const response = await client.GET("/v2/alignment-tasks/{alignment_task_id}", {
     params: {

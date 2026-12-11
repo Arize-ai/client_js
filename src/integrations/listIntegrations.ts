@@ -69,7 +69,7 @@ export type ListIntegrationsParams = WithClient<
 export async function listIntegrations(
   params: ListIntegrationsParams,
 ): Promise<PaginatedResponse<Integration>> {
-  warnPreRelease({ functionName: "listIntegrations", stage: "alpha" });
+  warnPreRelease({ functionName: "listIntegrations", stage: "beta" });
   const {
     client: clientInstance,
     type,

@@ -9,7 +9,7 @@ import {
   mockRawHmacWebhook,
   mockRawWebhook,
 } from "./fixtures";
-import { captureAlphaWarning } from "./helpers";
+import { captureBetaWarning } from "./helpers";
 
 describe("listWebhooks", () => {
   beforeEach(() => {
@@ -21,7 +21,7 @@ describe("listWebhooks", () => {
   });
 
   it("GETs /v2/webhooks with org_id, name, limit, and cursor and maps the page", async () => {
-    const checkWarning = captureAlphaWarning("listWebhooks");
+    const checkWarning = captureBetaWarning("listWebhooks");
     let capturedQuery: Record<string, string> = {};
     nock(BASE_URL)
       .get("/v2/webhooks")

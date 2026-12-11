@@ -33,7 +33,8 @@ export type RawSpace = components["schemas"]["Space"];
 export type RawPrompt = components["schemas"]["Prompt"];
 export type RawPromptVersion = components["schemas"]["PromptVersion"];
 export type RawPromptWithVersion = components["schemas"]["PromptWithVersion"];
-export type RawAiIntegration = components["schemas"]["AiIntegration"];
+export type AiIntegrationProvider =
+  components["schemas"]["AiIntegrationProvider"];
 export type RawIntegration = components["schemas"]["Integration"];
 export type RawIntegrationScoping = components["schemas"]["IntegrationScoping"];
 export type RawAgentRequestPreset = components["schemas"]["AgentRequestPreset"];
@@ -130,6 +131,7 @@ export type RawResourceRestrictionType =
   components["schemas"]["ResourceRestrictionType"];
 export type RawRoleBinding = components["schemas"]["RoleBinding"];
 export type RawSpaceMembership = components["schemas"]["SpaceMembership"];
+export type RawSpaceUser = components["schemas"]["SpaceUser"];
 export type RawWebhook = components["schemas"]["Webhook"];
 export type RawCreateWebhookResponse =
   components["schemas"]["CreateWebhookResponse"];

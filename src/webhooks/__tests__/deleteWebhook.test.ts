@@ -9,7 +9,7 @@ import {
   WEBHOOK_ID,
   mockRawWebhook,
 } from "./fixtures";
-import { captureAlphaWarning } from "./helpers";
+import { captureBetaWarning } from "./helpers";
 
 describe("deleteWebhook", () => {
   beforeEach(() => {
@@ -21,7 +21,7 @@ describe("deleteWebhook", () => {
   });
 
   it("DELETEs /v2/webhooks/{webhook_id} and resolves to undefined on 204", async () => {
-    const checkWarning = captureAlphaWarning("deleteWebhook");
+    const checkWarning = captureBetaWarning("deleteWebhook");
     const scope = nock(BASE_URL)
       .delete(`/v2/webhooks/${WEBHOOK_ID}`)
       .reply(204);

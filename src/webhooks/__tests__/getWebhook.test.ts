@@ -9,7 +9,7 @@ import {
   WEBHOOK_ID,
   mockRawWebhook,
 } from "./fixtures";
-import { captureAlphaWarning } from "./helpers";
+import { captureBetaWarning } from "./helpers";
 
 describe("getWebhook", () => {
   beforeEach(() => {
@@ -21,7 +21,7 @@ describe("getWebhook", () => {
   });
 
   it("GETs /v2/webhooks/{webhook_id} for an ID and maps the response", async () => {
-    const checkWarning = captureAlphaWarning("getWebhook");
+    const checkWarning = captureBetaWarning("getWebhook");
     nock(BASE_URL).get(`/v2/webhooks/${WEBHOOK_ID}`).reply(200, mockRawWebhook);
 
     const client = createClient({ apiKey: "test-key", baseUrl: BASE_URL });

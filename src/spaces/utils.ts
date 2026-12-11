@@ -1,5 +1,11 @@
-import { Space, SpaceMembership, SpaceRoleAssignment } from "../types";
-import { RawSpace, RawSpaceMembership } from "../types/internal";
+import {
+  RoleLineageEntry,
+  Space,
+  SpaceMembership,
+  SpaceRoleAssignment,
+  SpaceUser,
+} from "../types";
+import { RawSpace, RawSpaceMembership, RawSpaceUser } from "../types/internal";
 import { components } from "../__generated__/api/v2";
 
 export function transformSpace(space: RawSpace): Space {
@@ -34,6 +40,24 @@ export function transformSpace(space: RawSpace): Space {
   };
 }
 
+function transformRoleLineageEntry(
+  raw: components["schemas"]["RoleLineageEntry"],
+): RoleLineageEntry {
+  if (raw.type === "PREDEFINED") {
+    return {
+      type: "PREDEFINED",
+      name: raw.name,
+      resourceType: raw.resource_type,
+    };
+  }
+  return {
+    type: "CUSTOM",
+    id: raw.id,
+    name: raw.name,
+    resourceType: raw.resource_type,
+  };
+}
+
 function transformSpaceRoleAssignment(
   raw: components["schemas"]["SpaceRoleAssignment"],
 ): SpaceRoleAssignment {
@@ -51,5 +75,17 @@ export function transformSpaceMembership(
     userId: membership.user_id,
     spaceId: membership.space_id,
     role: transformSpaceRoleAssignment(membership.role),
+  };
+}
+
+export function transformSpaceUser(user: RawSpaceUser): SpaceUser {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    createdAt: new Date(user.created_at),
+    roles: user.roles.map(transformRoleLineageEntry),
+    userType: user.user_type,
+    status: user.status,
   };
 }

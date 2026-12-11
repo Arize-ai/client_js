@@ -1,6 +1,6 @@
 import { createClient } from "../client";
 import { PaginatedResponse, PaginationParams, WithClient } from "../types";
-import { Project } from "../types/projects";
+import { Project, ProjectType } from "../types/projects";
 import {
   DEFAULT_LIST_LIMIT,
   transformPaginationMetadata,
@@ -20,6 +20,8 @@ export type ListProjectsParams = WithClient<
     space?: string;
     /** Case-insensitive substring filter on the project name. */
     name?: string;
+    /** Optional project type filter. */
+    projectType?: ProjectType;
   }
 >;
 
@@ -29,16 +31,18 @@ export type ListProjectsParams = WithClient<
  * @param client - An optional ArizeClient instance to use for the request.
  * @param space - An optional space filter. Pass a base64-encoded space ID (e.g. `"U3BhY2U6YWJjMTIz"`) or a space name for substring filtering.
  * @param name - An optional case-insensitive substring filter on the project name.
+ * @param projectType - An optional project type filter.
  * @param limit - An optional limit on the number of projects to return.
  * @param cursor - An optional cursor for pagination.
- * @returns A list of {@link Project} objects.
+ * @returns An object with the projects in `data` and pagination details in `pagination`.
  * @throws Error if the projects cannot be listed or the response is invalid.
  * @example
  * ```typescript
  * import { listProjects } from "@arizeai/ax-client"
  *
- * const projects = await listProjects({ space: "my-space" });
- * console.log(projects);
+ * const result = await listProjects({ space: "my-space" });
+ * console.log(result.data);
+ * console.log(result.pagination);
  * ```
  */
 export async function listProjects(
@@ -49,6 +53,7 @@ export async function listProjects(
     client: clientInstance,
     space,
     name,
+    projectType,
     limit = DEFAULT_LIST_LIMIT,
     cursor,
   } = params;
@@ -60,6 +65,7 @@ export async function listProjects(
         space_id: spaceId,
         space_name: spaceName,
         name,
+        project_type: projectType,
         limit,
         cursor,
       },

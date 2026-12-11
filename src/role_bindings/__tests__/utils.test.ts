@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { ArizeClient } from "../../types";
+import { createRoleBinding } from "../createRoleBinding";
 import { transformRoleBinding } from "../utils";
 import { mockRoleBinding } from "./fixtures";
 
@@ -20,5 +22,44 @@ describe("transformRoleBinding", () => {
     const binding = transformRoleBinding(mockRoleBinding);
     expect(binding.createdAt).toBeInstanceOf(Date);
     expect(binding.updatedAt).toBeInstanceOf(Date);
+  });
+
+  it("preserves prompt resource bindings", () => {
+    const binding = transformRoleBinding({
+      ...mockRoleBinding,
+      resource_type: "PROMPT",
+      resource_id: "prompt-id",
+    });
+    expect(binding.resourceType).toBe("PROMPT");
+    expect(binding.resourceId).toBe("prompt-id");
+  });
+});
+
+describe("createRoleBinding", () => {
+  it("creates a prompt role binding", async () => {
+    const post = vi.fn().mockResolvedValue({
+      data: {
+        ...mockRoleBinding,
+        resource_type: "PROMPT",
+        resource_id: "prompt-id",
+      },
+    });
+    const client = { POST: post } as unknown as ArizeClient;
+    const binding = await createRoleBinding({
+      client,
+      userId: "user-id",
+      roleId: "role-id",
+      resourceType: "PROMPT",
+      resourceId: "prompt-id",
+    });
+    expect(post).toHaveBeenCalledWith("/v2/role-bindings", {
+      body: {
+        user_id: "user-id",
+        role_id: "role-id",
+        resource_type: "PROMPT",
+        resource_id: "prompt-id",
+      },
+    });
+    expect(binding.resourceType).toBe("PROMPT");
   });
 });

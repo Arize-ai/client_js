@@ -10,7 +10,7 @@ import {
   mockRawDeliveryAttempt,
   mockRawWebhook,
 } from "./fixtures";
-import { captureAlphaWarning } from "./helpers";
+import { captureBetaWarning } from "./helpers";
 
 describe("listWebhookDeliveryAttempts", () => {
   beforeEach(() => {
@@ -22,7 +22,7 @@ describe("listWebhookDeliveryAttempts", () => {
   });
 
   it("GETs /v2/webhooks/{webhook_id}/delivery-attempts with limit and cursor and maps the page", async () => {
-    const checkWarning = captureAlphaWarning("listWebhookDeliveryAttempts");
+    const checkWarning = captureBetaWarning("listWebhookDeliveryAttempts");
     let capturedQuery: Record<string, string> = {};
     nock(BASE_URL)
       .get(`/v2/webhooks/${WEBHOOK_ID}/delivery-attempts`)
