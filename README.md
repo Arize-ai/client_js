@@ -96,7 +96,8 @@ Arize has both Enterprise and OSS products to support this goal:
   - [Listing spans](#listing-spans)
     - [Column projection](#column-projection)
   - [Annotating spans](#annotating-spans)
-  - [Deleting spans](#deleting-spans)
+  - [Deleting spans by ID](#deleting-spans-by-id)
+  - [Deleting spans by time range](#deleting-spans-by-time-range)
 - [Traces](#traces)
   - [Listing traces](#listing-traces)
 - [Alignment](#alignment)
@@ -121,6 +122,7 @@ Arize has both Enterprise and OSS products to support this goal:
   - [Creating an integration](#creating-an-integration)
   - [Creating a Decision Judge integration](#creating-a-decision-judge-integration)
   - [Getting an integration](#getting-an-integration)
+  - [Testing a saved LLM integration](#testing-a-saved-llm-integration)
   - [Updating an integration](#updating-an-integration)
   - [Deleting an integration](#deleting-an-integration)
 - [Projects](#projects)
@@ -1233,16 +1235,46 @@ await annotateSpans({
 });
 ```
 
-## Deleting spans
+## Deleting spans by ID
+
+`deleteSpansByIds` permanently deletes up to 5000 spans from the last two years
+by ID. Spans from the last 30 days are deleted during the call. Older spans are
+queued, and a daily background run deletes them; retrying queued IDs does not
+speed this up. When `completed` is `true`, each requested ID is in exactly one
+of `deletedSpanIds`, `queuedForDeletionSpanIds`, or `notDeletedSpanIds`. If
+`completed` is `false`, retry, or send fewer IDs per request. This cannot be
+undone.
 
 ```typescript
-import { deleteSpans } from "@arizeai/ax-client";
+import { deleteSpansByIds } from "@arizeai/ax-client";
 
 // By project name (requires space)
-await deleteSpans({
+const result = await deleteSpansByIds({
   project: "My Project",
   space: "my-space",
   spanIds: ["a1b2c3d4e5f6a7b8", "f8e7d6c5b4a39281"],
+});
+```
+
+## Deleting spans by time range
+
+`deleteSpansByTimeRange` permanently deletes every span in whole UTC days. Set
+`startTime` and `endTime` to exactly 00:00 UTC. `startTime` is inclusive and
+`endTime` is exclusive, so the example below deletes January 1 through
+January 7. Days are counted by when Arize received each span, not when it
+started, and spans received after the delete are kept. The range cannot
+include the last 7 days, and you need permission to delete the project. The
+result lists the deleted range in `deletedIntervals`, and its span ID lists are
+empty. This cannot be undone.
+
+```typescript
+import { deleteSpansByTimeRange } from "@arizeai/ax-client";
+
+const result = await deleteSpansByTimeRange({
+  project: "My Project",
+  space: "my-space",
+  startTime: new Date("2026-01-01T00:00:00Z"),
+  endTime: new Date("2026-01-08T00:00:00Z"),
 });
 ```
 
@@ -1580,13 +1612,13 @@ await deleteAnnotationQueueRecords({
 
 # Integrations
 
-The `@arizeai/ax-client` package allows you to create and manage integrations on the polymorphic `/v2/integrations` surface, covering both LLM (model-provider) and AGENT (customer-hosted endpoint) integrations. Integration names are unique per account and type, so `type` is required when resolving a name; an ID always works on its own. These functions are in beta and emit a one-time pre-release warning.
+The stable `/v2/integrations` API supports LLM providers (`LLM`), agent endpoints (`AGENT`), and remote evaluator endpoints (`EVALUATOR`). Agent and evaluator integrations share a name namespace within an account. When getting, updating, or deleting an integration by name, provide its `type`.
 
 > **Note:** `listIntegrations`, `createIntegration`, `getIntegration`, `updateIntegration` and `deleteIntegration` replace the removed `listAiIntegrations`, `createAiIntegration`, `getAiIntegration`, `updateAiIntegration` and `deleteAiIntegration`.
 
 ## Listing integrations
 
-`type` is an optional filter. Omit it to list LLM and AGENT integrations. Each item carries its `type` discriminator.
+`type` is an optional filter. Omit it to list LLM and AGENT integrations. Pass `type: "EVALUATOR"` to list remote evaluator endpoints. Each item carries its `type` discriminator.
 
 ```typescript
 import { listIntegrations } from "@arizeai/ax-client";
@@ -1718,6 +1750,26 @@ const byName = await getIntegration({
   type: "LLM",
 });
 ```
+
+## Testing a saved LLM integration
+
+`testIntegration` sends a request to the specified model using the integration's saved credentials and configuration. Pass the integration and space by name or ID. You need permission to run models in that space.
+
+```typescript
+import { testIntegration } from "@arizeai/ax-client";
+
+const result = await testIntegration({
+  integration: "Production OpenAI",
+  space: "Development",
+  model: "gpt-4o",
+});
+
+if (!result.success) {
+  console.error(result.errorMessage);
+}
+```
+
+A completed test returns the provider's outcome. A successful test has `success: true` and `errorMessage: null`. A provider failure has `success: false` and an error message. If the API rejects the request, the SDK throws its usual error for that HTTP status.
 
 ## Creating a Decision Judge integration
 

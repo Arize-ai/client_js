@@ -2,7 +2,6 @@ import { createClient } from "../client";
 import { Integration, IntegrationType, WithClient } from "../types";
 import { handleApiError } from "../errors";
 import { findIntegrationId, toSpaceRef } from "../utils/resolve";
-import { warnPreRelease } from "../utils/warning";
 import { transformIntegration } from "./utils";
 
 export type GetIntegrationParams = WithClient<{
@@ -50,7 +49,6 @@ export async function getIntegration({
   type,
   space,
 }: GetIntegrationParams): Promise<Integration> {
-  warnPreRelease({ functionName: "getIntegration", stage: "beta" });
   const client = clientInstance ?? createClient();
   const spaceRef = toSpaceRef(space);
   const integrationId = await findIntegrationId(

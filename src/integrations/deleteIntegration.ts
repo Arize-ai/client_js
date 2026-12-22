@@ -2,7 +2,6 @@ import { createClient } from "../client";
 import { IntegrationType, WithClient } from "../types";
 import { handleApiError } from "../errors";
 import { findIntegrationId, toSpaceRef } from "../utils/resolve";
-import { warnPreRelease } from "../utils/warning";
 
 export type DeleteIntegrationParams = WithClient<{
   /**
@@ -10,8 +9,8 @@ export type DeleteIntegrationParams = WithClient<{
    */
   integration: string;
   /**
-   * The integration type (`"LLM"` or `"AGENT"`). Required when `integration`
-   * is a name rather than an ID.
+   * The integration type (`"LLM"`, `"AGENT"`, or `"EVALUATOR"`). Required
+   * when resolving a name.
    */
   type?: IntegrationType;
   /**
@@ -48,7 +47,6 @@ export async function deleteIntegration({
   type,
   space,
 }: DeleteIntegrationParams): Promise<void> {
-  warnPreRelease({ functionName: "deleteIntegration", stage: "beta" });
   const client = clientInstance ?? createClient();
   const spaceRef = toSpaceRef(space);
   const integrationId = await findIntegrationId(

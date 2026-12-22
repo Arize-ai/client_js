@@ -1050,6 +1050,9 @@ export interface paths {
          *     - **Service keys:** The account's plan must include service keys. Creating one without
          *       organization or space assignments requires the Account Admin role. For explicit assignments,
          *       the caller needs `SERVICE_KEY_CREATE` in every target space.
+         *       Assigning a custom role also requires a plan that includes custom roles.
+         *       A plan-upgrade `403` names the missing entitlement in `entitlement`: `SERVICE_KEYS` or
+         *       `CUSTOM_ROLES`.
          *
          *     When developer access is disabled for an account, users cannot create user keys or service
          *     keys. Existing service keys remain active with their assigned roles.
@@ -1112,7 +1115,9 @@ export interface paths {
          *     now. To bring a key that exceeds the limit into compliance, supply a compliant `expires_at`.
          *
          *     **Grace period:** Supply `grace_period_seconds` in the request body to keep the old key
-         *     valid for that many seconds after the refresh. If not supplied, the old key is revoked immediately.
+         *     valid after the refresh until the earlier of its existing `expires_at` and the end of the
+         *     grace window. The old key reports `ACTIVE` until then and `EXPIRED` after. If
+         *     `grace_period_seconds` is omitted or `0`, the old key is revoked immediately.
          *
          *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
@@ -2941,14 +2946,14 @@ export interface paths {
         /**
          * List integrations
          * @description List integrations the user has access to, ordered by creation time
-         *     (newest first). The default list covers `LLM` and `AGENT` integrations
-         *     only; pass `?type=EVALUATOR` to retrieve evaluator integrations. `EVALUATOR`
-         *     is excluded from the default list to keep the cursor contract stable —
-         *     it is a distinct, feature-flagged surface whose inclusion would shift
-         *     existing type ranks and invalidate in-flight cursors. Each item carries
-         *     its `type` (and, for `LLM`, `config.provider`) for client-side
-         *     discrimination. An invalid `type` or pagination `cursor` returns `400`;
-         *     a cursor is only valid for the query parameters it was issued with.
+         *     (newest first). By default the list returns only `LLM` and `AGENT`
+         *     integrations so clients that recognize those types can read every item.
+         *     Pass `type=EVALUATOR` to retrieve evaluator integrations. Each item
+         *     includes its `type` and each LLM integration includes `config.provider`.
+         *     Keep the same filters when following `next_cursor`. Start from the
+         *     first page after changing a filter. An invalid cursor or one with an
+         *     incompatible integration type returns `400`. Changing the name,
+         *     provider, or space filter can skip matching rows without an error.
          *
          *     Use `provider` to return only `LLM` integrations of one provider.
          *     Pass `provider=AZURE_OPEN_AI` to list Azure OpenAI integrations.
@@ -2957,7 +2962,7 @@ export interface paths {
          *     A page can contain fewer than `limit` integrations, or none, while
          *     `pagination.has_more` is `true`. Integrations with missing or invalid
          *     required provider configuration may be omitted. Follow `next_cursor`
-         *     until `has_more` is `false`.
+         *     until `has_more` is `false`. The final page returns `next_cursor: null`.
          *
          *     Integrations are owned at the account level but carry visibility scopings
          *     (account-wide, organization, or space). `space_id` / `space_name` filter
@@ -2965,8 +2970,6 @@ export interface paths {
          *     only the types the caller has permission to read. When no type is
          *     readable the request fails with `403` — or `404` when a `space_id`
          *     filter references a space outside the caller's visibility.
-         *
-         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_integrations"];
         put?: never;
@@ -2991,10 +2994,13 @@ export interface paths {
          *       never returned — reads surface `has_headers` instead.
          *     - `type: EVALUATOR` requires the remote evaluators feature to be enabled for
          *       the account. If not enabled the request returns `403`.
+         *     - `config.account_id` applies to CLOUDFLARE and
+         *       `config.client_certificate` applies to CUSTOM. A well-formed value
+         *       for either field on another provider returns `422`.
          *     - `config.provider` `TYPE_SAFE_AI`, `PERPLEXITY`, and `CLOUDFLARE` create
          *       integrations that are used only by Decision Judge evaluators. They take
-         *       `api_key` only (plus `account_id` for `CLOUDFLARE`); any other config
-         *       field returns `422`. Creating one returns `400` when this deployment has
+         *       `api_key` only (plus `account_id` for `CLOUDFLARE`). Undeclared config
+         *       fields return `400`. Creating one also returns `400` when this deployment has
          *       not enabled the provider. That is a deployment setting, separate from
          *       the account's Decision Judge access that the evaluator and task
          *       endpoints report as `403`.
@@ -3021,6 +3027,15 @@ export interface paths {
          *       }
          *     }
          *     ```
+         *     Example `400` response (the `detail` text can vary)
+         *     ```json
+         *     {
+         *       "status": 400,
+         *       "title": "Bad Request",
+         *       "type": "https://arize.com/docs/ax/rest-reference/errors#invalid-request",
+         *       "detail": "config.endpoint: Invalid input: expected string, received undefined"
+         *     }
+         *     ```
          *
          *     **Invalid example** (missing required `config`)
          *     ```json
@@ -3029,8 +3044,15 @@ export interface paths {
          *       "name": "My remote evaluator"
          *     }
          *     ```
-         *
-         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
+         *     Example `400` response (the `detail` text can vary)
+         *     ```json
+         *     {
+         *       "status": 400,
+         *       "title": "Bad Request",
+         *       "type": "https://arize.com/docs/ax/rest-reference/errors#invalid-request",
+         *       "detail": "config: Invalid input: expected object, received undefined"
+         *     }
+         *     ```
          */
         post: operations["create_integration"];
         delete?: never;
@@ -3049,8 +3071,6 @@ export interface paths {
         /**
          * Get an integration
          * @description Get a specific integration by its ID.
-         *
-         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["get_integration"];
         put?: never;
@@ -3062,8 +3082,6 @@ export interface paths {
          *     A `type: EVALUATOR` integration that is still referenced by one or more
          *     active remote evaluators returns `409`. Delete or repoint those evaluators
          *     first.
-         *
-         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         delete: operations["delete_integration"];
         options?: never;
@@ -3074,20 +3092,28 @@ export interface paths {
          *     `config.provider`). At least one updatable field must be provided.
          *
          *     **Payload Requirements**
-         *     - `type` is **required** (it selects the per-type PATCH shape) and is
-         *       immutable: it must match the stored integration's type, otherwise the
-         *       request is rejected with 422 (change category by delete + recreate).
+         *     - `type` is required and must match the stored integration's type.
+         *       A mismatch between `LLM` and either `AGENT` or `EVALUATOR` returns
+         *       `422`. A mismatch between `AGENT` and `EVALUATOR` returns `404`.
          *     - At least one updatable field (`name`, `description`, `scopings`, `config`)
          *       must be provided in addition to `type`.
          *     - For `type: LLM`, an empty `config` or one with only `provider` does not
          *       count as an update. Supply a mutable config field, `name`, or `scopings`.
          *       A patch without any such field returns `422`.
+         *     - For `type: LLM`, a `config.auth` block with `auth_type: DEFAULT`
+         *       must match the CUSTOM or AWS_BEDROCK shape. Mixing the two credential
+         *       shapes, or omitting the role when supplying Bedrock fields, returns
+         *       `400`. A block with only `auth_type: DEFAULT` follows the stored
+         *       provider's requirements. A well-formed block identifying another
+         *       provider returns `422`.
          *     - Scalar fields deep-merge: omit = keep, explicit `null` = clear (for
          *       nullable fields).
          *     - Collection fields (`scopings`, `config.headers`) replace the existing
          *       values when provided.
          *     - For `type: EVALUATOR`, `config.headers` accepts a string map (replace),
-         *       `null` (clear), or may be omitted (keep).
+         *       `null` (clear), or may be omitted (keep). If you change the endpoint of
+         *       an integration with stored headers, provide replacement headers or
+         *       explicitly clear them.
          *     - `type: EVALUATOR` requires the remote evaluators feature to be enabled.
          *
          *     **Valid example** (`type: EVALUATOR`)
@@ -3095,7 +3121,8 @@ export interface paths {
          *     {
          *       "type": "EVALUATOR",
          *       "config": {
-         *         "endpoint": "https://eval.example.com/v2/evaluate"
+         *         "endpoint": "https://eval.example.com/v2/evaluate",
+         *         "headers": { "Authorization": "Bearer <token-for-new-endpoint>" }
          *       }
          *     }
          *     ```
@@ -3107,8 +3134,15 @@ export interface paths {
          *       "config": { "provider": "OPEN_AI" }
          *     }
          *     ```
-         *
-         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
+         *     Example `422` response (the `detail` text can vary)
+         *     ```json
+         *     {
+         *       "status": 422,
+         *       "title": "Unprocessable Entity",
+         *       "type": "https://arize.com/docs/ax/rest-reference/errors#validation-error",
+         *       "detail": "At least one updatable field (name, scopings, or a mutable config field) must be provided"
+         *     }
+         *     ```
          */
         patch: operations["update_integration"];
         trace?: never;
@@ -3133,15 +3167,19 @@ export interface paths {
          *     in the body for the provider's actual outcome. A 404 means the
          *     integration or space was not found, or the integration is not available
          *     in that space. A 403 means you do not have permission to run models in
-         *     the space.
+         *     the space. SDK and CLI callers who supply an integration name also
+         *     need permission to list AI providers in that space to resolve the name.
+         *     Supply the integration ID to skip that lookup.
          *
          *     **Payload Requirements**
-         *     - `space_id` and `model` are required.
-         *     - `model` must be 1 to 256 characters.
+         *     - A missing or invalid `space_id` returns `400`.
+         *     - For an authorized request, a missing or non-string `model` returns `400`.
+         *       A string outside the allowed length of 1 to 256 characters after trimming
+         *       whitespace returns `422`.
          *     - No other fields are accepted. The integration's stored credentials and
          *       configuration are used by the server and cannot be overridden or
          *       returned; requests that include fields such as `api_key` or `base_url`
-         *       are rejected with a 422.
+         *       return `400`.
          *
          *     **Valid example**
          *     ```json
@@ -3159,8 +3197,15 @@ export interface paths {
          *       "api_key": "sk-..."
          *     }
          *     ```
-         *
-         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
+         *     Example `400` response (the `detail` text can vary)
+         *     ```json
+         *     {
+         *       "status": 400,
+         *       "title": "Bad Request",
+         *       "type": "https://arize.com/docs/ax/rest-reference/errors#invalid-request",
+         *       "detail": "Unrecognized key: \"api_key\""
+         *     }
+         *     ```
          */
         post: operations["test_integration"];
         delete?: never;
@@ -3763,8 +3808,6 @@ export interface paths {
         /**
          * List projects
          * @description List projects the user has access to.
-         *
-         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["list_projects"];
         put?: never;
@@ -3780,8 +3823,6 @@ export interface paths {
          *     created here may not accept traces until that access is granted. Harness
          *     sessions that rely on automatic project creation can lose spans in those
          *     spaces.
-         *
-         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         post: operations["create_project"];
         delete?: never;
@@ -3800,8 +3841,6 @@ export interface paths {
         /**
          * Get a project
          * @description Get a specific project by its ID.
-         *
-         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         get: operations["get_project"];
         put?: never;
@@ -3809,8 +3848,6 @@ export interface paths {
         /**
          * Delete a project
          * @description Delete a project by its ID. This operation is irreversible.
-         *
-         *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         delete: operations["delete_project"];
         options?: never;
@@ -3834,8 +3871,6 @@ export interface paths {
          *     ```json
          *     {}
          *     ```
-         *
-         *       <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
         patch: operations["update_project"];
         trace?: never;
@@ -4440,6 +4475,7 @@ export interface paths {
         /**
          * Create a role binding
          * @description Create a new role binding that assigns a role to a user on a resource.
+         *     Binding a custom role requires a plan that includes custom roles.
          *
          *     **Payload Requirements**
          *     - `role_id`, `user_id`, `resource_type`, and `resource_id` are required.
@@ -4559,6 +4595,7 @@ export interface paths {
         /**
          * Update a role binding
          * @description Update an existing role binding by changing its assigned role.
+         *     Assigning a custom role requires a plan that includes custom roles.
          *
          *     **Payload Requirements**
          *     - `role_id` is required and replaces the currently assigned role.
@@ -4616,6 +4653,8 @@ export interface paths {
         /**
          * Create a role
          * @description Create a new custom role for the authenticated user's account.
+         *
+         *     The account's plan must include custom roles.
          *
          *     **Payload Requirements**
          *     - `name` is required and must be unique within the account.
@@ -4678,6 +4717,7 @@ export interface paths {
          * Update a role
          * @description Update a custom role by its ID. At least one field must be provided.
          *     Predefined roles cannot be updated.
+         *     Updating a custom role requires a plan that includes custom roles.
          *
          *     **Payload Requirements**
          *     - At least one of `name`, `description`, or `permissions` must be provided.
@@ -4873,6 +4913,7 @@ export interface paths {
          *       `default_agent_runtime` must be provided.
          *     - Omitted fields keep their current value. `description`, `default_llm_integration`,
          *       and `default_agent_runtime` can be set to `null` to clear them.
+         *     - Gradient colors must start with `#` followed by 3, 6, or 8 hexadecimal digits.
          *     - If `name` is provided, it must be unique within the organization.
          *     - System-managed fields (`id`, `created_at`) cannot be modified.
          *
@@ -4931,7 +4972,7 @@ export interface paths {
          *       - `{ "type": "PREDEFINED", "name": "ADMIN" }` — one of the predefined roles: `ADMIN`, `MEMBER`, `READ_ONLY`, `ANNOTATOR`.
          *       - `{ "type": "CUSTOM", "id": "<role_id>" }` — a custom RBAC role, using its unique identifier.
          *     - If the user is already a member, their role is updated to the specified value (upsert).
-         *     - The user must already be a member of the space's parent organization; auto-enrollment is not performed (400 if not a member).
+         *     - The user must already be a member of the space's parent organization; auto-enrollment is not performed (422 if not a member).
          *
          *     **Role constraints**
          *     - Users with an `annotator` account role can only be assigned the `annotator` predefined space role.
@@ -4939,7 +4980,8 @@ export interface paths {
          *
          *     **Authorization**
          *     Requires space admin role when using a `PREDEFINED` role, or `ROLE_BINDING_CREATE`
-         *     permission (RBAC) when using a `CUSTOM` role.
+         *     permission (RBAC) when using a `CUSTOM` role. Assigning a `CUSTOM` role also requires
+         *     a plan that includes custom roles.
          *
          *     <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
@@ -4962,8 +5004,9 @@ export interface paths {
         post?: never;
         /**
          * Remove a user from a space
-         * @description Remove a user from a space. This removes both the legacy `SpaceMembers` row
-         *     and any RBAC role bindings for the user on this space.
+         * @description Remove a user's direct role assignments in this space. Account and organization
+         *     administrators retain their inherited access. They can manage the space even
+         *     when its last directly assigned administrator is removed.
          *
          *     Returns 404 if the user is not a member of the space.
          *
@@ -5021,34 +5064,23 @@ export interface paths {
         post: operations["list_spans"];
         /**
          * Delete spans
-         * @description Permanently deletes spans by their span IDs. This operation is irreversible.
+         * @description Permanently deletes spans from a project. This cannot be undone.
          *
-         *     Accepts between 1 and 5000 span IDs per request. Only spans within the
-         *     searched time window are considered; spans outside that window are not affected.
+         *     Delete spans by ID or by time range. Set `delete_by` to pick one:
+         *     - `SPAN_IDS`: up to 5000 span IDs from the last two years.
+         *     - `TIME_RANGE`: every span Arize received for the project from
+         *       `start_time` up to, but not including, `end_time`. Both must be
+         *       midnight UTC, so only full days are deleted, and the range can't
+         *       include the last 7 days.
          *
-         *     The optional `start_time` and `end_time` fields scope the search to a
-         *     specific time window. Each bound is independent: omitting `start_time`
-         *     defaults to two years ago; omitting `end_time` defaults to now. You may
-         *     provide either or both. Providing them when the approximate timestamp of
-         *     the target spans is known significantly reduces the amount of span data
-         *     the server must search.
+         *     Days are counted by when Arize received each span, not when it started.
          *
-         *     If the search covers too much span data, the server can return `422`
-         *     before any deletes start. Use a narrower time range and try again.
+         *     Spans older than 30 days are queued and deleted by a daily background
+         *     job; their IDs are returned in `queued_for_deletion_span_ids`.
          *
-         *     A `200 OK` response always includes:
-         *     - `completed` — `true` if the operation finished and no retry is needed;
-         *       `false` if the operation could not fully complete.
-         *     - `deleted_span_ids` — span IDs confirmed deleted in this request.
-         *     - `not_deleted_span_ids` — requested IDs without a confirmed deletion. If
-         *       `completed` is `false`, some spans may already have been deleted.
-         *
-         *     The delete operation is idempotent — re-submitting already-deleted IDs is safe.
-         *     If `completed` is `false` or a timeout returns `503` or `502`, some spans
-         *     may already have been deleted. If you know when the spans started, retry
-         *     with narrower time ranges. You can also try fewer span IDs per request. To finish the
-         *     original delete, cover all original IDs and the original time range
-         *     across the smaller requests.
+         *     Deletes are idempotent. If `completed` is `false` or the request times
+         *     out (`502`/`503`), some spans may already be deleted: retry, or send
+         *     fewer span IDs per request.
          *
          *       <Note>This endpoint is in beta, read more [here](https://arize.com/docs/ax/rest-reference#api-version-stages).</Note>
          */
@@ -7020,10 +7052,12 @@ export interface components {
         /**
          * @description Current status of the API key.
          *     - ACTIVE - The key is valid for use.
-         *     - REVOKED - The key has been revoked and is no longer valid.
+         *     - EXPIRED - The key's `expires_at` has passed and it is no longer valid. It was not revoked.
+         *     - REVOKED - The key has been revoked and is no longer valid. A revoked key reports `REVOKED`
+         *       even if its `expires_at` has also passed.
          * @enum {string}
          */
-        ApiKeyStatus: "ACTIVE" | "REVOKED";
+        ApiKeyStatus: "ACTIVE" | "EXPIRED" | "REVOKED";
         /**
          * @description Type of the API key.
          *     - USER - Personal key that authenticates as the creating user.
@@ -9172,6 +9206,10 @@ export interface components {
             client_id: string;
             /** @description OAuth client secret (write-only, never returned). */
             client_secret: string;
+            /** @description Optional encrypted headers sent when requesting an OAuth token, such as `Ocp-Apim-Subscription-Key`. Names must be unique ignoring case. `Accept`, `Authorization`, `Content-Type`, and reserved HTTP transport headers cannot be configured. The JSON-serialized map may be at most 8,175 bytes. An empty object or an omitted field clears saved token headers when replacing the OAuth auth block. */
+            headers?: {
+                [key: string]: string;
+            };
             /** @description Space-separated scopes to request at the token endpoint. Defaults to not set. */
             scopes?: string;
             /** @description Audience to request at the token endpoint, required by some authorization servers. Defaults to not set. */
@@ -9368,6 +9406,8 @@ export interface components {
             client_id: string;
             /** @description Whether a client secret is configured (the secret itself is never returned). */
             has_client_secret: boolean;
+            /** @description Whether custom headers are configured for OAuth token requests. */
+            has_token_headers: boolean;
             /** @description Space-separated scopes requested at the token endpoint. Null when not set. */
             scopes: string | null;
             /** @description Audience requested at the token endpoint. Null when not set. */
@@ -9469,6 +9509,13 @@ export interface components {
             instance?: string;
             code?: components["schemas"]["ClientCertificateErrorCode"];
         };
+        /** @description Cursor-based pagination for integrations. */
+        IntegrationPagination: {
+            /** @description Whether another page is available. */
+            has_more: boolean;
+            /** @description Opaque cursor for the next page, or null on the last page. */
+            next_cursor: string | null;
+        };
         /** @description Visibility scoping for the integration. */
         IntegrationScoping: {
             /** @description Organization identifier (base64). Null means account-wide. */
@@ -9484,15 +9531,15 @@ export interface components {
             space_id?: string | null;
         };
         /**
-         * @description The integration category. Selects the shape of `config`. Additive — new
-         *     types (alerting, webhook, ...) are added non-breakingly.
+         * @description The integration category determines the shape of `config`.
+         *     Additional types require an explicit list filter so clients can continue
+         *     to read the default list.
          *
          *     - `LLM`       — a model-provider integration (e.g. OpenAI).
          *     - `AGENT`     — connects your own agent, exposed at an HTTP endpoint.
          *     - `EVALUATOR` — connects a remote evaluator endpoint. Only returned when
-         *                     `?type=EVALUATOR` is passed explicitly; excluded from the
-         *                     default (`LLM` + `AGENT`) list to keep the cursor contract
-         *                     stable. Requires the remote evaluators feature to be enabled.
+         *                     `type=EVALUATOR` is passed explicitly. Requires the remote
+         *                     evaluators feature to be enabled.
          * @enum {string}
          */
         IntegrationType: "LLM" | "AGENT" | "EVALUATOR";
@@ -9500,7 +9547,7 @@ export interface components {
             /** @description A polymorphic, type-tagged list of integrations. */
             integrations: components["schemas"]["Integration"][];
             /** @description Cursor-based pagination metadata. */
-            pagination: components["schemas"]["PaginationMetadata"];
+            pagination: components["schemas"]["IntegrationPagination"];
         };
         /** @description Config for a LiteLLM integration. `base_url` is the LiteLLM endpoint Arize sends requests to and is always set — LiteLLM is self-hosted, so there is no default endpoint. Secrets are write-only: the virtual key surfaces as `has_api_key` and custom request headers surface as `header_names` (names only). `model_names` lists only the model names configured on this integration; models resolved live from the LiteLLM deployment are served through the Arize UI and are not returned here. */
         LiteLlmConfig: {
@@ -9623,8 +9670,9 @@ export interface components {
             request_presets?: components["schemas"]["UpdateAgentRequestPresetInput"][];
         };
         /**
-         * @description Partial update body for `type=AGENT`. `type` is immutable; if present
-         *     it must equal `AGENT` (422 otherwise).
+         * @description Partial update body for `type=AGENT`. The required `type` is immutable.
+         *     A request with this type returns `404` for an `EVALUATOR` integration
+         *     and `422` for an `LLM` integration.
          */
         UpdateAgentIntegrationRequest: {
             /**
@@ -9728,8 +9776,9 @@ export interface components {
             };
         };
         /**
-         * @description Partial update body for `type=EVALUATOR`. `type` is immutable; if present
-         *     it must equal `EVALUATOR` (422 otherwise).
+         * @description Partial update body for `type=EVALUATOR`. The required `type` is immutable.
+         *     A request with this type returns `404` for an `AGENT` integration
+         *     and `422` for an `LLM` integration.
          */
         UpdateEvaluatorIntegrationRequest: {
             /**
@@ -11268,9 +11317,9 @@ export interface components {
          */
         Space: {
             /** @description Unique identifier for the space */
-            id: string;
-            /** @description The unique identifier of the organization that contains the space. Older server versions may omit this field. */
-            organization_id?: components["schemas"]["Id"];
+            id: components["schemas"]["Id"];
+            /** @description The unique identifier of the organization that contains the space. */
+            organization_id: components["schemas"]["Id"];
             /** @description Name of the space */
             name: string;
             /** @description A brief description of the space's purpose */
@@ -11339,7 +11388,7 @@ export interface components {
         UpdateSpaceRequest: {
             /** @description Updated name of the space */
             name?: string;
-            /** @description Updated description of the space. Set to `null` to clear it. An empty string is rejected. */
+            /** @description Updated description of the space. Set to `null` to clear it. */
             description?: string | null;
             /**
              * @description Updated visibility for the space. Set to `true` to make the space
@@ -11364,28 +11413,47 @@ export interface components {
              */
             default_agent_runtime?: components["schemas"]["DefaultAgentRuntime"];
         };
-        DeleteSpansRequest: {
+        DeleteSpansByIdsRequest: {
+            /**
+             * @description Must be `"SPAN_IDS"`. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            delete_by: "SPAN_IDS";
             /** @description The project ID containing the spans to delete */
             project_id: string;
             /** @description List of span IDs to delete (maximum 5000) */
             span_ids: string[];
-            /**
-             * Format: date-time
-             * @description Scope the delete to spans starting at or after this timestamp (inclusive).
-             *     ISO 8601 format (e.g., `2024-01-01T00:00:00Z`). Each bound is independent:
-             *     omitting `start_time` defaults to two years ago; omitting `end_time`
-             *     defaults to now. You may provide either or both.
-             */
-            start_time?: string;
-            /**
-             * Format: date-time
-             * @description Scope the delete to spans starting before this timestamp (exclusive).
-             *     ISO 8601 format (e.g., `2024-01-02T00:00:00Z`). Each bound is independent:
-             *     omitting `start_time` defaults to two years ago; omitting `end_time`
-             *     defaults to now. You may provide either or both.
-             */
-            end_time?: string;
         };
+        DeleteSpansByTimeRangeRequest: {
+            /**
+             * @description Must be `"TIME_RANGE"`. (enum property replaced by openapi-typescript)
+             * @enum {string}
+             */
+            delete_by: "TIME_RANGE";
+            /** @description The project ID containing the spans to delete */
+            project_id: string;
+            /**
+             * Format: date-time
+             * @description First day to delete (inclusive), e.g. `2026-01-01T00:00:00Z`. Must be
+             *     midnight UTC: only whole UTC days can be deleted for now. Deleting from
+             *     a specific time is coming soon.
+             */
+            start_time: string;
+            /**
+             * Format: date-time
+             * @description The day after the last day to delete (exclusive):
+             *     `2026-01-03T00:00:00Z` deletes through the end of January 2. Must be
+             *     midnight UTC, after `start_time`, and at least 7 days ago. Delete more
+             *     recent spans by span ID.
+             */
+            end_time: string;
+        };
+        /**
+         * @description Deletes spans in the project, selected by `delete_by`:
+         *     - `SPAN_IDS`: by span ID.
+         *     - `TIME_RANGE`: every span Arize received within whole UTC days.
+         */
+        DeleteSpansRequest: components["schemas"]["DeleteSpansByIdsRequest"] | components["schemas"]["DeleteSpansByTimeRangeRequest"];
         ListSpansRequest: {
             /** @description The project ID to list spans for */
             project_id: string;
@@ -15846,32 +15914,39 @@ export interface components {
              */
             pagination: components["schemas"]["PaginationMetadata"];
         };
+        /** @description A range of whole UTC days whose spans were deleted. */
+        DeletedSpanInterval: {
+            /**
+             * Format: date-time
+             * @description Start of the first deleted day, 00:00:00 UTC (inclusive).
+             */
+            start_time: string;
+            /**
+             * Format: date-time
+             * @description Start of the day after the last deleted day, 00:00:00 UTC (exclusive).
+             */
+            end_time: string;
+        };
         /**
-         * @description Result of a DELETE /v2/spans request.
+         * @description Result of a DELETE /v2/spans request. Which fields are set depends on `delete_by`.
          *
-         *     `deleted_span_ids` lists every span ID confirmed deleted. `not_deleted_span_ids`
-         *     lists every requested span ID without a confirmed deletion.
+         *     **`SPAN_IDS`**: when `completed` is `true`, each requested ID appears in exactly one list:
+         *     - `deleted_span_ids`: deleted.
+         *     - `queued_for_deletion_span_ids`: older spans that a daily background run will
+         *       delete.
+         *     - `not_deleted_span_ids`: not found (never ingested or already deleted).
          *
-         *     `completed` indicates whether the server fully processed all data for the
-         *     request — **not** whether all spans were found and deleted. A span may appear
-         *     in `not_deleted_span_ids` even when `completed` is `true` if it was not found
-         *     in the system (never ingested or already deleted).
+         *     When `completed` is `false`, the server could not process every ID, and some
+         *     spans may already be deleted. Retry the same request, or split the IDs across
+         *     smaller requests.
          *
-         *     When `completed` is `true`, every requested ID appears in exactly one of
-         *     `deleted_span_ids` or `not_deleted_span_ids`. No retry is needed.
-         *
-         *     When `completed` is `false`, the server could not fully process all data.
-         *     Some spans may already have been deleted. The delete is idempotent. If you
-         *     know when the spans started, retry with narrower time ranges. You can also
-         *     try fewer IDs per request. To finish the original delete, cover all original
-         *     IDs and the original time range across the smaller requests.
+         *     **`TIME_RANGE`**: deletes whole UTC days. The response has `completed: true`
+         *     and the deleted range in `deleted_intervals`.
          */
         DeleteSpansResponse: {
             /**
-             * @description `true` when the server fully processed all data for the request — both
-             *     lists are complete and no retry is needed. `false` when processing could
-             *     not fully complete and you need to retry. Note: `completed` reflects
-             *     whether all data was processed, not whether all requested spans existed.
+             * @description Whether the server processed every requested span ID. `true` does not
+             *     mean every span was found.
              */
             completed: boolean;
             /** @description Span IDs confirmed deleted in this request. */
@@ -15882,6 +15957,17 @@ export interface components {
              *     these spans may already have been deleted.
              */
             not_deleted_span_ids: string[];
+            /**
+             * @description Span IDs already queued for deletion. A daily background run deletes
+             *     them. Retrying does not speed this up. Always present, possibly empty, for
+             *     `SPAN_IDS` requests; omitted for `TIME_RANGE` requests.
+             */
+            queued_for_deletion_span_ids?: string[];
+            /**
+             * @description The range deleted by a `TIME_RANGE` request, as one entry from
+             *     `start_time` to `end_time`. Omitted for `SPAN_IDS` requests.
+             */
+            deleted_intervals?: components["schemas"]["DeletedSpanInterval"][];
         };
         /**
          * @description RFC 9457 Problem Details extended with span delete context. Returned when the
@@ -17408,6 +17494,23 @@ export interface components {
                 "application/json": components["schemas"]["ListExperimentsResponse"];
             };
         };
+        /** @description The integration configuration failed validation. */
+        CreateIntegrationUnprocessableEntity: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "status": 422,
+                 *       "title": "Unprocessable Entity",
+                 *       "type": "https://arize.com/docs/ax/rest-reference/errors#validation-error",
+                 *       "detail": "name: Integration name cannot be empty"
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description Integration successfully deleted. */
         DeleteIntegrationResponse: {
             headers: {
@@ -17442,6 +17545,23 @@ export interface components {
                 "application/json": components["schemas"]["ListIntegrationsResponse"];
             };
         };
+        /** @description The supplied model failed validation. */
+        TestIntegrationUnprocessableEntity: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "status": 422,
+                 *       "title": "Unprocessable Entity",
+                 *       "type": "https://arize.com/docs/ax/rest-reference/errors#validation-error",
+                 *       "detail": "model is required"
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description The outcome of the test request */
         TriggerIntegrationTestResponse: {
             headers: {
@@ -17449,6 +17569,23 @@ export interface components {
             };
             content: {
                 "application/json": components["schemas"]["TriggerIntegrationTestResponse"];
+            };
+        };
+        /** @description The requested integration update failed validation. */
+        UpdateIntegrationUnprocessableEntity: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "status": 422,
+                 *       "title": "Unprocessable Entity",
+                 *       "type": "https://arize.com/docs/ax/rest-reference/errors#validation-error",
+                 *       "detail": "At least one updatable field (name, scopings, or a mutable config field) must be provided"
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"];
             };
         };
         /** @description Monitor successfully deleted */
@@ -18249,7 +18386,7 @@ export interface components {
                  * @example {
                  *       "spaces": [
                  *         {
-                 *           "id": "spc_001",
+                 *           "id": "U3BhY2U6MQ==",
                  *           "organization_id": "QWNjb3VudE9yZ2FuaXphdGlvbjox",
                  *           "name": "LLM Evaluation",
                  *           "description": "Space for evaluating LLM performance",
@@ -18257,7 +18394,7 @@ export interface components {
                  *           "is_private": false
                  *         },
                  *         {
-                 *           "id": "spc_002",
+                 *           "id": "U3BhY2U6Mg==",
                  *           "organization_id": "QWNjb3VudE9yZ2FuaXphdGlvbjox",
                  *           "name": "Customer Support Bot",
                  *           "description": "Production chatbot monitoring",
@@ -18265,7 +18402,7 @@ export interface components {
                  *           "is_private": false
                  *         },
                  *         {
-                 *           "id": "spc_003",
+                 *           "id": "U3BhY2U6Mw==",
                  *           "organization_id": "QWNjb3VudE9yZ2FuaXphdGlvbjoy",
                  *           "name": "RAG Pipeline",
                  *           "description": "Retrieval-augmented generation experiments",
@@ -18306,7 +18443,7 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "id": "spc_001",
+                 *       "id": "U3BhY2U6MQ==",
                  *       "organization_id": "QWNjb3VudE9yZ2FuaXphdGlvbjox",
                  *       "name": "LLM Evaluation",
                  *       "description": "Space for evaluating LLM performance",
@@ -18345,7 +18482,7 @@ export interface components {
                  * @example {
                  *       "status": 503,
                  *       "title": "Service Unavailable",
-                 *       "detail": "The delete did not finish in time. Some spans may have been deleted. If you know when the spans started, retry with a narrower time range.",
+                 *       "detail": "The delete did not finish in time. Some spans may have been deleted. Try fewer span IDs per request.",
                  *       "type": "https://arize.com/docs/ax/rest-reference/errors#service-unavailable",
                  *       "deleted_span_ids": [
                  *         "a1b2c3d4e5f6a7b8"
@@ -18359,10 +18496,16 @@ export interface components {
             };
         };
         /**
-         * @description Spans deleted. The response body always includes:
-         *     - `completed`: whether all requested spans were fully processed. This endpoint is idempotent — retries are safe.
-         *     - `deleted_span_ids`: IDs of spans confirmed deleted.
-         *     - `not_deleted_span_ids`: IDs of spans not deleted — either not found, or not yet processed when `completed` is `false`.
+         * @description Spans deleted. Every response includes:
+         *     - `completed`: `true` when the request was fully processed. If `false`, retry; deletes are idempotent.
+         *     - `deleted_span_ids`: spans that were deleted.
+         *     - `not_deleted_span_ids`: spans that weren't deleted, because they weren't found or, when `completed` is `false`, weren't processed yet.
+         *
+         *     `SPAN_IDS` requests also include:
+         *     - `queued_for_deletion_span_ids`: spans older than 30 days. A daily background run deletes them.
+         *
+         *     `TIME_RANGE` requests also include:
+         *     - `deleted_intervals`: each UTC day deleted, including days with no spans.
          */
         DeleteSpansResponse: {
             headers: {
@@ -19330,6 +19473,7 @@ export interface components {
         /**
          * @description Filter by API key status.
          *     - ACTIVE - Only return keys that are valid for use.
+         *     - EXPIRED - Only return keys whose `expires_at` has passed and that were not revoked.
          *     - REVOKED - Only return keys that have been revoked.
          *
          *     When not specified, defaults to `ACTIVE`.
@@ -19451,7 +19595,7 @@ export interface components {
          */
         IntegrationIdPathParam: components["schemas"]["Id"];
         /**
-         * @description Return only `LLM` integrations of this provider. Implies `type=LLM`; any other `type` returns `400`. When omitted, integrations of every provider except `AZURE_OPEN_AI`, `TYPE_SAFE_AI`, `PERPLEXITY`, and `CLOUDFLARE` are returned. Those providers require an explicit filter.
+         * @description Return only `LLM` integrations of this provider. This implies `type=LLM`. Any other type returns `400`. Without a provider filter, the default LLM providers are `OPEN_AI`, `ANTHROPIC`, `GEMINI`, `AWS_BEDROCK`, `CUSTOM`, `VERTEX_AI`, `NVIDIA_NIM`, `LITELLM`, `FIREWORKS`, `TOGETHER_AI`, and `DEEP_SEEK`. Other supported providers require an explicit filter.
          * @example CLOUDFLARE
          */
         IntegrationProviderQueryParam: components["schemas"]["LlmIntegrationProvider"];
@@ -20278,6 +20422,9 @@ export interface components {
          *       LLM integrations; `AGENT` and `EVALUATOR` names share the same remote
          *       endpoint integration namespace.
          *     - `scopings` defaults to account-wide visibility when omitted.
+         *     - A well-formed `config.account_id` on a provider other than CLOUDFLARE
+         *       or `config.client_certificate` on a provider other than CUSTOM returns
+         *       `422`.
          *     - Type- and provider-specific rules (required fields, defaults, write-only
          *       secrets) are documented on each config schema: see the per-provider
          *       members of `CreateLlmConfig` for `type: LLM`, `CreateAgentConfig`
@@ -20303,6 +20450,15 @@ export interface components {
          *       "name": "Bad Integration"
          *     }
          *     ```
+         *     Example `400` response (the `detail` text can vary)
+         *     ```json
+         *     {
+         *       "status": 400,
+         *       "title": "Bad Request",
+         *       "type": "https://arize.com/docs/ax/rest-reference/errors#invalid-request",
+         *       "detail": "config: Invalid input: expected object, received undefined"
+         *     }
+         *     ```
          *
          *     **Invalid example** (missing required `config.provider` for `type: LLM`)
          *     ```json
@@ -20310,6 +20466,15 @@ export interface components {
          *       "type": "LLM",
          *       "name": "Bad Integration",
          *       "config": {}
+         *     }
+         *     ```
+         *     Example `400` response (the `detail` text can vary)
+         *     ```json
+         *     {
+         *       "status": 400,
+         *       "title": "Bad Request",
+         *       "type": "https://arize.com/docs/ax/rest-reference/errors#invalid-request",
+         *       "detail": "config.provider: Invalid discriminator value. Expected 'OPEN_AI' | 'AZURE_OPEN_AI' | 'ANTHROPIC' | 'GEMINI' | 'AWS_BEDROCK' | 'CUSTOM' | 'VERTEX_AI' | 'NVIDIA_NIM' | 'LITELLM' | 'FIREWORKS' | 'TOGETHER_AI' | 'DEEP_SEEK' | 'TYPE_SAFE_AI' | 'PERPLEXITY' | 'CLOUDFLARE'"
          *     }
          *     ```
          */
@@ -20335,9 +20500,9 @@ export interface components {
          *     Omitted fields are left unchanged.
          *
          *     **Payload Requirements**
-         *     - `type` is **required** (it selects the per-type PATCH shape) and is
-         *       immutable: it must match the stored integration's type, otherwise the
-         *       request is rejected with 422 (change category by delete + recreate).
+         *     - `type` is required and must match the stored integration's type.
+         *       A mismatch between `LLM` and either `AGENT` or `EVALUATOR` returns
+         *       `422`. A mismatch between `AGENT` and `EVALUATOR` returns `404`.
          *     - At least one updatable field (`name`, `scopings`, `config`, or — for
          *       `AGENT` and `EVALUATOR` — `description`) must be provided in addition
          *       to `type`. `description` is not a valid field for `type: LLM` and is
@@ -20350,7 +20515,8 @@ export interface components {
          *     - Collections (`scopings`, `config.model_names`, `config.headers`,
          *       `config.request_presets`) replace the existing values when provided.
          *     - For `type: EVALUATOR`, `config.headers` accepts a string map (replace),
-         *       `null` (clear), or may be omitted (keep).
+         *       `null` (clear), or may be omitted (keep). To change an endpoint with
+         *       stored headers, supply replacement headers or explicitly clear them.
          *
          *     **Valid example**
          *     ```json
@@ -20364,6 +20530,15 @@ export interface components {
          *     **Invalid example** (empty body)
          *     ```json
          *     {}
+         *     ```
+         *     Example `400` response (the `detail` text can vary)
+         *     ```json
+         *     {
+         *       "status": 400,
+         *       "title": "Bad Request",
+         *       "type": "https://arize.com/docs/ax/rest-reference/errors#invalid-request",
+         *       "detail": "type: Invalid discriminator value. Expected 'LLM' | 'AGENT' | 'EVALUATOR'"
+         *     }
          *     ```
          */
         UpdateIntegrationRequestBody: {
@@ -20613,18 +20788,9 @@ export interface components {
                 "application/json": components["schemas"]["AnnotateSpansRequest"];
             };
         };
-        /** @description Body containing span IDs to delete */
+        /** @description Body selecting the spans to delete, by span ID or by time range */
         DeleteSpansRequestBody: {
             content: {
-                /**
-                 * @example {
-                 *       "project_id": "UHJvamVjdDox",
-                 *       "span_ids": [
-                 *         "a1b2c3d4e5f6a7b8",
-                 *         "f8e7d6c5b4a39281"
-                 *       ]
-                 *     }
-                 */
                 "application/json": components["schemas"]["DeleteSpansRequest"];
             };
         };
@@ -21701,6 +21867,7 @@ export interface operations {
                 /**
                  * @description Filter by API key status.
                  *     - ACTIVE - Only return keys that are valid for use.
+                 *     - EXPIRED - Only return keys whose `expires_at` has passed and that were not revoked.
                  *     - REVOKED - Only return keys that have been revoked.
                  *
                  *     When not specified, defaults to `ACTIVE`.
@@ -23242,7 +23409,7 @@ export interface operations {
                 /** @description Filter the list to a single integration type. When omitted, `LLM` and `AGENT` integrations are returned; `EVALUATOR` integrations must be requested explicitly with `type=EVALUATOR`. Each item carries its `type` for client-side discrimination. */
                 type?: components["parameters"]["IntegrationTypeQueryParam"];
                 /**
-                 * @description Return only `LLM` integrations of this provider. Implies `type=LLM`; any other `type` returns `400`. When omitted, integrations of every provider except `AZURE_OPEN_AI`, `TYPE_SAFE_AI`, `PERPLEXITY`, and `CLOUDFLARE` are returned. Those providers require an explicit filter.
+                 * @description Return only `LLM` integrations of this provider. This implies `type=LLM`. Any other type returns `400`. Without a provider filter, the default LLM providers are `OPEN_AI`, `ANTHROPIC`, `GEMINI`, `AWS_BEDROCK`, `CUSTOM`, `VERTEX_AI`, `NVIDIA_NIM`, `LITELLM`, `FIREWORKS`, `TOGETHER_AI`, and `DEEP_SEEK`. Other supported providers require an explicit filter.
                  * @example CLOUDFLARE
                  */
                 provider?: components["parameters"]["IntegrationProviderQueryParam"];
@@ -23304,7 +23471,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
+            422: components["responses"]["CreateIntegrationUnprocessableEntity"];
             429: components["responses"]["RateLimitExceeded"];
         };
     };
@@ -23375,7 +23542,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
+            422: components["responses"]["UpdateIntegrationUnprocessableEntity"];
             429: components["responses"]["RateLimitExceeded"];
         };
     };
@@ -23399,7 +23566,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["UnprocessableEntity"];
+            422: components["responses"]["TestIntegrationUnprocessableEntity"];
             429: components["responses"]["RateLimitExceeded"];
         };
     };
@@ -24605,7 +24772,7 @@ export interface operations {
             201: components["responses"]["RoleBinding"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrPlanUpgradeRequired"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["UnprocessableEntity"];
@@ -24674,7 +24841,7 @@ export interface operations {
             200: components["responses"]["RoleBinding"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrPlanUpgradeRequired"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["UnprocessableEntity"];
@@ -24726,7 +24893,7 @@ export interface operations {
             201: components["responses"]["Role"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrPlanUpgradeRequired"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["UnprocessableEntity"];
@@ -24798,7 +24965,7 @@ export interface operations {
             200: components["responses"]["Role"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrPlanUpgradeRequired"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["UnprocessableEntity"];
@@ -25500,7 +25667,7 @@ export interface operations {
             200: components["responses"]["AddSpaceUserResponse"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrPlanUpgradeRequired"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["RateLimitExceeded"];

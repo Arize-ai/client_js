@@ -3,6 +3,13 @@ import { components } from "../__generated__/api/v2";
 /** The integration category. Selects the shape of `config`. */
 export type IntegrationType = components["schemas"]["IntegrationType"];
 
+/** Outcome of a provider request made through a saved LLM integration. */
+export interface IntegrationTestResult {
+  success: boolean;
+  /** Reason for a failed test. Null when the provider request succeeds. */
+  errorMessage: string | null;
+}
+
 /** The LLM vendor for an `LLM` integration. */
 export type LlmIntegrationProvider =
   components["schemas"]["LlmIntegrationProvider"];

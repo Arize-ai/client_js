@@ -2,7 +2,6 @@ import { createClient } from "../client";
 import { Integration, UpdateIntegrationInput, WithClient } from "../types";
 import { handleApiError } from "../errors";
 import { findIntegrationId, toSpaceRef } from "../utils/resolve";
-import { warnPreRelease } from "../utils/warning";
 import { toRawUpdateIntegration, transformIntegration } from "./utils";
 
 export type UpdateIntegrationParams = WithClient<
@@ -52,8 +51,6 @@ export type UpdateIntegrationParams = WithClient<
 export async function updateIntegration(
   params: UpdateIntegrationParams,
 ): Promise<Integration> {
-  warnPreRelease({ functionName: "updateIntegration", stage: "beta" });
-
   const hasConfigUpdate =
     params.type === "LLM"
       ? Object.entries(params.config ?? {}).some(

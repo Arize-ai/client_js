@@ -13,7 +13,7 @@ export type RemoveSpaceUserParams = WithClient<{
 /**
  * Remove a user from a space.
  *
- * Removes the user's space membership and all RBAC role bindings on the space.
+ * Removes the user's direct role assignments in the space.
  * Returns 404 if the user is not a member of the space.
  *
  * Requires space admin role or `ROLE_BINDING_DELETE` permission.

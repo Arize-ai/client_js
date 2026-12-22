@@ -16,6 +16,11 @@ export const mockSpace: RawSpace = {
   description: mockDescription,
   created_at: mockDateString,
   is_private: false,
+  ml_models_enabled: false,
+  gradient_start_color: "#5BDBFF",
+  gradient_end_color: "#7F5BFF",
+  default_llm_integration: null,
+  default_agent_runtime: null,
 };
 
 export const mockRawSpaceMembership: RawSpaceMembership = {

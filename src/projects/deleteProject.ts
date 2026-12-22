@@ -1,6 +1,5 @@
 import { createClient } from "../client";
 import { WithClient } from "../types";
-import { warnPreRelease } from "../utils/warning";
 import { handleApiError } from "../errors";
 import { toSpaceRef, findProjectId } from "../utils/resolve";
 
@@ -34,7 +33,6 @@ export async function deleteProject({
   project,
   space,
 }: DeleteProjectParams): Promise<void> {
-  warnPreRelease({ functionName: "deleteProject", stage: "beta" });
   const client = clientInstance ?? createClient();
   const spaceRef = toSpaceRef(space);
   const projectId = await findProjectId(client, project, spaceRef);

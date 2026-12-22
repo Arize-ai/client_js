@@ -12,7 +12,6 @@ import {
   transformPaginationMetadata,
 } from "../utils/pagination";
 import { handleApiError } from "../errors";
-import { warnPreRelease } from "../utils/warning";
 import { resolveSpace } from "../utils/space";
 import { transformIntegration } from "./utils";
 
@@ -69,7 +68,6 @@ export type ListIntegrationsParams = WithClient<
 export async function listIntegrations(
   params: ListIntegrationsParams,
 ): Promise<PaginatedResponse<Integration>> {
-  warnPreRelease({ functionName: "listIntegrations", stage: "beta" });
   const {
     client: clientInstance,
     type,
@@ -99,6 +97,9 @@ export async function listIntegrations(
   }
   return {
     data: response.data.integrations.map(transformIntegration),
-    pagination: transformPaginationMetadata(response.data.pagination),
+    pagination: transformPaginationMetadata({
+      ...response.data.pagination,
+      next_cursor: response.data.pagination.next_cursor ?? undefined,
+    }),
   };
 }

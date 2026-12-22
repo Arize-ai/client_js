@@ -1,7 +1,6 @@
 import { createClient } from "../client";
 import { CreateIntegrationInput, Integration, WithClient } from "../types";
 import { handleApiError } from "../errors";
-import { warnPreRelease } from "../utils/warning";
 import { toRawCreateIntegration, transformIntegration } from "./utils";
 
 export type CreateIntegrationParams = WithClient<CreateIntegrationInput>;
@@ -47,7 +46,6 @@ export type CreateIntegrationParams = WithClient<CreateIntegrationInput>;
 export async function createIntegration(
   params: CreateIntegrationParams,
 ): Promise<Integration> {
-  warnPreRelease({ functionName: "createIntegration", stage: "beta" });
   const client = params.client ?? createClient();
   const response = await client.POST("/v2/integrations", {
     body: toRawCreateIntegration(params),

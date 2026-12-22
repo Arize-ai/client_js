@@ -1,8 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ArizeClient } from "../../types";
-import { deleteSpans } from "../deleteSpans";
+import { deleteSpansByIds, deleteSpansByTimeRange } from "../deleteSpans";
+import { findProjectId } from "../../utils/resolve";
 
-// Mock the modules that deleteSpans depends on
 vi.mock("../../client", () => ({
   createClient: vi.fn(),
 }));
@@ -16,17 +16,27 @@ vi.mock("../../utils/resolve", () => ({
   toSpaceRef: vi.fn().mockReturnValue(undefined),
 }));
 
-describe("deleteSpans", () => {
-  it("should throw when spanIds is empty", async () => {
+describe("deleteSpansByIds", () => {
+  beforeEach(() => {
+    vi.mocked(findProjectId).mockClear();
+  });
+
+  it("should throw without a request when spanIds is empty", async () => {
+    const mockDelete = vi.fn();
+    const mockClient = { DELETE: mockDelete } as unknown as ArizeClient;
+
     await expect(
-      deleteSpans({
+      deleteSpansByIds({
+        client: mockClient,
         project: "UHJvamVjdDox",
         spanIds: [],
       }),
     ).rejects.toThrow("spanIds must not be empty");
+    expect(mockDelete).not.toHaveBeenCalled();
+    expect(vi.mocked(findProjectId)).not.toHaveBeenCalled();
   });
 
-  it("should call DELETE /v2/spans with resolved project ID", async () => {
+  it("should call DELETE /v2/spans with delete_by SPAN_IDS and the resolved project ID", async () => {
     const mockDelete = vi.fn().mockResolvedValue({
       data: {
         completed: true,
@@ -36,7 +46,7 @@ describe("deleteSpans", () => {
     });
     const mockClient = { DELETE: mockDelete } as unknown as ArizeClient;
 
-    await deleteSpans({
+    await deleteSpansByIds({
       client: mockClient,
       project: "UHJvamVjdDox",
       spanIds: ["span-1", "span-2"],
@@ -45,31 +55,37 @@ describe("deleteSpans", () => {
     expect(mockDelete).toHaveBeenCalledOnce();
     expect(mockDelete).toHaveBeenCalledWith("/v2/spans", {
       body: {
+        delete_by: "SPAN_IDS",
         project_id: "resolved-project-id",
         span_ids: ["span-1", "span-2"],
       },
     });
   });
 
-  it("should return SpanDeleteResult with deleted and not-deleted IDs", async () => {
+  it("should return SpanDeleteResult with deleted, queued and not-deleted IDs", async () => {
     const mockDelete = vi.fn().mockResolvedValue({
       data: {
         completed: true,
         deleted_span_ids: ["span-1"],
+        queued_for_deletion_span_ids: ["span-old"],
         not_deleted_span_ids: ["span-2"],
       },
     });
     const mockClient = { DELETE: mockDelete } as unknown as ArizeClient;
 
-    const result = await deleteSpans({
+    const result = await deleteSpansByIds({
       client: mockClient,
       project: "UHJvamVjdDox",
-      spanIds: ["span-1", "span-2"],
+      spanIds: ["span-1", "span-old", "span-2"],
     });
 
-    expect(result.completed).toBe(true);
-    expect(result.deletedSpanIds).toEqual(["span-1"]);
-    expect(result.notDeletedSpanIds).toEqual(["span-2"]);
+    expect(result).toEqual({
+      completed: true,
+      deletedSpanIds: ["span-1"],
+      queuedForDeletionSpanIds: ["span-old"],
+      notDeletedSpanIds: ["span-2"],
+      deletedIntervals: [],
+    });
   });
 
   it("should return completed=false when server could not fully process", async () => {
@@ -82,7 +98,7 @@ describe("deleteSpans", () => {
     });
     const mockClient = { DELETE: mockDelete } as unknown as ArizeClient;
 
-    const result = await deleteSpans({
+    const result = await deleteSpansByIds({
       client: mockClient,
       project: "UHJvamVjdDox",
       spanIds: ["span-1", "span-2"],
@@ -93,56 +109,6 @@ describe("deleteSpans", () => {
     expect(result.notDeletedSpanIds).toEqual(["span-2"]);
   });
 
-  it("should pass start_time and end_time to body when provided", async () => {
-    const mockDelete = vi.fn().mockResolvedValue({
-      data: {
-        completed: true,
-        deleted_span_ids: ["span-1"],
-        not_deleted_span_ids: [],
-      },
-    });
-    const mockClient = { DELETE: mockDelete } as unknown as ArizeClient;
-    const start = new Date("2024-06-26T00:00:00Z");
-    const end = new Date("2024-06-27T00:00:00Z");
-
-    await deleteSpans({
-      client: mockClient,
-      project: "UHJvamVjdDox",
-      spanIds: ["span-1"],
-      startTime: start,
-      endTime: end,
-    });
-
-    expect(mockDelete).toHaveBeenCalledWith("/v2/spans", {
-      body: {
-        project_id: "resolved-project-id",
-        span_ids: ["span-1"],
-        start_time: "2024-06-26T00:00:00.000Z",
-        end_time: "2024-06-27T00:00:00.000Z",
-      },
-    });
-  });
-
-  it("should not include start_time or end_time in body when omitted", async () => {
-    const mockDelete = vi.fn().mockResolvedValue({
-      data: {
-        completed: true,
-        deleted_span_ids: ["span-1"],
-        not_deleted_span_ids: [],
-      },
-    });
-    const mockClient = { DELETE: mockDelete } as unknown as ArizeClient;
-
-    await deleteSpans({
-      client: mockClient,
-      project: "UHJvamVjdDox",
-      spanIds: ["span-1"],
-    });
-
-    const body = mockDelete.mock.calls[0][1].body;
-    expect(body).not.toHaveProperty("start_time");
-    expect(body).not.toHaveProperty("end_time");
-  });
   it("should throw on API error response", async () => {
     const mockDelete = vi.fn().mockResolvedValue({
       error: { status: 404, title: "Not Found", detail: "Project not found" },
@@ -150,10 +116,140 @@ describe("deleteSpans", () => {
     const mockClient = { DELETE: mockDelete } as unknown as ArizeClient;
 
     await expect(
-      deleteSpans({
+      deleteSpansByIds({
         client: mockClient,
         project: "UHJvamVjdDox",
         spanIds: ["span-1"],
+      }),
+    ).rejects.toThrow();
+  });
+});
+
+describe("deleteSpansByTimeRange", () => {
+  beforeEach(() => {
+    vi.mocked(findProjectId).mockClear();
+  });
+
+  it.each([
+    {
+      name: "startTime is not midnight UTC",
+      startTime: new Date("2026-01-01T05:00:00Z"),
+      endTime: new Date("2026-01-08T00:00:00Z"),
+      message: "startTime must be exactly 00:00 UTC",
+    },
+    {
+      name: "endTime is not midnight UTC",
+      startTime: new Date("2026-01-01T00:00:00Z"),
+      endTime: new Date("2026-01-08T00:00:00-05:00"),
+      message: "endTime must be exactly 00:00 UTC",
+    },
+    {
+      name: "startTime is invalid",
+      startTime: new Date("not a date"),
+      endTime: new Date("2026-01-08T00:00:00Z"),
+      message: "startTime is not a valid date",
+    },
+    {
+      name: "endTime is invalid",
+      startTime: new Date("2026-01-01T00:00:00Z"),
+      endTime: new Date("not a date"),
+      message: "endTime is not a valid date",
+    },
+    {
+      name: "startTime equals endTime",
+      startTime: new Date("2026-01-08T00:00:00Z"),
+      endTime: new Date("2026-01-08T00:00:00Z"),
+      message: "startTime must be before endTime",
+    },
+    {
+      name: "startTime is a millisecond past midnight UTC",
+      startTime: new Date("2026-01-01T00:00:00.001Z"),
+      endTime: new Date("2026-01-08T00:00:00Z"),
+      message: "startTime must be exactly 00:00 UTC",
+    },
+    {
+      name: "startTime is after endTime",
+      startTime: new Date("2026-01-08T00:00:00Z"),
+      endTime: new Date("2026-01-01T00:00:00Z"),
+      message: "startTime must be before endTime",
+    },
+  ])(
+    "should throw without a request when $name",
+    async ({ startTime, endTime, message }) => {
+      const mockDelete = vi.fn();
+      const mockClient = { DELETE: mockDelete } as unknown as ArizeClient;
+
+      await expect(
+        deleteSpansByTimeRange({
+          client: mockClient,
+          project: "UHJvamVjdDox",
+          startTime,
+          endTime,
+        }),
+      ).rejects.toThrow(message);
+      expect(mockDelete).not.toHaveBeenCalled();
+      expect(vi.mocked(findProjectId)).not.toHaveBeenCalled();
+    },
+  );
+
+  it("should delete whole days with delete_by TIME_RANGE", async () => {
+    const mockDelete = vi.fn().mockResolvedValue({
+      data: {
+        completed: true,
+        deleted_span_ids: [],
+        not_deleted_span_ids: [],
+        deleted_intervals: [
+          {
+            start_time: "2026-01-01T00:00:00Z",
+            end_time: "2026-01-08T00:00:00Z",
+          },
+        ],
+      },
+    });
+    const mockClient = { DELETE: mockDelete } as unknown as ArizeClient;
+
+    const result = await deleteSpansByTimeRange({
+      client: mockClient,
+      project: "UHJvamVjdDox",
+      startTime: new Date("2026-01-01T00:00:00Z"),
+      endTime: new Date("2026-01-08T00:00:00Z"),
+    });
+
+    expect(mockDelete).toHaveBeenCalledOnce();
+    expect(mockDelete).toHaveBeenCalledWith("/v2/spans", {
+      body: {
+        delete_by: "TIME_RANGE",
+        project_id: "resolved-project-id",
+        start_time: "2026-01-01T00:00:00.000Z",
+        end_time: "2026-01-08T00:00:00.000Z",
+      },
+    });
+    expect(result).toEqual({
+      completed: true,
+      deletedSpanIds: [],
+      queuedForDeletionSpanIds: [],
+      notDeletedSpanIds: [],
+      deletedIntervals: [
+        {
+          startTime: new Date("2026-01-01T00:00:00Z"),
+          endTime: new Date("2026-01-08T00:00:00Z"),
+        },
+      ],
+    });
+  });
+
+  it("should throw on API error response", async () => {
+    const mockDelete = vi.fn().mockResolvedValue({
+      error: { status: 403, title: "Forbidden", detail: "Permission denied" },
+    });
+    const mockClient = { DELETE: mockDelete } as unknown as ArizeClient;
+
+    await expect(
+      deleteSpansByTimeRange({
+        client: mockClient,
+        project: "UHJvamVjdDox",
+        startTime: new Date("2026-01-01T00:00:00Z"),
+        endTime: new Date("2026-01-08T00:00:00Z"),
       }),
     ).rejects.toThrow();
   });

@@ -591,7 +591,7 @@ export async function findIntegrationId(
       "integration",
       integration,
       [],
-      "Provide 'type' (LLM or AGENT) so the integration name can be resolved.",
+      "Provide 'type' (LLM, AGENT, or EVALUATOR) so the integration name can be resolved.",
     );
   }
 

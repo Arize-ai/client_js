@@ -1,6 +1,5 @@
 import { createClient } from "../client";
 import { Project, WithClient } from "../types";
-import { warnPreRelease } from "../utils/warning";
 import { handleApiError } from "../errors";
 import { transformProject } from "./utils";
 import { findProjectId, toSpaceRef } from "../utils/resolve";
@@ -48,7 +47,6 @@ export async function updateProject({
   name,
   space,
 }: UpdateProjectParams): Promise<Project> {
-  warnPreRelease({ functionName: "updateProject", stage: "beta" });
   const client = clientInstance ?? createClient();
   const spaceRef = toSpaceRef(space);
   const projectId = await findProjectId(client, project, spaceRef);

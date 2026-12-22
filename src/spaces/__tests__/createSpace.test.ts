@@ -37,6 +37,20 @@ describe("createSpace", () => {
     });
   });
 
+  it("returns a space when the response omits organization_id", async () => {
+    const { organization_id: _organizationId, ...legacySpace } = mockSpace;
+    postFn.mockResolvedValue({ error: undefined, data: legacySpace });
+
+    const space = await createSpace({
+      client: mockClient,
+      name: "my-space",
+      organizationId: "T3JnYW5pemF0aW9uOmFiYzEyMw==",
+    });
+
+    expect(space.id).toBe(mockSpace.id);
+    expect(space.organizationId).toBeUndefined();
+  });
+
   it("forwards is_private: true in the POST body", async () => {
     await createSpace({
       client: mockClient,

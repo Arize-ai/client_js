@@ -41,6 +41,15 @@ describe("listIntegrations", () => {
     ]);
   });
 
+  it("keeps the SDK cursor undefined on the last page", async () => {
+    const result = await listIntegrations({ client: mockClient });
+
+    expect(result.pagination).toEqual({
+      hasMore: false,
+      nextCursor: undefined,
+    });
+  });
+
   it("sends the provider filter when provided", async () => {
     await listIntegrations({ client: mockClient, provider: "CLOUDFLARE" });
 
